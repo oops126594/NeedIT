@@ -39,17 +39,42 @@ export function OrderTracker({ id }: { id: string }) {
 
   useEffect(() => {
     let alive = true;
+    let timer: number | undefined;
+
     async function pull() {
+      // Energy & Battery Saver: Throttles when tab/app is in background
+      if (typeof document !== "undefined" && document.hidden && Math.random() > 0.25) {
+        return;
+      }
       const response = await fetch(`/api/orders/${id}`);
       if (!alive || !response.ok) return;
       const data = (await response.json()) as { order: TrackedOrder };
-      setRemote(fromServer(data.order));
+      const next = fromServer(data.order);
+      setRemote(next);
+
+      // Clean termination: Stop polling when order is final to eliminate server load and phone battery drain
+      if (
+        next.status === "DELIVERED" ||
+        next.status === "CANCELLED" ||
+        next.status === "REJECTED" ||
+        next.status === "FAILED"
+      ) {
+        if (timer) window.clearInterval(timer);
+      }
     }
+
     void pull();
-    const timer = window.setInterval(() => void pull(), 4000);
+    timer = window.setInterval(() => void pull(), 2000);
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && alive) void pull();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      if (timer) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [id]);
 
@@ -72,96 +97,130 @@ export function OrderTracker({ id }: { id: string }) {
   const showCountdown = order.status === "PICKED_UP" || order.status === "OUT_FOR_DELIVERY";
 
   return (
-    <div className="flex flex-col gap-5 px-4 py-5">
+    <div className="flex flex-col gap-6 px-4 py-5">
       <BackButton />
-      <div>
-        <p className="text-sm text-muted">{formatTime(order.createdAt, locale)}</p>
-        <h1 className="text-2xl font-semibold">{order.id}</h1>
-        <p className="mt-1 text-sm">{textOf(order.storeName, locale)}</p>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-muted">{formatTime(order.createdAt, locale)}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
+            {order.id}
+          </span>
+        </div>
+        <h1 className="text-2xl font-black text-slate-900">{textOf(order.storeName, locale)}</h1>
       </div>
-      <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-accent-text" aria-live="polite">
-        {order.frozenStatus
-          ? t(`status.${order.status}`)
-          : showCountdown && minutes
-            ? t("arriving", { minutes: formatNumber(minutes, locale) })
-            : order.status === "DELIVERED"
-              ? t("delivered")
-              : t("eta", { range })}
-      </p>
-      <p className="text-sm text-muted">
+
+      <div className="flex items-center gap-3 rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-rose-50/60 to-orange-50/60 p-4 shadow-xs" aria-live="polite">
+        <span className="relative flex size-3 items-center justify-center">
+          <span className="animate-ping absolute size-full rounded-full bg-accent opacity-75" />
+          <span className="relative size-2 rounded-full bg-accent" />
+        </span>
+        <span className="text-sm font-bold text-accent-text">
+          {order.frozenStatus
+            ? t(`status.${order.status}`)
+            : showCountdown && minutes
+              ? t("arriving", { minutes: formatNumber(minutes, locale) })
+              : order.status === "DELIVERED"
+                ? t("delivered")
+                : t("eta", { range })}
+        </span>
+      </div>
+
+      <p className="text-xs font-semibold text-muted">
         {order.courierName ? t("partnerNote", { name: order.courierName.split(" ")[0] ?? order.courierName }) : order.persistedStatus ? t("savedNote") : t("simulated")}
       </p>
+
       <LiveDelivery
         order={order}
         onOrder={(next) => {
           setRemote(fromServer(next));
         }}
       />
+
       {order.frozenStatus ? (
-        <p className="text-sm font-medium text-danger">{t(`status.${order.status}`)}</p>
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm font-bold text-danger">
+          {t(`status.${order.status}`)}
+        </div>
       ) : (
-        <ol className="flex flex-col gap-3">
-          {ORDER_FLOW.map((step, index) => {
-            const reached = currentIndex >= index;
-            const current = order.status === step;
-            return (
-              <li key={step} className="flex gap-3" aria-current={current ? "step" : undefined}>
-                <span
-                  className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    reached ? "bg-accent text-accent-ink" : "bg-paper text-muted"
-                  }`}
-                >
-                  {reached ? "✓" : index + 1}
-                </span>
-                <span>
-                  <span className={`block text-sm font-semibold ${reached ? "text-ink" : "text-muted"}`}>
-                    {t(`status.${step}`)}
+        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">Delivery Progress</h2>
+          <ol className="relative flex flex-col gap-4">
+            {ORDER_FLOW.map((step, index) => {
+              const reached = currentIndex >= index;
+              const current = order.status === step;
+              return (
+                <li key={step} className="flex items-start gap-3.5" aria-current={current ? "step" : undefined}>
+                  <span
+                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${
+                      reached
+                        ? "bg-accent text-white shadow-[0_2px_8px_rgba(255,71,66,0.35)]"
+                        : "border border-slate-200 bg-slate-50 text-slate-400"
+                    } ${current ? "ring-4 ring-accent/20 scale-110" : ""}`}
+                  >
+                    {reached ? "✓" : index + 1}
                   </span>
-                  {current ? <span className="block text-sm text-muted">{t(`detail.${step}`)}</span> : null}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                  <div className="min-w-0 flex-1">
+                    <span className={`block text-sm font-bold ${reached ? "text-slate-900" : "text-slate-400"}`}>
+                      {t(`status.${step}`)}
+                    </span>
+                    {current ? (
+                      <span className="mt-0.5 block text-xs font-medium text-muted">
+                        {t(`detail.${step}`)}
+                      </span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">{t("bill")}</h2>
-          <button type="button" className="text-sm font-semibold text-accent-text" onClick={() => window.print()}>
+
+      <section className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <h2 className="text-sm font-bold text-slate-900">{t("bill")}</h2>
+          <button
+            type="button"
+            className="rounded-lg border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+            onClick={() => window.print()}
+          >
             {t("printBill")}
           </button>
         </div>
-        {order.persistedStatus ? <p className="text-sm text-muted">{t("emailedBill")}</p> : null}
-        <ul className="flex flex-col gap-2 text-sm">
+        {order.persistedStatus ? <p className="mt-2 text-xs text-muted">{t("emailedBill")}</p> : null}
+        <ul className="mt-3 flex flex-col gap-2.5 text-sm">
           {order.lines.map((line) => (
-            <li key={line.productId} className="flex justify-between gap-3">
-              <span>
-                {textOf(line.name, locale)} × {line.quantity}
+            <li key={line.productId} className="flex justify-between gap-3 text-slate-700">
+              <span className="font-medium">
+                {textOf(line.name, locale)} <span className="text-muted">× {line.quantity}</span>
               </span>
-              <span className="tabular-nums">{formatSar(line.priceHalalas * line.quantity, locale)}</span>
+              <span className="font-semibold tabular-nums text-slate-900">
+                {formatSar(line.priceHalalas * line.quantity, locale)}
+              </span>
             </li>
           ))}
         </ul>
-        <dl className="mt-2 flex flex-col gap-1 text-sm">
-          <div className="flex justify-between">
+        <dl className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 text-sm">
+          <div className="flex justify-between text-slate-600">
             <dt>{tCart("delivery")}</dt>
-            <dd className="tabular-nums">{formatSar(order.deliveryFeeHalalas, locale)}</dd>
+            <dd className="font-semibold tabular-nums text-slate-900">{formatSar(order.deliveryFeeHalalas, locale)}</dd>
           </div>
-          <div className="flex justify-between font-semibold">
+          <div className="flex justify-between text-base font-black text-slate-900">
             <dt>{tCart("total")}</dt>
-            <dd className="tabular-nums">{formatSar(order.totalHalalas, locale)}</dd>
+            <dd className="tabular-nums text-accent-text">{formatSar(order.totalHalalas, locale)}</dd>
           </div>
         </dl>
-        <p className="text-sm text-muted">
-          {order.paymentMethod === "CARD"
-            ? t("paymentCard", { last4: order.cardLast4 ?? "••••" })
-            : t("paymentCod")}
-        </p>
-        <p className="text-sm">
-          {order.address.recipient} · {order.address.phone}
-          <br />
-          {order.address.line}, {order.address.district}
-        </p>
+        <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs text-muted">
+          <p className="font-bold text-slate-700">
+            {order.paymentMethod === "CARD"
+              ? t("paymentCard", { last4: order.cardLast4 ?? "••••" })
+              : t("paymentCod")}
+          </p>
+          <p className="mt-1">
+            {order.address.recipient} · {order.address.phone}
+            <br />
+            {order.address.line}, {order.address.district}
+          </p>
+        </div>
       </section>
       {canCancel(order.status) ? (
         <div className="flex flex-col gap-2">

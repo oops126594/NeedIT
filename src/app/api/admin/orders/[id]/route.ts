@@ -12,3 +12,5 @@ export async function PATCH(
   if (!order) return Response.json({ error: "conflict" }, { status: 409 });
   return Response.json({ order });
 }
+
+export { PATCH as POST };

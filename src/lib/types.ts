@@ -11,7 +11,39 @@ export type CategoryId =
   | "gifts"
   | "party"
   | "pets"
-  | "stationery";
+  | "stationery"
+  | "groceries"
+  | "pharmacy"
+  | "beauty"
+  | "cleaning"
+  | "baby"
+  | "sports"
+  | "kitchen"
+  | "travel"
+  | "bakery"
+  | "beverages"
+  | "snacks"
+  | "fashion"
+  | "books"
+  | "gardening"
+  | "tools"
+  | "office"
+  | "gaming"
+  | "coffee"
+  | "wellness"
+  | "outdoors"
+  | "smart-home"
+  | "art"
+  | "perfume"
+  | "watches"
+  | "audio"
+  | "sweets"
+  | "supplements"
+  | "boardgames"
+  | "eyewear"
+  | "footwear"
+  | "hospitality"
+  | "mobile-accessories";
 
 export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
 
@@ -42,6 +74,8 @@ export type Product = {
   keywords: string[];
   /** Internal freshness marker. Not a live inventory feed. */
   inventoryUpdatedAt: string;
+  isEcoFriendly?: boolean;
+  ecoLabel?: LocalizedText;
 };
 
 export type PaymentMethod = "COD" | "CARD";
@@ -110,6 +144,12 @@ export type CustomerOrder = {
   /** Set for orders stored on the server. Skips the prototype countdown. */
   persistedStatus?: OrderStatus;
   rating?: number;
+  ecoDelivery?: boolean;
+  noPlastic?: boolean;
+  ecoPackaging?: boolean;
+  digitalReceiptOnly?: boolean;
+  carbonSavedGrams?: number;
+  courierVehicle?: "E_SCOOTER" | "BICYCLE" | "EV" | "MOTORCYCLE";
 };
 
 export type AppNotification = {
@@ -138,9 +178,13 @@ export type SupportIssue =
 export type SupportTicket = {
   id: string;
   createdAt: number;
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
   orderId?: string;
   type: SupportIssue;
   message: string;
+  status?: "OPEN" | "INVESTIGATING" | "RESOLVED" | "REFUNDED";
 };
 
 export type AnalyticsName =
@@ -155,3 +199,40 @@ export type AnalyticsName =
   | "order_cancelled"
   | "order_delivered"
   | "review_submitted";
+
+export type SavedOrder = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  customerEmail?: string;
+  createdAt: number;
+  updatedAt: number;
+  storeId: string;
+  storeName: Store["name"];
+  lines: OrderLine[];
+  subtotalHalalas: number;
+  deliveryFeeHalalas: number;
+  totalHalalas: number;
+  address: DeliveryAddress;
+  paymentMethod: PaymentMethod;
+  cardLast4?: string;
+  etaMinMinutes: number;
+  etaMaxMinutes: number;
+  courierId?: string;
+  courierName?: string;
+  courierPhone?: string;
+  courierLat?: number;
+  courierLng?: number;
+  courierUpdatedAt?: number;
+  tipHalalas?: number;
+  alternatePhone?: string;
+  status: OrderStatus;
+  rating?: number;
+  ecoDelivery?: boolean;
+  noPlastic?: boolean;
+  ecoPackaging?: boolean;
+  digitalReceiptOnly?: boolean;
+  carbonSavedGrams?: number;
+  courierVehicle?: "E_SCOOTER" | "BICYCLE" | "EV" | "MOTORCYCLE";
+};
+

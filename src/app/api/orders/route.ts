@@ -16,6 +16,12 @@ const bodySchema = z.object({
   }),
   paymentMethod: z.enum(["COD", "CARD"]),
   cardLast4: z.string().regex(/^\d{4}$/).optional(),
+  tipHalalas: z.number().int().nonnegative().optional(),
+  ecoDelivery: z.boolean().optional(),
+  noPlastic: z.boolean().optional(),
+  ecoPackaging: z.boolean().optional(),
+  digitalReceiptOnly: z.boolean().optional(),
+  carbonSavedGrams: z.number().int().nonnegative().optional(),
 });
 
 export async function GET() {
@@ -39,6 +45,12 @@ export async function POST(request: Request) {
     address: parsed.data.address,
     paymentMethod: parsed.data.paymentMethod,
     cardLast4: parsed.data.cardLast4,
+    tipHalalas: parsed.data.tipHalalas,
+    ecoDelivery: parsed.data.ecoDelivery,
+    noPlastic: parsed.data.noPlastic,
+    ecoPackaging: parsed.data.ecoPackaging,
+    digitalReceiptOnly: parsed.data.digitalReceiptOnly,
+    carbonSavedGrams: parsed.data.carbonSavedGrams,
   });
   if (!result.ok) return Response.json({ error: result.reason }, { status: 409 });
   return Response.json({ order: hideEmail(result.order) });

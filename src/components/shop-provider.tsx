@@ -1,7 +1,7 @@
 "use client";
 
 import { track } from "@/lib/analytics";
-import { getProduct, getStore } from "@/lib/catalog";
+import { PRODUCTS, STORES } from "@/lib/catalog";
 import { getLocation, type LocationId, type MapPlace } from "@/lib/locations";
 import { MAX_QUANTITY, displayStatus, storesInCart, summarizeCart } from "@/lib/orders";
 import { emptyShop, loadShop, saveShop, type PersistedShop } from "@/lib/storage";
@@ -11,6 +11,8 @@ import type {
   DeliveryAddress,
   OrderStatus,
   PaymentMethod,
+  Product,
+  Store,
   SupportIssue,
   SupportTicket,
 } from "@/lib/types";
@@ -51,11 +53,18 @@ type ShopContextValue = {
     address: DeliveryAddress;
     paymentMethod: PaymentMethod;
     cardLast4?: string;
+    ecoDelivery?: boolean;
+    noPlastic?: boolean;
+    ecoPackaging?: boolean;
+    digitalReceiptOnly?: boolean;
+    carbonSavedGrams?: number;
   }) => Promise<PlaceResult>;
   cancelOrder: (id: string) => { ok: true } | { ok: false; reason: "not-found" | "too-late" };
   rateOrder: (id: string, rating: number) => void;
   markNotificationsRead: () => void;
   addTicket: (input: { orderId?: string; type: SupportIssue; message: string }) => SupportTicket;
+  productById: (id: string) => Product | undefined;
+  storeById: (id: string) => Store | undefined;
 };
 
 const ShopContext = createContext<ShopContextValue | null>(null);
@@ -78,6 +87,8 @@ function withQuantity(lines: PersistedShop["cart"], productId: string, quantity:
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [shop, setShop] = useState<PersistedShop>(emptyShop);
   const [ready, setReady] = useState(false);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalog, setCatalog] = useState<{ products: Product[]; stores: Store[] }>({ products: PRODUCTS, stores: STORES });
   const [now, setNow] = useState(0);
   const [toast, setToast] = useState<"added" | "replaced" | null>(null);
   const shopRef = useRef(shop);
@@ -93,6 +104,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       sessionStorage.setItem("needit.opened", "1");
       track("app_opened");
     }
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/catalog")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("catalog");
+        const next = (await response.json()) as { products: Product[]; stores: Store[] };
+        if (alive) setCatalog(next);
+      })
+      .catch(() => undefined)
+      .finally(() => { if (alive) setCatalogReady(true); });
+    return () => { alive = false; };
   }, []);
 
   const [saveCart, setSaveCart] = useState(false);
@@ -140,10 +164,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const hasLiveOrder = shop.orders.some((order) => {
-    if (order.frozenStatus) return false;
-    return displayStatus(order, Date.now()) !== "DELIVERED";
-  });
+  const hasLiveOrder = useMemo(() => {
+    return shop.orders.some((order) => {
+      if (order.frozenStatus) return false;
+      return displayStatus(order, now) !== "DELIVERED";
+    });
+  }, [shop.orders, now]);
 
   useEffect(() => {
     if (!ready || !hasLiveOrder) return;
@@ -190,9 +216,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     });
   }, [now, ready]);
 
-  const summary = useMemo(() => summarizeCart(shop.cart), [shop.cart]);
+  const summary = useMemo(() => summarizeCart(shop.cart, catalog), [shop.cart, catalog]);
+  const productMap = useMemo(() => new Map(catalog.products.map((product) => [product.id, product])), [catalog.products]);
+  const storeMap = useMemo(() => new Map(catalog.stores.map((store) => [store.id, store])), [catalog.stores]);
   const orders = useMemo(
-    () => shop.orders.map((order) => ({ ...order, status: displayStatus(order, now || Date.now()) })),
+    () => shop.orders.map((order) => ({ ...order, status: displayStatus(order, now) })),
     [shop.orders, now],
   );
   const cartCount = shop.cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -203,11 +231,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     quantity: number,
     replace: boolean,
   ): AddFailure | { ok: true; next: PersistedShop["cart"] } {
-    const product = getProduct(productId);
-    const store = product ? getStore(product.storeId) : undefined;
+    const product = productMap.get(productId);
+    const store = product ? storeMap.get(product.storeId) : undefined;
     if (!product || product.stock === "OUT_OF_STOCK" || !store) return { ok: false, reason: "unavailable" };
     if (!store.isOpen) return { ok: false, reason: "closed" };
-    const currentStores = storesInCart(shopRef.current.cart);
+    const currentStores = storesInCart(shopRef.current.cart, catalog);
     if (!replace && currentStores.length > 0 && currentStores[0] !== product.storeId) {
       return { ok: false, reason: "other-store" };
     }
@@ -216,7 +244,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }
 
   const value: ShopContextValue = {
-    ready,
+    ready: ready && catalogReady,
     shop,
     summary,
     cartCount,
@@ -261,10 +289,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
               ),
       }));
     },
-    placeOrder: async ({ address, paymentMethod, cardLast4 }) => {
+    placeOrder: async ({
+      address,
+      paymentMethod,
+      cardLast4,
+      ecoDelivery,
+      noPlastic,
+      ecoPackaging,
+      digitalReceiptOnly,
+      carbonSavedGrams,
+    }) => {
       const current = shopRef.current;
-      const cartSummary = summarizeCart(current.cart);
-      const storeIds = storesInCart(current.cart);
+      const cartSummary = summarizeCart(current.cart, catalog);
+      const storeIds = storesInCart(current.cart, catalog);
       if (!cartSummary.store || cartSummary.detailed.length === 0) return { ok: false, reason: "empty" };
       if (storeIds.length !== 1) return { ok: false, reason: "mixed" };
       if (!cartSummary.store.isOpen) return { ok: false, reason: "closed" };
@@ -283,6 +320,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           address,
           paymentMethod,
           cardLast4,
+          ecoDelivery,
+          noPlastic,
+          ecoPackaging,
+          digitalReceiptOnly,
+          carbonSavedGrams,
         }),
       });
       const data = (await response.json().catch(() => null)) as {
@@ -367,10 +409,13 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         orderId: orderId?.trim() || undefined,
         type,
         message: message.trim(),
+        status: "OPEN",
       };
       setShop((prev) => ({ ...prev, tickets: [ticket, ...prev.tickets].slice(0, 30) }));
       return ticket;
     },
+    productById: (id) => productMap.get(id),
+    storeById: (id) => storeMap.get(id),
   };
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

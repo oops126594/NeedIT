@@ -44,7 +44,7 @@ function basicAuth(auth: MailjetCredentials): string {
   return `Basic ${Buffer.from(`${auth.key}:${auth.secret}`).toString("base64")}`;
 }
 
-async function sendWithMailjet(input: { to: string; subject: string; text: string }): Promise<boolean> {
+async function sendWithMailjet(input: { to: string; subject: string; text: string; html?: string }): Promise<boolean> {
   const auth = credentials();
   if (!auth) return false;
   const from = await mailjetFrom(auth);
@@ -52,18 +52,20 @@ async function sendWithMailjet(input: { to: string; subject: string; text: strin
     console.error("Mailjet has no active sender. Add MAIL_FROM with an address validated in Mailjet.");
     return false;
   }
+  const messagePayload: Record<string, unknown> = {
+    From: from,
+    To: [{ Email: input.to }],
+    Subject: input.subject,
+    TextPart: input.text,
+  };
+  if (input.html) {
+    messagePayload.HTMLPart = input.html;
+  }
   const response = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
     headers: { Authorization: basicAuth(auth), "Content-Type": "application/json" },
     body: JSON.stringify({
-      Messages: [
-        {
-          From: from,
-          To: [{ Email: input.to }],
-          Subject: input.subject,
-          TextPart: input.text,
-        },
-      ],
+      Messages: [messagePayload],
     }),
   });
   const payload = (await response.json().catch(() => null)) as {
@@ -77,7 +79,7 @@ async function sendWithMailjet(input: { to: string; subject: string; text: strin
   return true;
 }
 
-export async function sendMail(input: { to: string; subject: string; text: string }): Promise<boolean> {
+export async function sendMail(input: { to: string; subject: string; text: string; html?: string }): Promise<boolean> {
   if (credentials()) return sendWithMailjet(input);
   if (!process.env.SMTP_HOST || !process.env.MAIL_FROM) return false;
   const nodemailer = await import("nodemailer");
@@ -95,6 +97,7 @@ export async function sendMail(input: { to: string; subject: string; text: strin
     to: input.to,
     subject: input.subject,
     text: input.text,
+    html: input.html,
   });
   return true;
 }

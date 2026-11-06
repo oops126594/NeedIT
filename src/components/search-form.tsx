@@ -9,7 +9,7 @@ import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
-type SpeechAlternative = { transcript: string };
+type SpeechAlternative = { transcript: string; confidence?: number };
 type SpeechResultItem = ArrayLike<SpeechAlternative> & { isFinal: boolean };
 type SpeechResultEvent = { resultIndex: number; results: ArrayLike<SpeechResultItem> };
 
@@ -35,6 +35,24 @@ function createRecognition(): SpeechRec | null {
   return Ctor ? new Ctor() : null;
 }
 
+const PRODUCT_WORDS = new Set([
+  "charger", "cable", "adapter", "phone", "iphone", "headphones", "mouse", "notebook", "pens",
+  "battery", "balloons", "gift", "milk", "bread", "eggs", "water", "rice", "masks", "shampoo",
+  "diapers", "football", "yoga", "travel", "شاحن", "كابل", "جوال", "دفتر", "أقلام", "هدية", "حليب",
+  "bread", "juice", "snacks", "shirt", "books", "garden", "tools", "office", "خبز", "ماء", "شامبو",
+  "حفاضات", "كرة", "سفر", "عصير", "كتب", "حديقة", "أدوات", "مكتب",
+]);
+
+function bestAlternative(result: SpeechResultItem): string {
+  return Array.from(result)
+    .map((alternative) => {
+      const words = alternative.transcript.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+      const productHits = words.filter((word) => PRODUCT_WORDS.has(word)).length;
+      return { text: alternative.transcript, score: productHits * 2 + (alternative.confidence ?? 0) };
+    })
+    .sort((a, b) => b.score - a.score)[0]?.text ?? "";
+}
+
 export function SearchForm({
   initialQuery = "",
   variant = "field",
@@ -50,6 +68,7 @@ export function SearchForm({
   const [error, setError] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"idle" | "listening" | "preparing">("idle");
+  const [audioLevel, setAudioLevel] = useState(0);
   const fieldId = useId();
   const heard = useRef("");
   const spoke = useRef(false);
@@ -71,10 +90,6 @@ export function SearchForm({
     micStream.current?.getTracks().forEach((track) => track.stop());
     micStream.current = null;
   }
-
-  useEffect(() => {
-    setValue(initialQuery);
-  }, [initialQuery]);
 
   function go(query: string) {
     const next = query.trim();
@@ -102,6 +117,7 @@ export function SearchForm({
       recorder.current.requestData();
       recorder.current.stop();
     }
+    setAudioLevel(0);
   }
 
   async function dictate() {
@@ -181,6 +197,7 @@ export function SearchForm({
         energy += normalized * normalized;
       }
       const level = Math.sqrt(energy / samples.length);
+      setAudioLevel(Math.min(1, level * 14));
       if (level > 0.02) {
         spoke.current = true;
         quietFor = 0;
@@ -199,13 +216,13 @@ export function SearchForm({
       session.lang = locale === "ar" ? "ar-SA" : "en-US";
       session.interimResults = true;
       session.continuous = true;
-      session.maxAlternatives = 1;
+      session.maxAlternatives = 3;
       session.onresult = (event) => {
         let finalText = "";
         let interim = "";
         for (let index = 0; index < event.results.length; index += 1) {
           const result = event.results[index];
-          const transcript = result?.[0]?.transcript ?? "";
+          const transcript = result ? bestAlternative(result) : "";
           if (result?.isFinal) finalText += ` ${transcript}`;
           else interim += ` ${transcript}`;
         }
@@ -215,7 +232,6 @@ export function SearchForm({
           spoke.current = true;
           setValue(spoken);
         }
-        if (finalText.trim()) stopCapture();
       };
       session.onerror = (event) => {
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -244,7 +260,7 @@ export function SearchForm({
       <label htmlFor={fieldId} className="sr-only">
         {t("searchLabel")}
       </label>
-      <div className="relative">
+      <div className="relative group">
         <input
           id={fieldId}
           value={value}
@@ -259,33 +275,53 @@ export function SearchForm({
           aria-describedby={error ? `${fieldId}-error` : phase !== "idle" ? `${fieldId}-listening` : undefined}
           className={
             variant === "bar"
-              ? "h-11 w-full rounded-2xl border border-line bg-white ps-10 pe-12 text-sm text-ink shadow-sm placeholder:text-muted focus:border-accent"
-              : "h-14 w-full rounded-2xl border border-white/70 bg-white ps-11 pe-12 text-base text-ink shadow-[0_10px_30px_rgba(73,45,30,.12)] placeholder:text-muted focus:border-accent"
+              ? "h-10.5 w-full rounded-2xl border border-slate-200/90 bg-slate-50/70 ps-10 pe-11 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] transition-all duration-200 placeholder:text-slate-400 focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/15 focus:outline-none"
+              : "h-14 w-full rounded-2xl border border-slate-200/80 bg-white ps-12 pe-14 text-base text-slate-900 shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-200 placeholder:text-slate-400 focus:border-accent focus:ring-4 focus:ring-accent/15 focus:outline-none"
           }
         />
         <button
           type="submit"
           aria-label={t("searchSubmit")}
-          className="absolute start-3 top-1/2 -translate-y-1/2 text-muted"
+          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-accent"
         >
-          <SearchIcon className="size-4" />
+          <SearchIcon className={variant === "bar" ? "size-4" : "size-5"} />
         </button>
         <button
           type="button"
           aria-label={phase === "preparing" ? t("voicePreparing") : phase === "listening" ? t("voiceListening") : t("voice")}
           aria-pressed={phase !== "idle"}
           onClick={() => void dictate()}
-          className={`absolute end-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full ${
-            phase !== "idle" ? "bg-accent text-accent-ink" : "text-muted"
+          className={`absolute end-2 top-1/2 inline-flex size-8.5 -translate-y-1/2 items-center justify-center rounded-xl transition-all duration-200 ${
+            phase !== "idle"
+              ? "bg-gradient-to-tr from-accent to-[#ff7563] text-white shadow-[0_0_0_5px_rgba(255,71,66,0.2)] scale-105"
+              : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95"
           }`}
         >
           <MicIcon className="size-4" />
+          {phase === "listening" ? <span className="absolute inset-0 animate-ping rounded-xl border-2 border-accent/60" aria-hidden="true" /> : null}
         </button>
       </div>
       {phase !== "idle" ? (
-        <p id={`${fieldId}-listening`} className="text-sm text-accent-text">
-          {phase === "preparing" ? t("voicePreparing") : t("voiceListening")}
-        </p>
+        <div id={`${fieldId}-listening`} className="animate-slide-down flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/90 px-3.5 py-2 text-sm font-semibold text-accent-text shadow-sm backdrop-blur">
+          <span className="flex items-center gap-2">
+            <span className="relative flex size-2 items-center justify-center">
+              <span className="animate-ping absolute size-full rounded-full bg-accent opacity-75" />
+              <span className="relative size-1.5 rounded-full bg-accent" />
+            </span>
+            <span>{phase === "preparing" ? t("voicePreparing") : t("voiceListening")}</span>
+          </span>
+          {phase === "listening" ? (
+            <span className="ms-auto flex h-5 items-end gap-1" aria-hidden="true">
+              {[0.4, 0.7, 1, 0.7, 0.4].map((weight, index) => (
+                <span
+                  key={index}
+                  className="w-1 rounded-full bg-accent transition-[height] duration-100"
+                  style={{ height: `${Math.max(4, audioLevel * weight * 22)}px` }}
+                />
+              ))}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {voiceError ? <p className="text-sm text-danger">{voiceError}</p> : null}
       {error ? (

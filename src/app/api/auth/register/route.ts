@@ -8,6 +8,7 @@ const bodySchema = z.object({
   email: z.string().trim().email(),
   phone: z.string().trim().refine(isSaudiMobile),
   password: z.string().min(8),
+  role: z.enum(["CUSTOMER", "COURIER", "MERCHANT"]).optional(),
 });
 
 export async function POST(request: Request) {

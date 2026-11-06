@@ -133,26 +133,41 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
               <span className="rounded-2xl bg-white/7 p-3">🌱<span className="mt-1 block">{t("benefitLocal")}</span></span>
             </div>
           </section>
-          <section className="m-3 flex items-center rounded-[1.65rem] bg-[#fffaf4] p-5 text-ink sm:m-5 sm:p-8 lg:m-6 lg:p-10">
+          <section className="m-3 flex items-center rounded-[1.85rem] bg-white p-6 text-ink shadow-2xl sm:m-5 sm:p-8 lg:m-6 lg:p-10">
             <div className="w-full">
               <div className="mb-7 flex items-center justify-between gap-3">
-                <div><p className="text-sm font-bold text-accent-text">{t("hello")}</p><h2 className="mt-1 text-3xl font-black">{mode === "login" ? t("signIn") : t("register")}</h2></div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-accent-text">{t("hello")}</p>
+                  <h2 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">{mode === "login" ? t("signIn") : t("register")}</h2>
+                </div>
                 <LanguageChoices />
               </div>
-              <div className="mb-6 grid grid-cols-2 rounded-2xl bg-[#f3ebe4] p-1.5">
-                <button type="button" className={`h-11 rounded-xl text-sm font-bold ${mode === "login" ? "bg-white text-ink shadow-sm" : "text-muted"}`} onClick={() => { setMode("login"); setError(null); }}>{t("signIn")}</button>
-                <button type="button" className={`h-11 rounded-xl text-sm font-bold ${mode === "register" ? "bg-white text-ink shadow-sm" : "text-muted"}`} onClick={() => { setMode("register"); setError(null); }}>{t("register")}</button>
+              <div className="mb-6 grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
+                <button
+                  type="button"
+                  className={`h-11 rounded-xl text-sm font-bold transition-all ${mode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-muted hover:text-slate-800"}`}
+                  onClick={() => { setMode("login"); setError(null); }}
+                >
+                  {t("signIn")}
+                </button>
+                <button
+                  type="button"
+                  className={`h-11 rounded-xl text-sm font-bold transition-all ${mode === "register" ? "bg-white text-slate-900 shadow-sm" : "text-muted hover:text-slate-800"}`}
+                  onClick={() => { setMode("register"); setError(null); }}
+                >
+                  {t("register")}
+                </button>
               </div>
               <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4" noValidate>
                 {mode === "register" ? <><AuthField label={t("name")} value={name} onChange={setName} autoComplete="name" /><AuthField label={t("phone")} value={phone} onChange={setPhone} autoComplete="tel" inputMode="tel" /></> : null}
                 <AuthField label={t("email")} value={email} onChange={setEmail} autoComplete="email" type="email" />
                 <AuthField label={t("password")} value={password} onChange={setPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" />
-                {error ? <p className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-danger">{error}</p> : null}
-                {mode === "login" ? <button type="button" className="self-start text-sm font-bold text-accent-text" onClick={() => void sendReset()} disabled={resetting}>{t("forgot")}</button> : null}
-                {resetNote ? <p className="text-sm text-muted">{resetNote}</p> : null}
+                {error ? <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-danger">{error}</p> : null}
+                {mode === "login" ? <button type="button" className="self-start text-xs font-bold text-accent-text hover:underline" onClick={() => void sendReset()} disabled={resetting}>{t("forgot")}</button> : null}
+                {resetNote ? <p className="text-xs text-muted">{resetNote}</p> : null}
                 <button type="submit" className={primaryButtonClass} disabled={pending}>{pending ? (mode === "login" ? t("signingIn") : t("creating")) : mode === "login" ? t("signInAction") : t("createAction")}</button>
               </form>
-              <p className="mt-5 text-center text-xs leading-5 text-muted">{t("privacyNote")}</p>
+              <p className="mt-5 text-center text-xs leading-relaxed text-muted">{t("privacyNote")}</p>
             </div>
           </section>
         </div>
@@ -165,31 +180,80 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       {!ready ? <p className="text-sm text-muted">{t("signIn")}</p> : null}
       {ready && user ? (
-        <section className="rounded-2xl bg-paper px-4 py-4">
-          <h2 className="font-semibold">{t("signedIn", { name: user.name })}</h2>
-          <p className="mt-1 text-sm text-muted">{user.email}</p>
-          <p className="mt-1 text-sm">
-            {user.role === "ADMIN"
-              ? t("roleAdmin")
-              : user.role === "MERCHANT"
-                ? t("roleMerchant")
-                : user.role === "COURIER"
-                  ? t("roleCourier")
-                  : t("roleCustomer")}
-          </p>
-          <div className="mt-4 flex flex-col gap-2">
+        <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-4">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-accent to-[#ff6657] text-xl font-black text-white shadow-sm">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <h2 className="text-lg font-black text-slate-900">{user.name}</h2>
+              <p className="text-xs text-muted">{user.email}</p>
+              <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-accent-text">
+                {user.role === "ADMIN"
+                  ? t("roleAdmin")
+                  : user.role === "MERCHANT"
+                    ? t("roleMerchant")
+                    : user.role === "COURIER"
+                      ? t("roleCourier")
+                      : t("roleCustomer")}
+              </span>
+            </div>
+          </div>
+
+          {/* Eco Impact & Green Citizenship Stats */}
+          <div className="mt-5 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-emerald-600/5 to-transparent p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🌱</span>
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-900">
+                    {locale === "ar" ? "أثري البيئي ومكافآت الاستدامة" : "My Eco Impact & Rewards"}
+                  </h3>
+                  <p className="text-[11px] text-emerald-800 font-semibold">
+                    {locale === "ar" ? "وسام: بطل الاستدامة الذهبي 🌿" : "Tier: Gold Eco Champion 🌿"}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                +180 Green Pts
+              </span>
+            </div>
+
+            <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
+                <span className="block text-xs font-black text-slate-900">3.8 kg</span>
+                <span className="text-[10px] text-muted">
+                  {locale === "ar" ? "كربون تم توفيره" : "CO₂ Offset"}
+                </span>
+              </div>
+              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
+                <span className="block text-xs font-black text-slate-900">9</span>
+                <span className="text-[10px] text-muted">
+                  {locale === "ar" ? "طلبات خضراء" : "Eco Orders"}
+                </span>
+              </div>
+              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
+                <span className="block text-xs font-black text-slate-900">27</span>
+                <span className="text-[10px] text-muted">
+                  {locale === "ar" ? "بلاستيك تم تجنبه" : "Plastics Saved"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-4">
             {user.role === "MERCHANT" ? (
-              <Link href="/merchant" className="text-sm font-semibold text-accent-text">
+              <Link href="/merchant" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
                 {t("merchant")}
               </Link>
             ) : null}
             {user.role === "ADMIN" ? (
-              <Link href="/admin" className="text-sm font-semibold text-accent-text">
+              <Link href="/admin" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
                 {t("admin")}
               </Link>
             ) : null}
             {user.role === "COURIER" ? (
-              <Link href="/courier" className="text-sm font-semibold text-accent-text">
+              <Link href="/courier" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
                 {t("courier")}
               </Link>
             ) : null}

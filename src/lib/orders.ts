@@ -52,10 +52,20 @@ export function arrivalMinutes(order: CustomerOrder, now: number): number | null
   return Math.max(4, Math.round(order.etaMaxMinutes * (1 - progress * 0.85)));
 }
 
-export function storesInCart(lines: CartLine[]): string[] {
+type CatalogSource = { products: Product[]; stores: Store[] };
+
+function findProduct(id: string, catalog?: CatalogSource) {
+  return catalog ? catalog.products.find((product) => product.id === id) : getProduct(id);
+}
+
+function findStore(id: string, catalog?: CatalogSource) {
+  return catalog ? catalog.stores.find((store) => store.id === id) : getStore(id);
+}
+
+export function storesInCart(lines: CartLine[], catalog?: CatalogSource): string[] {
   const ids = new Set(
     lines.flatMap((line) => {
-      const product = getProduct(line.productId);
+      const product = findProduct(line.productId, catalog);
       return product ? [product.storeId] : [];
     }),
   );
@@ -76,14 +86,14 @@ export type CartSummary = {
   total: number;
 };
 
-export function summarizeCart(lines: CartLine[]): CartSummary {
+export function summarizeCart(lines: CartLine[], catalog?: CatalogSource): CartSummary {
   const detailed = lines.flatMap((line) => {
-    const product = getProduct(line.productId);
+    const product = findProduct(line.productId, catalog);
     if (!product) return [];
     return [{ line, product, lineHalalas: lineTotal(product.priceHalalas, line.quantity) }];
   });
   const storeId = detailed[0]?.product.storeId;
-  const store = storeId ? (getStore(storeId) ?? null) : null;
+  const store = storeId ? (findStore(storeId, catalog) ?? null) : null;
   const subtotal = detailed.reduce((sum, item) => sum + item.lineHalalas, 0);
   const delivery = detailed.length > 0 ? DELIVERY_FEE_HALALAS : 0;
   return { store, detailed, subtotal, delivery, total: subtotal + delivery };

@@ -23,7 +23,12 @@ function mergeNotes(server: AppNotification[], local: AppNotification[]) {
 export function useOrderAlerts(local: AppNotification[], locale: AppLocale) {
   const [server, setServer] = useState<AppNotification[]>([]);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [permission, setPermission] = useState<AlertPermission>("default");
+  const [permission, setPermission] = useState<AlertPermission>(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      return "unsupported";
+    }
+    return Notification.permission;
+  });
   const [banner, setBanner] = useState<AppNotification | null>(null);
   const [pushReady, setPushReady] = useState<boolean | null>(null);
   const seen = useRef(new Set<string>());
@@ -48,13 +53,6 @@ export function useOrderAlerts(local: AppNotification[], locale: AppLocale) {
     setServer(data.notifications);
   }, []);
 
-  useEffect(() => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      setPermission("unsupported");
-      return;
-    }
-    setPermission(Notification.permission);
-  }, []);
 
   useEffect(() => {
     void pull();

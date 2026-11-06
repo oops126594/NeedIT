@@ -11,11 +11,44 @@ const CATEGORY_TERMS: Record<CategoryId, string[]> = {
   party: ["party", "حفلة", "احتفال"],
   pets: ["pets", "pet", "حيوانات", "كلب", "قط"],
   stationery: ["stationery", "قرطاسية", "ادوات مكتبية", "أدوات مكتبية"],
+  groceries: ["groceries", "grocery", "food", "مقاضي", "بقالة", "طعام"],
+  pharmacy: ["pharmacy", "health", "صيدلية", "صحة", "إسعافات"],
+  beauty: ["beauty", "care", "personal care", "عناية", "جمال", "بشرة"],
+  cleaning: ["cleaning", "cleaner", "household", "تنظيف", "منظفات", "نظافة"],
+  baby: ["baby", "infant", "أطفال", "طفل", "رضيع"],
+  sports: ["sports", "fitness", "gym", "رياضة", "لياقة", "نادي"],
+  kitchen: ["kitchen", "cooking", "مطبخ", "طبخ"],
+  travel: ["travel", "trip", "journey", "سفر", "رحلة"],
+  bakery: ["bakery", "bread", "pastry", "مخبوزات", "خبز", "معجنات"],
+  beverages: ["beverages", "drinks", "juice", "مشروبات", "عصير"],
+  snacks: ["snacks", "chips", "nuts", "وجبات خفيفة", "مقرمشات", "مكسرات"],
+  fashion: ["fashion", "clothes", "style", "أزياء", "ملابس", "أناقة"],
+  books: ["books", "reading", "novel", "كتب", "قراءة", "رواية"],
+  gardening: ["gardening", "plants", "garden", "حديقة", "زراعة", "نباتات"],
+  tools: ["tools", "hardware", "repair", "أدوات", "صيانة", "عدة"],
+  office: ["office", "work", "desk", "مكتب", "أعمال"],
+  gaming: ["gaming", "esports", "gamer", "keyboard", "mouse", "headset", "ألعاب", "سيت اب", "كيبورد", "ماوس", "سماعات قيمنق"],
+  coffee: ["coffee", "v60", "specialty coffee", "espresso", "beans", "قهوة", "بن", "مختصة", "باريستا", "ترشيح"],
+  wellness: ["wellness", "aromatherapy", "massage", "relax", "diffuser", "عافية", "استرخاء", "فواحة", "مساج", "زيوت عطرية"],
+  outdoors: ["outdoors", "camping", "desert", "camp", "رحلات", "تخييم", "كشتة", "بر"],
+  "smart-home": ["smart home", "smart", "wifi", "iot", "منزل ذكي", "أجهزة ذكية", "فيش ذكي", "لمبة ذكية"],
+  art: ["art", "crafts", "paint", "drawing", "acrylic", "canvas", "رسم", "فنون", "ألوان", "لوحات", "خط عربي"],
+  perfume: ["perfume", "fragrance", "oud", "bakhoor", "musk", "incense", "عطر", "عطور", "عود", "بخور", "مسك", "مبخرة"],
+  watches: ["watch", "watches", "chronograph", "smartwatch", "horology", "ساعة", "ساعات", "كرونوغراف", "ساعة يد"],
+  audio: ["audio", "speaker", "soundbar", "earbuds", "headphones", "hifi", "صوتيات", "سماعات", "مكبر صوت", "ساوند بار", "مايك"],
+  sweets: ["sweets", "dates", "chocolate", "baklava", "truffles", "حلويات", "تمر", "تمور", "شوكولاتة", "معمول", "بقلاوة"],
+  supplements: ["supplements", "protein", "whey", "creatine", "vitamins", "مكملات", "بروتين", "واي", "كرياتين", "فيتامينات"],
+  boardgames: ["board games", "cards", "catan", "chess", "carrom", "ألعاب", "ألعاب لوحية", "كيرم", "شطرنج", "ورق لعب", "بلوت"],
+  eyewear: ["eyewear", "sunglasses", "glasses", "optics", "blue light", "نظارات", "نظارة شمسية", "بصريات", "عدسات"],
+  footwear: ["footwear", "shoes", "sneakers", "sandals", "loafers", "أحذية", "حذاء", "سنيكرز", "حذاء شرقي", "نعال"],
+  hospitality: ["hospitality", "dallah", "finjan", "majlis", "arabic coffee", "ضيافة", "دلة", "فناجيل", "فنجال", "مجلس", "شاي"],
+  "mobile-accessories": ["mobile accessories", "case", "magsafe", "powerbank", "screen protector", "إكسسوارات جوال", "كفر", "ماج سيف", "شاحن متنقل", "حماية شاشة"],
 };
 
 const SYNONYM_GROUPS = [
   ["usbc", "usb c", "usb-c", "type c", "type-c", "typec", "تايب سي"],
   ["charger", "charge", "شاحن"],
+  ["phone", "mobile", "cellphone", "جوال", "هاتف"],
   ["iphone", "ايفون", "آيفون"],
   ["cable", "كابل", "كيبل", "سلك"],
   ["headphone", "headphones", "سماعة", "سماعات"],
@@ -62,9 +95,6 @@ const STOPWORDS = new Set(
     "إلى",
   ].flatMap((word) => tokenize(word)),
 );
-
-const NEED_PATTERN =
-  /\b(need|everything)\b|احتاج|أبغى|ابغى|ابغي|مستلزمات/i;
 
 type IndexedProduct = {
   product: Product;
@@ -182,7 +212,6 @@ export type SearchHit = {
 export type SearchResult = {
   query: string;
   hits: SearchHit[];
-  needPhrase: boolean;
 };
 
 function situationalScore(product: Product, store: Store): number {
@@ -200,15 +229,13 @@ export function searchCatalog(
 ): SearchResult {
   const query = rawQuery.trim().slice(0, 80);
   const meaningful = tokenize(query).filter((token) => !STOPWORDS.has(token));
-  const needPhrase = NEED_PATTERN.test(query) || meaningful.length >= 6;
-
   if (meaningful.length === 0) {
-    return { query, hits: [], needPhrase };
+    return { query, hits: [] };
   }
 
   const requiredMatches =
-    meaningful.length <= 3 ? meaningful.length : Math.max(2, Math.ceil(meaningful.length * 0.6));
-  const phrase = normalize(query);
+    meaningful.length <= 2 ? 1 : Math.max(2, Math.ceil(meaningful.length * 0.6));
+  const phrase = normalize(meaningful.join(" "));
 
   const hits = buildIndex(products, stores).flatMap((entry) => {
     const scores = meaningful.map((token) =>
@@ -219,6 +246,7 @@ export function searchCatalog(
 
     let relevance = scores.reduce((sum, score) => sum + score, 0);
     if (phrase.length > 2 && entry.nameNorm.includes(phrase)) relevance += 20;
+    relevance += Math.round((matched / meaningful.length) * 18);
     relevance = Math.min(100, relevance);
 
     return [
@@ -233,5 +261,5 @@ export function searchCatalog(
     (a, b) => b.score - a.score || a.product.priceHalalas - b.product.priceHalalas,
   );
 
-  return { query, hits: hits.slice(0, 30), needPhrase };
+  return { query, hits: hits.slice(0, 30) };
 }

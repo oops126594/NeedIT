@@ -13,6 +13,7 @@ export async function GET(
   const allowed =
     user.role === "ADMIN" ||
     order.customerId === user.id ||
+    order.courierId === user.id ||
     (user.role === "MERCHANT" && user.storeId === order.storeId);
   if (!allowed) return Response.json({ error: "missing" }, { status: 404 });
   return Response.json({ order: user.role === "ADMIN" ? order : hideEmail(order) });

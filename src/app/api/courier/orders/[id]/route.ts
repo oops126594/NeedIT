@@ -3,7 +3,10 @@ import { claimDelivery, courierLocate, courierMove, hideEmail } from "@/lib/reco
 import { z } from "zod";
 
 const bodySchema = z.union([
-  z.object({ action: z.enum(["claim", "pickup", "enroute", "deliver"]) }),
+  z.object({
+    action: z.enum(["claim", "pickup", "enroute", "deliver"]),
+    vehicle: z.enum(["E_SCOOTER", "BICYCLE", "EV", "MOTORCYCLE"]).optional(),
+  }),
   z.object({ lat: z.number().gte(-90).lte(90), lng: z.number().gte(-180).lte(180) }),
 ]);
 
@@ -16,7 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const order =
     "action" in parsed.data
       ? parsed.data.action === "claim"
-        ? await claimDelivery(id, user)
+        ? await claimDelivery(id, user, parsed.data.vehicle)
         : await courierMove(id, user.id, parsed.data.action)
       : await courierLocate(id, user.id, parsed.data.lat, parsed.data.lng);
   if (!order) return Response.json({ error: "conflict" }, { status: 409 });

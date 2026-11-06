@@ -9,6 +9,7 @@ import { BackButton } from "@/components/back-button";
 import { useShop } from "@/components/shop-provider";
 import { primaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
+import { PlusIcon, MinusIcon } from "@/components/icons";
 import { useTranslations } from "next-intl";
 
 export function CartView() {
@@ -23,10 +24,15 @@ export function CartView() {
 
   if (!summary.store || summary.detailed.length === 0) {
     return (
-      <div className="flex flex-col gap-4 px-4 py-8">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted">{t("empty")}</p>
-        <Link href="/" className={primaryButtonClass}>
+      <div className="flex flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+        <div className="flex size-20 items-center justify-center rounded-3xl bg-accent-soft text-3xl">
+          🛒
+        </div>
+        <div>
+          <h1 className="text-2xl font-black text-slate-900">{t("title")}</h1>
+          <p className="mt-1 text-sm text-muted">{t("empty")}</p>
+        </div>
+        <Link href="/" className={`${primaryButtonClass} max-w-xs mt-2`}>
           {t("emptyAction")}
         </Link>
       </div>
@@ -36,55 +42,100 @@ export function CartView() {
   const closed = !summary.store.isOpen;
 
   return (
-    <div className="flex flex-col gap-4 px-4 py-5">
+    <div className="flex flex-col gap-6 px-4 py-5">
       <BackButton />
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-muted">{t("oneStore")}</p>
-      <p className="text-sm">
-        <Link href={`/stores/${summary.store.id}`} className="font-semibold text-accent-text">
-          {t("from", { store: textOf(summary.store.name, locale) })}
-        </Link>
-      </p>
-      {closed ? <p className="rounded-2xl bg-paper px-4 py-3 text-sm text-warn">{t("closed")}</p> : null}
+
+      {/* Step Progress Tracker */}
+      <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-2xs backdrop-blur-sm sm:px-6">
+        <div className="flex items-center gap-2">
+          <span className="flex size-7 items-center justify-center rounded-full bg-accent text-xs font-black text-white">
+            1
+          </span>
+          <span className="text-xs font-black text-slate-900">{t("title")}</span>
+        </div>
+        <div className="h-0.5 flex-1 bg-slate-200 mx-3" />
+        <div className="flex items-center gap-2 text-muted">
+          <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">
+            2
+          </span>
+          <span className="hidden sm:inline text-xs font-semibold">Delivery & Pay</span>
+        </div>
+        <div className="h-0.5 flex-1 bg-slate-200 mx-3" />
+        <div className="flex items-center gap-2 text-muted">
+          <span className="flex size-7 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">
+            3
+          </span>
+          <span className="hidden sm:inline text-xs font-semibold">Track Order</span>
+        </div>
+      </div>
+
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-slate-900">{t("title")}</h1>
+        <p className="mt-1 text-xs text-muted">
+          <span>{t("oneStore")} · </span>
+          <Link href={`/stores/${summary.store.id}`} className="font-bold text-accent-text hover:underline">
+            {t("from", { store: textOf(summary.store.name, locale) })}
+          </Link>
+        </p>
+      </div>
+
+      {closed ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
+          {t("closed")}
+        </div>
+      ) : null}
+
       <ul className="flex flex-col gap-3">
         {summary.detailed.map((item) => (
-          <li key={item.product.id} className="rounded-2xl border border-line p-3">
-            <div className="flex items-start justify-between gap-3">
+          <li
+            key={item.product.id}
+            className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-slate-300"
+          >
+            <div className="flex items-center gap-3.5">
               <img
                 src={productImage(item.product.id)}
                 alt=""
-                className="size-16 shrink-0 rounded-lg bg-[#f3f4f6] object-contain p-1"
+                className="size-18 shrink-0 rounded-xl bg-slate-50 object-contain p-1.5"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{textOf(item.product.name, locale)}</p>
-                <p className="text-sm text-muted tabular-nums">{formatSar(item.product.priceHalalas, locale)}</p>
+                <p className="font-bold text-slate-900 leading-snug">{textOf(item.product.name, locale)}</p>
+                <p className="mt-0.5 text-xs text-muted tabular-nums">
+                  {formatSar(item.product.priceHalalas, locale)} each
+                </p>
               </div>
-              <p className="font-semibold tabular-nums">{formatSar(item.lineHalalas, locale)}</p>
+              <p className="font-black tabular-nums text-slate-900">
+                {formatSar(item.lineHalalas, locale)}
+              </p>
             </div>
-            <div className="mt-3 flex items-center justify-between">
-              <div className="flex items-center gap-3">
+
+            <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
+              {/* Stepper */}
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50 p-1">
                 <button
                   type="button"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-line"
+                  className="flex size-7 items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs transition hover:bg-slate-100 active:scale-90"
                   aria-label={tProduct("decrease")}
                   onClick={() => setQuantity(item.product.id, item.line.quantity - 1)}
                 >
-                  −
+                  <MinusIcon className="size-3.5 stroke-[2.5]" />
                 </button>
-                <span className="min-w-6 text-center font-semibold tabular-nums">{item.line.quantity}</span>
+                <span className="min-w-6 text-center text-xs font-black tabular-nums text-slate-800">
+                  {item.line.quantity}
+                </span>
                 <button
                   type="button"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-line"
+                  className="flex size-7 items-center justify-center rounded-lg bg-white text-slate-700 shadow-xs transition hover:bg-slate-100 active:scale-90 disabled:opacity-40"
                   aria-label={tProduct("increase")}
                   disabled={item.line.quantity >= MAX_QUANTITY}
                   onClick={() => setQuantity(item.product.id, item.line.quantity + 1)}
                 >
-                  +
+                  <PlusIcon className="size-3.5 stroke-[2.5]" />
                 </button>
               </div>
+
               <button
                 type="button"
-                className="text-sm font-semibold text-danger"
+                className="text-xs font-bold text-rose-500 hover:text-rose-700 transition"
                 onClick={() => setQuantity(item.product.id, 0)}
               >
                 {t("remove", { name: textOf(item.product.name, locale) })}
@@ -93,29 +144,44 @@ export function CartView() {
           </li>
         ))}
       </ul>
-      <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between">
-          <dt>{t("subtotal")}</dt>
-          <dd className="tabular-nums">{formatSar(summary.subtotal, locale)}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt>{t("delivery")}</dt>
-          <dd className="tabular-nums">{formatSar(summary.delivery, locale)}</dd>
-        </div>
-        <div className="flex justify-between text-base font-semibold">
-          <dt>{t("total")}</dt>
-          <dd className="tabular-nums">{formatSar(summary.total, locale)}</dd>
-        </div>
-      </dl>
+
+      {/* Bill summary card */}
+      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
+        <h2 className="mb-3 text-sm font-bold text-slate-900">Order Summary</h2>
+        <dl className="flex flex-col gap-2.5 text-sm">
+          <div className="flex justify-between text-slate-600">
+            <dt>{t("subtotal")}</dt>
+            <dd className="font-semibold tabular-nums text-slate-900">{formatSar(summary.subtotal, locale)}</dd>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <dt className="flex items-center gap-1.5">
+              <span>{t("delivery")}</span>
+              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Express</span>
+            </dt>
+            <dd className="font-semibold tabular-nums text-slate-900">{formatSar(summary.delivery, locale)}</dd>
+          </div>
+          <div className="mt-2 flex justify-between border-t border-slate-100 pt-3 text-base font-black text-slate-900">
+            <dt>{t("total")}</dt>
+            <dd className="tabular-nums text-accent-text">{formatSar(summary.total, locale)}</dd>
+          </div>
+        </dl>
+      </div>
+
       <div className="h-28" />
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-white px-4 py-3 md:bottom-0">
-        {closed ? (
-          <p className="text-center text-sm text-warn">{t("closed")}</p>
-        ) : (
-          <Link href="/checkout" className={primaryButtonClass}>
-            {t("checkout")} · {formatSar(summary.total, locale)}
-          </Link>
-        )}
+
+      {/* Fixed Checkout Bar */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-slate-200/80 bg-white/90 px-4 py-3.5 shadow-lg backdrop-blur-xl md:bottom-0">
+        <div className="mx-auto max-w-6xl">
+          {closed ? (
+            <p className="text-center text-sm font-bold text-amber-700">{t("closed")}</p>
+          ) : (
+            <Link href="/checkout" className={primaryButtonClass}>
+              <span>{t("checkout")}</span>
+              <span className="mx-2 opacity-50">·</span>
+              <span className="tabular-nums">{formatSar(summary.total, locale)}</span>
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

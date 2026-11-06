@@ -95,21 +95,30 @@ export function OrderHistory() {
           </Link>
         </>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3.5">
           {rows.map((order) => (
             <li key={order.id}>
-              <Link href={`/orders/${order.id}`} className="block rounded-2xl border border-line p-4">
-                <span className="flex items-start justify-between gap-3">
-                  <span>
-                    <span className="block font-semibold">{order.id}</span>
-                    <span className="mt-1 block text-sm text-muted">{textOf(order.storeName, locale)}</span>
+              <Link
+                href={`/orders/${order.id}`}
+                className="group block rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="font-bold text-slate-900 group-hover:text-accent-text transition-colors">
+                      {order.id}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">{textOf(order.storeName, locale)}</span>
+                  </div>
+                  <span className="text-base font-black tabular-nums text-slate-900">
+                    {formatSar(order.totalHalalas, locale)}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums">{formatSar(order.totalHalalas, locale)}</span>
-                </span>
-                <span className="mt-3 flex items-center justify-between text-sm">
-                  <span className="font-medium text-accent-text">{t(`status.${order.status}`)}</span>
-                  <span className="text-muted">{formatTime(order.createdAt, locale)}</span>
-                </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-bold text-accent-text">
+                    {t(`status.${order.status}`)}
+                  </span>
+                  <span className="font-medium text-muted">{formatTime(order.createdAt, locale)}</span>
+                </div>
               </Link>
             </li>
           ))}

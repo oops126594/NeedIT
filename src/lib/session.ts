@@ -44,10 +44,12 @@ export async function readSession(): Promise<SessionClaims | null> {
 
 export async function writeSessionCookie(token: string): Promise<void> {
   const jar = await cookies();
+  const appUrl = (process.env.APP_URL || "").trim();
+  const isHttps = appUrl.startsWith("https://") || (process.env.NODE_ENV === "production" && !appUrl.startsWith("http://"));
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });

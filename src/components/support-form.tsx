@@ -32,7 +32,7 @@ export function SupportForm({ orderId }: { orderId?: string }) {
   const [sentId, setSentId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: { type?: string; message?: string } = {};
     if (!type) nextErrors.type = t("errors.type");
@@ -40,8 +40,23 @@ export function SupportForm({ orderId }: { orderId?: string }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0 || !type) return;
     setPending(true);
-    const ticket = addTicket({ orderId: order, type, message });
-    setSentId(ticket.id);
+    try {
+      const res = await fetch("/api/support", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ orderId: order || undefined, type, message }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { ticket: { id: string } };
+        setSentId(data.ticket?.id ?? "submitted");
+      } else {
+        const ticket = addTicket({ orderId: order, type, message });
+        setSentId(ticket.id);
+      }
+    } catch {
+      const ticket = addTicket({ orderId: order, type, message });
+      setSentId(ticket.id);
+    }
     setPending(false);
     setMessage("");
     setType("");

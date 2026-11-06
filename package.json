@@ -4,8 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:lan": "next dev -H 0.0.0.0",
+    "dev:mobile": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
+    "start:mobile": "next start -H 0.0.0.0",
     "lint": "eslint",
     "android:bundle": "node scripts/android-bundle.mjs"
   },

@@ -1,5 +1,5 @@
 import { currentUser } from "@/lib/current-user";
-import { listAllServiceRequests, listCustomers, listOrders, readCatalog } from "@/lib/records";
+import { listAllServiceRequests, listCustomers, listOrders, listSupportTickets, readCatalog } from "@/lib/records";
 
 function cost(name: string, fallback: number) {
   const value = Number(process.env[name]);
@@ -9,8 +9,8 @@ function cost(name: string, fallback: number) {
 export async function GET() {
   const user = await currentUser();
   if (!user || user.role !== "ADMIN") return Response.json({ error: "forbidden" }, { status: 403 });
-  const [orders, services, customers, catalog] = await Promise.all([
-    listOrders({}), listAllServiceRequests(), listCustomers(), readCatalog(),
+  const [orders, services, customers, catalog, tickets] = await Promise.all([
+    listOrders({}), listAllServiceRequests(), listCustomers(), readCatalog(), listSupportTickets(),
   ]);
   const terminal = new Set(["DELIVERED", "CANCELLED", "REJECTED", "FAILED"]);
   const serviceTerminal = new Set(["COMPLETED", "CANCELLED"]);
@@ -29,12 +29,15 @@ export async function GET() {
     orders,
     services,
     customers,
+    tickets,
     summary: {
       orders: orders.length,
       openOrders: orders.filter((order) => !terminal.has(order.status)).length,
       services: services.length,
       openServices: services.filter((request) => !serviceTerminal.has(request.status)).length,
       customers: customers.length,
+      tickets: tickets.length,
+      openTickets: tickets.filter((t) => t.status === "OPEN" || t.status === "INVESTIGATING").length,
       stores: catalog.stores.length,
       products: catalog.products.length,
     },

@@ -1,4 +1,5 @@
 import type { CategoryId, LocalizedText, Product, StockStatus, Store } from "@/lib/types";
+import { buildCatalogExpansion } from "@/lib/catalog-expansion";
 
 /** Phase 0 mock catalog for the central Riyadh pilot. Prices are halalas. */
 const CHECKED = "2026-10-05T07:00:00.000Z";
@@ -8,14 +9,46 @@ function tx(en: string, ar: string): LocalizedText {
 }
 
 export const CATEGORY_IDS = [
+  "gaming",
+  "coffee",
+  "tech",
+  "wellness",
+  "smart-home",
+  "outdoors",
+  "art",
+  "perfume",
+  "watches",
+  "audio",
+  "sweets",
+  "supplements",
+  "boardgames",
+  "eyewear",
+  "footwear",
+  "hospitality",
+  "mobile-accessories",
+  "groceries",
+  "snacks",
+  "beverages",
+  "bakery",
+  "pharmacy",
+  "beauty",
   "school",
   "home",
-  "tech",
   "car",
   "gifts",
   "party",
   "pets",
   "stationery",
+  "cleaning",
+  "baby",
+  "sports",
+  "kitchen",
+  "travel",
+  "fashion",
+  "books",
+  "gardening",
+  "tools",
+  "office",
 ] as const satisfies readonly CategoryId[];
 
 export function isCategoryId(value: string): value is CategoryId {
@@ -127,6 +160,206 @@ export const STORES: Store[] = [
     isOpen: true,
     reliability: 0.86,
   },
+  { id: "salla", name: tx("Salla Fresh", "سلة فريش"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 124, distanceKm: 1.1, deliveryMinMinutes: 14, deliveryMaxMinutes: 22, categories: ["groceries"], isOpen: true, reliability: 0.95 },
+  { id: "shifa", name: tx("Shifa Pharmacy", "صيدلية شفاء"), area: tx("Al Wurud", "الورود"), rating: 4.7, reviewCount: 102, distanceKm: 1.5, deliveryMinMinutes: 16, deliveryMaxMinutes: 24, categories: ["pharmacy", "beauty"], isOpen: true, reliability: 0.96 },
+  { id: "lamsa", name: tx("Lamsa Care", "لمسة للعناية"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.6, reviewCount: 77, distanceKm: 2.2, deliveryMinMinutes: 20, deliveryMaxMinutes: 28, categories: ["beauty"], isOpen: true, reliability: 0.91 },
+  { id: "nathafa", name: tx("Nathafa Home", "نظافة المنزل"), area: tx("Al Malaz", "الملز"), rating: 4.5, reviewCount: 69, distanceKm: 2.4, deliveryMinMinutes: 20, deliveryMaxMinutes: 30, categories: ["cleaning", "home"], isOpen: true, reliability: 0.9 },
+  { id: "khutwa", name: tx("Little Steps", "خطوة صغيرة"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 91, distanceKm: 1.7, deliveryMinMinutes: 18, deliveryMaxMinutes: 26, categories: ["baby"], isOpen: true, reliability: 0.95 },
+  { id: "nashat", name: tx("Active Zone", "منطقة النشاط"), area: tx("Al Wurud", "الورود"), rating: 4.6, reviewCount: 74, distanceKm: 2.1, deliveryMinMinutes: 20, deliveryMaxMinutes: 29, categories: ["sports"], isOpen: true, reliability: 0.92 },
+  { id: "matbakh", name: tx("Kitchen Corner", "ركن المطبخ"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.7, reviewCount: 83, distanceKm: 1.9, deliveryMinMinutes: 17, deliveryMaxMinutes: 25, categories: ["kitchen", "home"], isOpen: true, reliability: 0.93 },
+  { id: "rihla", name: tx("Journey Essentials", "أساسيات الرحلة"), area: tx("Al Nakheel", "النخيل"), rating: 4.5, reviewCount: 61, distanceKm: 2.8, deliveryMinMinutes: 23, deliveryMaxMinutes: 32, categories: ["travel"], isOpen: true, reliability: 0.89 },
+  { id: "forn", name: tx("Daily Oven", "الفرن اليومي"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 118, distanceKm: 1.3, deliveryMinMinutes: 14, deliveryMaxMinutes: 22, categories: ["bakery"], isOpen: true, reliability: 0.95 },
+  { id: "rawa", name: tx("Rawa Drinks", "رواء للمشروبات"), area: tx("Al Wurud", "الورود"), rating: 4.7, reviewCount: 96, distanceKm: 1.6, deliveryMinMinutes: 16, deliveryMaxMinutes: 24, categories: ["beverages"], isOpen: true, reliability: 0.94 },
+  { id: "qarmasha", name: tx("Crunch Corner", "ركن القرمشة"), area: tx("Al Malaz", "الملز"), rating: 4.6, reviewCount: 87, distanceKm: 2.1, deliveryMinMinutes: 18, deliveryMaxMinutes: 27, categories: ["snacks"], isOpen: true, reliability: 0.92 },
+  { id: "anaqa", name: tx("Everyday Style", "أناقة يومية"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.5, reviewCount: 72, distanceKm: 2.3, deliveryMinMinutes: 21, deliveryMaxMinutes: 31, categories: ["fashion"], isOpen: true, reliability: 0.9 },
+  { id: "safha", name: tx("Safha Books", "صفحة للكتب"), area: tx("Al Nakheel", "النخيل"), rating: 4.8, reviewCount: 109, distanceKm: 2.5, deliveryMinMinutes: 22, deliveryMaxMinutes: 30, categories: ["books"], isOpen: true, reliability: 0.95 },
+  { id: "rawda", name: tx("Rawda Garden", "روضة الحديقة"), area: tx("Al Wurud", "الورود"), rating: 4.6, reviewCount: 65, distanceKm: 2.7, deliveryMinMinutes: 23, deliveryMaxMinutes: 33, categories: ["gardening"], isOpen: true, reliability: 0.91 },
+  { id: "udda", name: tx("Udda Tools", "عُدّة للأدوات"), area: tx("Al Malaz", "الملز"), rating: 4.7, reviewCount: 82, distanceKm: 2.4, deliveryMinMinutes: 21, deliveryMaxMinutes: 30, categories: ["tools"], isOpen: true, reliability: 0.93 },
+  { id: "maktab", name: tx("Maktab Office", "مكتب للأعمال"), area: tx("Al Olaya", "العليا"), rating: 4.6, reviewCount: 78, distanceKm: 1.8, deliveryMinMinutes: 17, deliveryMaxMinutes: 26, categories: ["office"], isOpen: true, reliability: 0.92 },
+  { id: "pixel", name: tx("Pixel Arena", "بكسل أرينا"), area: tx("Al Olaya", "العليا"), rating: 4.9, reviewCount: 142, distanceKm: 1.2, deliveryMinMinutes: 12, deliveryMaxMinutes: 18, categories: ["gaming", "tech"], isOpen: true, reliability: 0.98 },
+  { id: "bun", name: tx("Bun Roastery", "محمصة بُن"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.9, reviewCount: 165, distanceKm: 1.4, deliveryMinMinutes: 14, deliveryMaxMinutes: 20, categories: ["coffee", "beverages"], isOpen: true, reliability: 0.97 },
+  { id: "rayhan", name: tx("Rayhan Wellness", "ريحان للعافية"), area: tx("Al Wurud", "الورود"), rating: 4.8, reviewCount: 94, distanceKm: 1.5, deliveryMinMinutes: 15, deliveryMaxMinutes: 22, categories: ["wellness", "beauty"], isOpen: true, reliability: 0.95 },
+  { id: "sahra", name: tx("Sahra Outdoors", "صحراء للرحلات"), area: tx("Al Nakheel", "النخيل"), rating: 4.8, reviewCount: 88, distanceKm: 2.1, deliveryMinMinutes: 16, deliveryMaxMinutes: 25, categories: ["outdoors", "sports"], isOpen: true, reliability: 0.94 },
+  { id: "athir", name: tx("Athir Smart Living", "أثير للحياة الذكية"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 110, distanceKm: 1.5, deliveryMinMinutes: 15, deliveryMaxMinutes: 22, categories: ["smart-home", "tech"], isOpen: true, reliability: 0.96 },
+  { id: "fann", name: tx("Fann Studio", "استوديو فن"), area: tx("Al Malaz", "الملز"), rating: 4.7, reviewCount: 76, distanceKm: 2.2, deliveryMinMinutes: 18, deliveryMaxMinutes: 26, categories: ["art", "stationery"], isOpen: true, reliability: 0.93 },
+  { id: "taib", name: tx("Taib Al Oud", "طيب العود"), area: tx("Al Olaya", "العليا"), rating: 4.9, reviewCount: 156, distanceKm: 1.2, deliveryMinMinutes: 12, deliveryMaxMinutes: 18, categories: ["perfume", "gifts"], isOpen: true, reliability: 0.98 },
+  { id: "miqyas", name: tx("Miqyas Horology", "مقياس للساعات"), area: tx("Al Nakheel", "النخيل"), rating: 4.9, reviewCount: 134, distanceKm: 1.9, deliveryMinMinutes: 15, deliveryMaxMinutes: 22, categories: ["watches", "fashion"], isOpen: true, reliability: 0.97 },
+  { id: "sawt", name: tx("Sawt Acoustics", "صوت للصوتيات"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.8, reviewCount: 118, distanceKm: 1.6, deliveryMinMinutes: 14, deliveryMaxMinutes: 22, categories: ["audio", "tech"], isOpen: true, reliability: 0.96 },
+  { id: "tamr", name: tx("Tamr & Hala", "تمر وحلا"), area: tx("Al Murabba", "المربع"), rating: 4.9, reviewCount: 189, distanceKm: 1.3, deliveryMinMinutes: 12, deliveryMaxMinutes: 18, categories: ["sweets", "gifts"], isOpen: true, reliability: 0.99 },
+  { id: "quwa", name: tx("Quwa Nutrition", "قوة للتغذية"), area: tx("Al Wurud", "الورود"), rating: 4.8, reviewCount: 122, distanceKm: 1.7, deliveryMinMinutes: 15, deliveryMaxMinutes: 24, categories: ["supplements", "sports"], isOpen: true, reliability: 0.95 },
+  { id: "laab", name: tx("Nadi Al Alab", "نادي الألعاب"), area: tx("Al Malaz", "الملز"), rating: 4.7, reviewCount: 98, distanceKm: 2.1, deliveryMinMinutes: 18, deliveryMaxMinutes: 27, categories: ["boardgames", "party"], isOpen: true, reliability: 0.94 },
+  { id: "basar", name: tx("Basar Optics", "بصر للبصريات"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 112, distanceKm: 1.4, deliveryMinMinutes: 15, deliveryMaxMinutes: 22, categories: ["eyewear", "fashion"], isOpen: true, reliability: 0.96 },
+  { id: "khatwa", name: tx("Khatwa Footwear", "خطوة للأحذية"), area: tx("Al Nakheel", "النخيل"), rating: 4.7, reviewCount: 88, distanceKm: 2.3, deliveryMinMinutes: 19, deliveryMaxMinutes: 28, categories: ["footwear", "fashion"], isOpen: true, reliability: 0.93 },
+  { id: "diyafa", name: tx("Majlis Al Diyafa", "مجلس الضيافة"), area: tx("Al Sulimaniyah", "السليمانية"), rating: 4.9, reviewCount: 145, distanceKm: 1.5, deliveryMinMinutes: 15, deliveryMaxMinutes: 22, categories: ["hospitality", "home"], isOpen: true, reliability: 0.98 },
+  { id: "dar", name: tx("Dar Al Jawal", "دار الجوال"), area: tx("Al Olaya", "العليا"), rating: 4.8, reviewCount: 160, distanceKm: 1.1, deliveryMinMinutes: 10, deliveryMaxMinutes: 16, categories: ["mobile-accessories", "tech"], isOpen: true, reliability: 0.97 },
+];
+
+function marketItem(id: string, storeId: string, en: string, ar: string, categoryId: CategoryId, priceHalalas: number, keywords: string[]): Product {
+  return { id, storeId, name: tx(en, ar), description: tx(`${en}, ready for quick local delivery.`, `${ar}، جاهز للتوصيل المحلي السريع.`), categoryId, brand: tx("Everyday", "يومي"), priceHalalas, stock: "IN_STOCK", keywords: [en.toLowerCase(), ar, ...keywords], inventoryUpdatedAt: CHECKED };
+}
+
+const EXPANDED_PRODUCTS: Product[] = [
+  // Gaming & Esports
+  marketItem("pixel-keyboard", "pixel", "RGB Mechanical Gaming Keyboard", "لوحة مفاتيح ميكانيكية مضيئة", "gaming", 14900, ["keyboard", "mechanical", "gaming", "rgb", "كيبورد", "ألعاب", "ميكانيكي"]),
+  marketItem("pixel-mouse", "pixel", "Ultra-light Wireless Gaming Mouse", "فأرة ألعاب لاسلكية فائقة الخفة", "gaming", 11900, ["mouse", "wireless", "gaming", "ماوس", "فأرة", "ألعاب"]),
+  marketItem("pixel-headset", "pixel", "Pro 7.1 Surround Gaming Headset", "سماعة ألعاب محيطية 7.1 احترافية", "gaming", 16900, ["headset", "headphones", "gaming", "سماعة", "ألعاب"]),
+  marketItem("pixel-mat", "pixel", "XL Speed Gaming Desk Mat", "بساط مكتب ألعاب حجم كبير", "gaming", 4900, ["desk mat", "mousepad", "بساط", "ماوس باد"]),
+  marketItem("pixel-controller", "pixel", "Wireless Pro Gaming Controller", "يد تحكم لاسلكية احترافية", "gaming", 18900, ["controller", "gamepad", "يد تحكم", "ألعاب"]),
+  marketItem("pixel-lightbar", "pixel", "RGB Monitor Screen Light Bar", "إضاءة شاشة RGB ذكية", "gaming", 8900, ["light bar", "screen light", "إضاءة شاشة"]),
+
+  // Specialty Coffee
+  marketItem("bun-ethiopian", "bun", "Ethiopian Yirgacheffe Beans 250g", "بن إثيوبي يرقاتشيف 250 جم", "coffee", 5800, ["coffee", "beans", "ethiopian", "قهوة", "بن", "مختصة", "إثيوبي"]),
+  marketItem("bun-colombian", "bun", "Colombian Geisha Micro-Lot 250g", "بن كولومبي قيشا 250 جم", "coffee", 7200, ["coffee", "beans", "geisha", "قهوة", "كولومبي", "قيشا"]),
+  marketItem("bun-v60", "bun", "V60 Ceramic Dripper & Paper Set", "قمع ترشيح V60 سيراميك مع فلاتر", "coffee", 4900, ["v60", "dripper", "filter", "ترشيح", "فلتر", "قمع"]),
+  marketItem("bun-grinder", "bun", "Manual Stainless Steel Burr Grinder", "طاحونة قهوة يدوية بتروس ستانلس", "coffee", 9800, ["grinder", "manual", "طاحونة", "مطحنة"]),
+  marketItem("bun-kettle", "bun", "Gooseneck Electric Pour-over Kettle", "غلاية ترشيح عنق الإوزة الكهربائية", "coffee", 12900, ["kettle", "gooseneck", "غلاية", "ترشيح"]),
+  marketItem("bun-scale", "bun", "Smart Precision Coffee Scale with Timer", "ميزان قهوة ذكي مع مؤقت مدمج", "coffee", 8500, ["scale", "timer", "ميزان", "مؤقت"]),
+
+  // Wellness & Relaxation
+  marketItem("rayhan-diffuser", "rayhan", "Ultrasonic Ceramic Aroma Diffuser", "فواحة عطرية سيراميك ذكية", "wellness", 9500, ["diffuser", "aroma", "فواحة", "عطرية"]),
+  marketItem("rayhan-oils", "rayhan", "Organic Lavender & Eucalyptus Oils Set", "مجموعة زيوت عطرية عضوية", "wellness", 4800, ["essential oils", "lavender", "زيوت عطرية", "لافندر"]),
+  marketItem("rayhan-massage", "rayhan", "Mini Deep Tissue Massage Gun", "مسدس تدليك عميق صغير ومحمول", "wellness", 13900, ["massage gun", "massage", "تدليك", "مساج"]),
+  marketItem("rayhan-matcha", "rayhan", "Ceremonial Japanese Matcha Set", "طقم ماتشا يابانية احتفالية فاخرة", "wellness", 6800, ["matcha", "tea", "ماتشا", "شاي أخضر"]),
+  marketItem("rayhan-sleep-mask", "rayhan", "Silk Weighted Sleep Mask", "قناع نوم حريري مهدئ", "wellness", 3400, ["sleep mask", "silk", "قناع نوم", "حرير"]),
+
+  // Camping & Outdoors
+  marketItem("sahra-chair", "sahra", "Compact Folding Desert Camp Chair", "كرسي رحلات قابل للطي خفيف الوزن", "outdoors", 8900, ["chair", "camping", "desert", "كرسي رحلات", "تخييم"]),
+  marketItem("sahra-stove", "sahra", "Windproof Portable Gas Camping Stove", "موقد غاز متنقل مقاوم للرياح", "outdoors", 7900, ["stove", "gas", "موقد", "غاز", "كشتة"]),
+  marketItem("sahra-cooler", "sahra", "Insulated 48H Thermal Cooler Bag", "حقيبة حفظ برودة حرارية 48 ساعة", "outdoors", 9500, ["cooler", "thermal", "حافظة برودة", "ثلج"]),
+  marketItem("sahra-lantern", "sahra", "Rechargeable Retro Camping Lantern", "فانوس تخييم كلاسيكي قابل للشحن", "outdoors", 5900, ["lantern", "light", "فانوس", "إضاءة"]),
+  marketItem("sahra-dallah", "sahra", "Stainless Steel Campfire Dallah Pot", "دلة قهوة برية ستانلس ستيل", "outdoors", 4500, ["dallah", "pot", "دلة", "برية", "قهوة"]),
+
+  // Smart Home
+  marketItem("athir-plug", "athir", "Wi-Fi Smart Power Plug with Monitor", "مقبس ذكي مع مراقبة استهلاك الطاقة", "smart-home", 3900, ["smart plug", "wifi", "مقبس ذكي", "فيش ذكي"]),
+  marketItem("athir-bulb", "athir", "Smart RGB Ambient LED Bulb", "لمبة ذكية متعددة الألوان بالتحكم الصوتي", "smart-home", 2900, ["smart bulb", "rgb", "لمبة ذكية", "إضاءة ذكية"]),
+  marketItem("athir-tag", "athir", "Smart Bluetooth Tracker Tag", "محدد موقع بلوتوث للمفاتيح والحقائب", "smart-home", 4500, ["smart tag", "tracker", "محدد موقع", "تعقب"]),
+  marketItem("athir-stand", "athir", "3-in-1 Magnetic Wireless Charging Stand", "قاعدة شحن لاسلكي مغناطيسية 3 في 1", "smart-home", 11900, ["wireless charger", "stand", "شاحن لاسلكي", "مغناطيسي"]),
+  marketItem("athir-sensor", "athir", "Wireless Temperature & Humidity Sensor", "حساس لاسلكي للحرارة والرطوبة", "smart-home", 3200, ["sensor", "temperature", "حساس", "حرارة", "رطوبة"]),
+
+  // Art & Creativity
+  marketItem("fann-acrylic", "fann", "Professional Acrylic Paint Set 24 Colors", "طقم ألوان أكريليك احترافية 24 لون", "art", 6900, ["acrylic", "paint", "ألوان", "أكريليك", "رسم"]),
+  marketItem("fann-canvas", "fann", "Stretched Cotton Canvas 3-Pack", "لوحات قماشية مشدودة، 3 حبات", "art", 4200, ["canvas", "art", "لوحة كانفاس", "قماش"]),
+  marketItem("fann-brushes", "fann", "Artist Fine Detail Brushes 12-Piece", "مجموعة فرش رسم دقيقة 12 قطعة", "art", 3800, ["brushes", "paint brushes", "فرش رسم", "فنون"]),
+  marketItem("fann-calligraphy", "fann", "Traditional Arabic Calligraphy Set", "طقم خط عربي بحبر وأقلام قصب", "art", 4900, ["calligraphy", "arabic", "خط عربي", "قصب", "حبر"]),
+  marketItem("fann-clay", "fann", "Air-Dry Craft Modeling Clay 1kg", "طين صلصال حرفي يجف بالهواء 1 كجم", "art", 2600, ["clay", "modeling", "صلصال", "طين", "حرف"]),
+
+  // Perfume & Bukhoor (Taib Al Oud)
+  marketItem("taib-royal-oud", "taib", "Royal Aged Cambodian Oud Oil", "دهن عود كمبودي ملكي معتق", "perfume", 18900, ["oud", "perfume", "عود", "دهن عود", "عطور", "كمبودي"]),
+  marketItem("taib-musk", "taib", "Pure White Musk Concentrated Oil", "مسك الطهارة الأبيض النقي الفاخر", "perfume", 4900, ["musk", "مسك", "طهارة", "عطور"]),
+  marketItem("taib-bakhoor", "taib", "Royal Heritage Incense Bakhoor", "بخور معمول التراث الملكي الفاخر", "perfume", 7500, ["bakhoor", "incense", "بخور", "معمول", "عود"]),
+  marketItem("taib-burner", "taib", "Electric Smart Ceramic Incense Burner", "مبخرة كهربائية سيراميك ذكية", "perfume", 9900, ["burner", "mabkhara", "مبخرة", "بخور"]),
+  marketItem("taib-spray", "taib", "Amber & Taif Rose Eau De Parfum 100ml", "عطر عنبر وورد الطائف الفاخر", "perfume", 15900, ["perfume", "fragrance", "عطر", "عطور", "عنبر", "ورد"]),
+
+  // Luxury Watches & Horology (Miqyas Horology)
+  marketItem("miqyas-chronograph", "miqyas", "Sapphire Stainless Chronograph Watch", "ساعة كرونوغراف ستانلس ستيل فاخرة", "watches", 24900, ["watch", "chronograph", "ساعة", "ساعات", "كرونوغراف"]),
+  marketItem("miqyas-leather", "miqyas", "Minimalist Genuine Leather Dress Watch", "ساعة كلاسيكية بحزام جلد طبيعي", "watches", 17900, ["watch", "leather", "ساعة", "جلد", "ساعات"]),
+  marketItem("miqyas-diver", "miqyas", "Automatic 200M Waterproof Diver Watch", "ساعة غوص أوتوماتيكية مقاومة للماء", "watches", 29900, ["watch", "diver", "automatic", "ساعة", "غوص"]),
+  marketItem("miqyas-smartband", "miqyas", "OLED Fitness & Health Tracker Band", "سوار رياضي ذكي مع مراقبة الصحة", "watches", 8900, ["smartwatch", "smartband", "سوار ذكي", "ساعة ذكية"]),
+  marketItem("miqyas-winder", "miqyas", "Automatic Single Watch Winder Box", "صندوق تدوير الساعات الأوتوماتيكية", "watches", 12900, ["watch winder", "box", "صندوق ساعات", "تدوير"]),
+
+  // Hi-Fi Audio & Sound (Sawt Acoustics)
+  marketItem("sawt-speaker", "sawt", "High-Fidelity Portable Bluetooth Speaker", "مكبر صوت بلوتوث هاي فاي محمول", "audio", 13900, ["speaker", "bluetooth", "مكبر صوت", "سماعة بلوتوث", "صوتيات"]),
+  marketItem("sawt-soundbar", "sawt", "2.1 Channel Cinema Soundbar System", "ساوند بار مسرح منزلي مع مضخم صوت", "audio", 22900, ["soundbar", "cinema", "ساوند بار", "مسرح منزلي"]),
+  marketItem("sawt-anc-earbuds", "sawt", "Active Noise Cancelling Wireless Earbuds", "سماعات أذن لاسلكية عازلة للضوضاء", "audio", 11900, ["earbuds", "anc", "سماعات", "ايربودز", "عزل"]),
+  marketItem("sawt-mic", "sawt", "USB Cardioid Studio Podcast Microphone", "ميكروفون بودكاست استوديو احترافي", "audio", 9900, ["microphone", "podcast", "مايك", "ميكروفون", "تسجيل"]),
+  marketItem("sawt-headphones", "sawt", "Over-Ear Studio Hi-Fi Monitor Headphones", "سماعات رأس استوديو هاي فاي عازلة", "audio", 17900, ["headphones", "studio", "سماعات رأس", "استوديو"]),
+
+  // Gourmet Sweets & Dates (Tamr & Hala)
+  marketItem("tamr-sukari", "tamr", "Royal Sukari Dates Luxury Pack 1kg", "تمر سكري مفتل فاخر كرتون 1 كجم", "sweets", 4500, ["dates", "sukari", "تمر", "سكري", "تمور"]),
+  marketItem("tamr-chocolates", "tamr", "Belgian Chocolate Stuffed Dates Box", "تمر محشو شوكولاتة بلجيكية ومكسرات", "sweets", 7900, ["chocolate dates", "chocolates", "تمر بالشوكولاتة", "حلويات"]),
+  marketItem("tamr-maamoul", "tamr", "Cardamom Date Maamoul Gift Box 500g", "معمول تمر بالهيل والسمن البري", "sweets", 3800, ["maamoul", "dates", "معمول", "حلويات"]),
+  marketItem("tamr-truffles", "tamr", "Artisan Dark Chocolate Truffles 24-Piece", "كرات ترافل شوكولاتة داكنة فاخرة", "sweets", 8900, ["truffles", "chocolate", "ترافل", "شوكولاتة"]),
+  marketItem("tamr-baklava", "tamr", "Crispy Antep Pistachio Baklava 500g", "بقلاوة بالفستق المقرمش وشيرة العسل", "sweets", 6500, ["baklava", "pistachio", "بقلاوة", "فستق", "حلويات"]),
+
+  // Sports Nutrition & Supplements (Quwa Nutrition)
+  marketItem("quwa-whey", "quwa", "100% Whey Isolate Protein Vanilla 2kg", "بروتين واي معزول فانيلا 2 كجم", "supplements", 23900, ["whey", "protein", "بروتين", "واي", "مكملات"]),
+  marketItem("quwa-creatine", "quwa", "Micronized Creatine Monohydrate 300g", "كرياتين مونوهيدرات نقي دقيق الامتصاص", "supplements", 7900, ["creatine", "كرياتين", "عضلات", "مكملات"]),
+  marketItem("quwa-preworkout", "quwa", "Explosive Energy Pre-Workout Punch", "مكمل طاقة قبل التمرين بنكهة الفواكه", "supplements", 11900, ["pre-workout", "energy", "طاقة", "تمرين"]),
+  marketItem("quwa-vitamins", "quwa", "Complete Daily Multivitamin Complex", "مجمع فيتامينات ومعادن يومي شامل", "supplements", 6900, ["vitamins", "multivitamin", "فيتامينات", "صحة"]),
+  marketItem("quwa-shaker", "quwa", "Insulated Stainless Steel Shaker 750ml", "شيكر بروتين ستانلس ستيل عازل للحرارة", "supplements", 4900, ["shaker", "bottle", "شيكر", "خفاقة"]),
+
+  // Board Games & Social Hobbies (Nadi Al Alab)
+  marketItem("laab-catan", "laab", "Catan Strategy Board Game Arabic Edition", "لعبة كوتان الاستراتيجية النسخة العربية", "boardgames", 16900, ["catan", "board game", "كوتان", "ألعاب لوحية", "لعبة"]),
+  marketItem("laab-monopoly", "laab", "Monopoly Riyadh City Edition", "لعبة مونوبولي نسخة مدينة الرياض", "boardgames", 13900, ["monopoly", "riyadh", "مونوبولي", "الرياض", "لعبة"]),
+  marketItem("laab-carrom", "laab", "Solid Wood Carrom Board Set with Striker", "لوح كيرم خشبي فاخر مع الحبوب والمضرب", "boardgames", 19900, ["carrom", "board", "كيرم", "لوح كيرم"]),
+  marketItem("laab-cards", "laab", "Dealdout Family Card Game Arabic", "لعبة بطاقات ديلد أوت العائلية الحماسية", "boardgames", 4900, ["card game", "cards", "لعبة ورق", "بلوت", "بطاقات"]),
+  marketItem("laab-chess", "laab", "Magnetic Handcrafted Wooden Chess Set", "شطرنج خشبي مغناطيسي مصنوع يدويًا", "boardgames", 11900, ["chess", "magnetic", "شطرنج", "لعبة شطرنج"]),
+
+  // Designer Eyewear & Optics (Basar Optics)
+  marketItem("basar-aviator", "basar", "Polarized Gold Metal Aviator Sunglasses", "نظارة شمسية أفياتور مستقطبة ذهبية", "eyewear", 15900, ["sunglasses", "aviator", "نظارة شمسية", "أفياتور", "بصريات"]),
+  marketItem("basar-wayfarer", "basar", "Matte Black UV400 Wayfarer Sunglasses", "نظارة شمسية وايفارير سوداء حماية كاملة", "eyewear", 12900, ["sunglasses", "wayfarer", "نظارة شمسية", "وايفارير"]),
+  marketItem("basar-bluelight", "basar", "Anti-Fatigue Blue Light Screen Glasses", "نظارة حماية من الأشعة الزرقاء للشاشات", "eyewear", 8900, ["blue light", "computer glasses", "نظارة كمبيوتر", "أشعة زرقاء"]),
+  marketItem("basar-sports", "basar", "Wrap-Around Polarized Sport Sunglasses", "نظارة رياضية مقاومة للصدمات والوهج", "eyewear", 11900, ["sport glasses", "sunglasses", "نظارة رياضية"]),
+  marketItem("basar-case", "basar", "Foldable Leather Glasses Case & Microfiber", "حافظة نظارات جلدية قابلة للطي مع قماش", "eyewear", 3500, ["case", "glasses case", "حافظة نظارة", "جراب"]),
+
+  // Footwear & Shoes (Khatwa Footwear)
+  marketItem("khatwa-sandals", "khatwa", "Handmade Premium Saudi Leather Sandals", "حذاء شرقي وطني جلد طبيعي فاخر", "footwear", 21900, ["sandals", "saudi sandals", "حذاء شرقي", "نعال شرقي", "جلد"]),
+  marketItem("khatwa-running", "khatwa", "Breathable Cushion Performance Running Shoes", "حذاء ركض رياضي فائق الخفة ومرن", "footwear", 18900, ["running shoes", "sneakers", "حذاء رياضي", "سنيكرز", "ركض"]),
+  marketItem("khatwa-loafers", "khatwa", "Classic Suede Slip-On Casual Loafers", "حذاء كاجوال لوفر شمواه إيطالي", "footwear", 17900, ["loafers", "shoes", "لوفر", "حذاء كاجوال"]),
+  marketItem("khatwa-slides", "khatwa", "Ergonomic Cloud Cushion Recovery Slides", "سلايدز مريح بتقنية وسادة الهواء", "footwear", 6900, ["slides", "slippers", "سلايدز", "شبشب مريح"]),
+  marketItem("khatwa-cleaner", "khatwa", "Pro Sneaker Cleaner Kit & Horsehair Brush", "طقم تنظيف وتلميع الأحذية والسنيكرز", "footwear", 4900, ["cleaner", "sneaker cleaner", "منظف أحذية", "فرشاة"]),
+
+  // Hospitality & Majlis (Majlis Al Diyafa)
+  marketItem("diyafa-dallah", "diyafa", "Gold Plated 1L Vacuum Arabic Dallah", "دلة ضيافة حرارية ذهبية 1 لتر", "hospitality", 13900, ["dallah", "arabic coffee", "دلة", "ضيافة", "قهوة"]),
+  marketItem("diyafa-finjan", "diyafa", "Fine Porcelain Arabic Coffee Cups 12-Pack", "طقم فناجيل قهوة سعودية بورسلان 12 قطعة", "hospitality", 6900, ["finjan", "cups", "فناجيل", "فنجال", "ضيافة"]),
+  marketItem("diyafa-istikan", "diyafa", "Crystal Tea Istikan Glasses 6-Pack", "طقم بيالات شاي كريستال بحافة مذهبة", "hospitality", 5900, ["tea glasses", "istikan", "بيالات", "شاي"]),
+  marketItem("diyafa-tray", "diyafa", "Mirrored Islamic Geometric Serving Tray", "صينية تقديم مرايا بتصميم إسلامي هندسي", "hospitality", 9900, ["tray", "serving tray", "صينية تقديم", "مجلس"]),
+  marketItem("diyafa-caddy", "diyafa", "Engraved Sugar & Cardamom Dual Caddy", "علبة سكر وهيل ستانلس ستيل منقوشة", "hospitality", 4500, ["caddy", "sugar bowl", "علبة هيل", "سكر"]),
+
+  // Mobile Accessories (Dar Al Jawal)
+  marketItem("dar-magsafe-case", "dar", "Magnetic Shockproof Frosted Phone Case", "كفر حماية مغناطيسي ماج سيف ضد الصدمات", "mobile-accessories", 6900, ["case", "magsafe", "كفر", "جراب", "ماج سيف", "جوال"]),
+  marketItem("dar-powerbank", "dar", "20000mAh 65W Fast Charge Power Bank", "بنك طاقة 20000 مللي أمبير شحن فائق السرعة", "mobile-accessories", 14900, ["power bank", "battery", "بنك طاقة", "شاحن متنقل"]),
+  marketItem("dar-screen-protector", "dar", "9H Privacy Tempered Glass 2-Pack", "شاشة حماية زجاجية ضد التجسس قطعتين", "mobile-accessories", 3900, ["screen protector", "glass", "شاشة حماية", "حامي شاشة", "لقافة"]),
+  marketItem("dar-car-charger", "dar", "Dual USB-C 100W High Speed Car Charger", "شاحن سيارة مزدوج 100 واط فائق السرعة", "mobile-accessories", 7900, ["car charger", "fast charger", "شاحن سيارة"]),
+  marketItem("dar-stand", "dar", "Foldable Aluminum Desk Phone & Tablet Stand", "حامل مكتبي ألمنيوم قابل للطي للجوال", "mobile-accessories", 4900, ["stand", "phone holder", "حامل جوال", "ستاند"]),
+  marketItem("salla-milk", "salla", "Fresh milk 1 L", "حليب طازج 1 لتر", "groceries", 700, ["milk", "حليب", "dairy"]),
+  marketItem("salla-bread", "salla", "White bread", "خبز أبيض", "groceries", 400, ["bread", "خبز", "toast"]),
+  marketItem("salla-eggs", "salla", "Eggs, pack of 12", "بيض، 12 حبة", "groceries", 1400, ["eggs", "بيض"]),
+  marketItem("salla-water", "salla", "Water, 6 × 1.5 L", "مياه، 6 × 1.5 لتر", "groceries", 1200, ["water", "ماء", "مياه"]),
+  marketItem("salla-rice", "salla", "Basmati rice 2 kg", "أرز بسمتي 2 كجم", "groceries", 2400, ["rice", "أرز", "رز"]),
+  marketItem("salla-bananas", "salla", "Bananas 1 kg", "موز 1 كجم", "groceries", 900, ["fruit", "banana", "موز", "فواكه"]),
+  marketItem("shifa-bandages", "shifa", "Adhesive bandages", "لصقات جروح", "pharmacy", 1200, ["bandage", "first aid", "لصقات", "إسعافات"]),
+  marketItem("shifa-sanitizer", "shifa", "Hand sanitizer", "معقم يدين", "pharmacy", 1500, ["sanitizer", "معقم"]),
+  marketItem("shifa-masks", "shifa", "Medical masks, pack of 10", "كمامات طبية، 10 قطع", "pharmacy", 1800, ["mask", "masks", "كمامة", "كمامات"]),
+  marketItem("shifa-thermometer", "shifa", "Digital thermometer", "ميزان حرارة رقمي", "pharmacy", 3500, ["thermometer", "temperature", "حرارة", "ميزان"]),
+  marketItem("shifa-gauze", "shifa", "Sterile gauze pads", "شاش طبي معقم", "pharmacy", 1000, ["gauze", "first aid", "شاش"]),
+  marketItem("shifa-oral-care", "shifa", "Travel oral-care kit", "طقم عناية بالفم للسفر", "pharmacy", 1600, ["toothbrush", "oral", "أسنان"]),
+  marketItem("lamsa-shampoo", "lamsa", "Daily shampoo 400 ml", "شامبو يومي 400 مل", "beauty", 2200, ["shampoo", "hair", "شامبو", "شعر"]),
+  marketItem("lamsa-soap", "lamsa", "Moisturizing soap, pack of 4", "صابون مرطب، 4 قطع", "beauty", 1600, ["soap", "صابون"]),
+  marketItem("lamsa-toothpaste", "lamsa", "Fresh toothpaste", "معجون أسنان منعش", "beauty", 1400, ["toothpaste", "معجون", "أسنان"]),
+  marketItem("lamsa-deodorant", "lamsa", "Fresh deodorant", "مزيل عرق منعش", "beauty", 1900, ["deodorant", "مزيل عرق"]),
+  marketItem("lamsa-moisturizer", "lamsa", "Face moisturizer", "مرطب للوجه", "beauty", 3200, ["moisturizer", "skin", "مرطب", "بشرة"]),
+  marketItem("lamsa-sunscreen", "lamsa", "Sunscreen SPF 50", "واقي شمس SPF 50", "beauty", 4500, ["sunscreen", "sun", "واقي شمس"]),
+  marketItem("nathafa-dish", "nathafa", "Dishwashing liquid", "سائل غسيل الصحون", "cleaning", 1400, ["dish soap", "صحون", "تنظيف"]),
+  marketItem("nathafa-laundry", "nathafa", "Laundry detergent 2 L", "منظف ملابس 2 لتر", "cleaning", 3800, ["laundry", "detergent", "غسيل", "ملابس"]),
+  marketItem("nathafa-bags", "nathafa", "Trash bags, 30 count", "أكياس نفايات، 30 كيس", "cleaning", 1700, ["trash bags", "garbage", "أكياس", "نفايات"]),
+  marketItem("nathafa-sponges", "nathafa", "Kitchen sponges, pack of 6", "إسفنج مطبخ، 6 قطع", "cleaning", 900, ["sponges", "kitchen", "إسفنج", "مطبخ"]),
+  marketItem("nathafa-surface", "nathafa", "Multi-surface cleaner", "منظف متعدد الأسطح", "cleaning", 1800, ["surface cleaner", "منظف", "أسطح"]),
+  marketItem("nathafa-towels", "nathafa", "Paper towels, 4 rolls", "مناشف ورقية، 4 لفات", "cleaning", 1600, ["paper towels", "مناديل", "مناشف"]),
+  marketItem("khutwa-diapers", "khutwa", "Baby diapers, 20 pack", "حفاضات أطفال، 20 حبة", "baby", 4200, ["diapers", "حفاضات", "baby"]),
+  marketItem("khutwa-wipes", "khutwa", "Gentle baby wipes", "مناديل أطفال لطيفة", "baby", 1600, ["baby wipes", "مناديل أطفال"]),
+  marketItem("khutwa-bottle", "khutwa", "Baby feeding bottle", "رضاعة أطفال", "baby", 2800, ["bottle", "رضاعة", "baby"]),
+  marketItem("khutwa-pacifier", "khutwa", "Soft pacifier", "لهاية ناعمة", "baby", 1900, ["pacifier", "لهاية"]),
+  marketItem("khutwa-shampoo", "khutwa", "Gentle baby shampoo", "شامبو أطفال لطيف", "baby", 2300, ["baby shampoo", "شامبو أطفال"]),
+  marketItem("khutwa-lotion", "khutwa", "Baby moisturizing lotion", "لوشن مرطب للأطفال", "baby", 2500, ["baby lotion", "لوشن أطفال"]),
+  marketItem("nashat-mat", "nashat", "Yoga mat", "حصيرة يوغا", "sports", 6500, ["yoga", "mat", "يوغا", "حصيرة"]),
+  marketItem("nashat-bottle", "nashat", "Sports water bottle", "قارورة مياه رياضية", "sports", 3200, ["sports bottle", "قارورة", "رياضة"]),
+  marketItem("nashat-bands", "nashat", "Resistance bands set", "طقم أحزمة مقاومة", "sports", 4800, ["resistance bands", "أحزمة مقاومة"]),
+  marketItem("nashat-football", "nashat", "Training football", "كرة قدم للتدريب", "sports", 5900, ["football", "soccer", "كرة قدم"]),
+  marketItem("nashat-rope", "nashat", "Adjustable jump rope", "حبل قفز قابل للتعديل", "sports", 2700, ["jump rope", "حبل قفز"]),
+  marketItem("nashat-towel", "nashat", "Quick-dry sports towel", "منشفة رياضية سريعة الجفاف", "sports", 2400, ["sports towel", "منشفة رياضية"]),
+  marketItem("matbakh-foil", "matbakh", "Aluminium foil roll", "لفة ورق ألمنيوم", "kitchen", 1300, ["foil", "ألمنيوم", "مطبخ"]),
+  marketItem("matbakh-boxes", "matbakh", "Food storage boxes, set of 5", "علب حفظ طعام، طقم 5", "kitchen", 3900, ["food boxes", "علب طعام", "تخزين"]),
+  marketItem("matbakh-mugs", "matbakh", "Coffee mugs, pair", "كوبا قهوة", "kitchen", 3400, ["mugs", "coffee", "أكواب", "قهوة"]),
+  marketItem("matbakh-peeler", "matbakh", "Vegetable peeler", "مقشرة خضار", "kitchen", 1200, ["peeler", "مقشرة"]),
+  marketItem("matbakh-board", "matbakh", "Chopping board", "لوح تقطيع", "kitchen", 2600, ["chopping board", "لوح تقطيع"]),
+  marketItem("matbakh-tongs", "matbakh", "Kitchen tongs", "ملقط مطبخ", "kitchen", 1700, ["tongs", "ملقط مطبخ"]),
+  marketItem("rihla-lock", "rihla", "TSA luggage lock", "قفل حقيبة سفر TSA", "travel", 2900, ["luggage lock", "travel", "قفل سفر"]),
+  marketItem("rihla-pillow", "rihla", "Travel neck pillow", "وسادة رقبة للسفر", "travel", 4500, ["neck pillow", "وسادة سفر"]),
+  marketItem("rihla-adapter", "rihla", "Universal travel adapter", "محول سفر عالمي", "travel", 6900, ["travel adapter", "محول سفر"]),
+  marketItem("rihla-bottles", "rihla", "Travel bottle set", "طقم عبوات سفر", "travel", 2200, ["travel bottles", "عبوات سفر"]),
+  marketItem("rihla-mask", "rihla", "Soft sleep mask", "قناع نوم ناعم", "travel", 1800, ["sleep mask", "قناع نوم"]),
+  marketItem("rihla-passport", "rihla", "Passport holder", "حافظة جواز سفر", "travel", 3600, ["passport holder", "حافظة جواز"]),
 ];
 
 export const PRODUCTS: Product[] = [
@@ -490,6 +723,8 @@ export const PRODUCTS: Product[] = [
     keywords: ["leash", "مقود", "dog", "كلب", "pet"],
     inventoryUpdatedAt: CHECKED,
   },
+  ...EXPANDED_PRODUCTS,
+  ...buildCatalogExpansion(CHECKED),
 ];
 
 export const POPULAR_NEEDS: { id: string; query: LocalizedText }[] = [

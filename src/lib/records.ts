@@ -9,8 +9,10 @@ import type {
   OrderStatus,
   PaymentMethod,
   Product,
+  SavedOrder,
   StockStatus,
   Store,
+  SupportTicket,
 } from "@/lib/types";
 import type { ServiceRequest } from "@/lib/service-types";
 import bcrypt from "bcryptjs";
@@ -85,35 +87,8 @@ export type PushSubscriptionRecord = {
   locale: "ar" | "en";
 };
 
-export type SavedOrder = {
-  id: string;
-  customerId: string;
-  customerName: string;
-  customerEmail?: string;
-  createdAt: number;
-  updatedAt: number;
-  storeId: string;
-  storeName: Store["name"];
-  lines: OrderLine[];
-  subtotalHalalas: number;
-  deliveryFeeHalalas: number;
-  totalHalalas: number;
-  address: DeliveryAddress;
-  paymentMethod: PaymentMethod;
-  cardLast4?: string;
-  etaMinMinutes: number;
-  etaMaxMinutes: number;
-  courierId?: string;
-  courierName?: string;
-  courierPhone?: string;
-  courierLat?: number;
-  courierLng?: number;
-  courierUpdatedAt?: number;
-  tipHalalas?: number;
-  alternatePhone?: string;
-  status: OrderStatus;
-  rating?: number;
-};
+export type { SavedOrder };
+
 
 type FileShape = {
   users: UserRecord[];
@@ -127,11 +102,13 @@ type FileShape = {
   carts: SavedCart[];
   promoSends: PromoSend[];
   serviceRequests: ServiceRequest[];
+  deletedProductIds: string[];
+  supportTickets?: SupportTicket[];
 };
 
 const FILE_PATH = path.join(process.cwd(), "data", "needit.json");
 
-const CONNECT_GENERATION = 3;
+const CONNECT_GENERATION = 5;
 
 const globalStore = globalThis as unknown as {
   mongo?: Db;
@@ -164,6 +141,8 @@ function emptyFile(): FileShape {
     carts: [],
     promoSends: [],
     serviceRequests: [],
+    deletedProductIds: [],
+    supportTickets: [],
   };
 }
 
@@ -332,10 +311,11 @@ function merchantUsers(): Array<Omit<UserRecord, "passwordHash" | "createdAt"> &
 
 async function seedFile(): Promise<void> {
   await withFile(async (data) => {
-    if (data.stores.length === 0) {
-      data.stores = STORES;
-      data.products = PRODUCTS;
-    }
+    const storeIds = new Set(data.stores.map((store) => store.id));
+    const productIds = new Set(data.products.map((product) => product.id));
+    const deletedProductIds = new Set(data.deletedProductIds ?? []);
+    data.stores.push(...STORES.filter((store) => !storeIds.has(store.id)));
+    data.products.push(...PRODUCTS.filter((product) => !productIds.has(product.id) && !deletedProductIds.has(product.id)));
     await ensurePilotUsers(data.users, async (user) => {
       data.users.push(user);
     });
@@ -361,6 +341,7 @@ async function importFileDatabase(db: Db): Promise<boolean> {
   await copy("orders", parsed.orders);
   await copy("notifications", parsed.notifications);
   await copy("pushSubscriptions", parsed.pushSubscriptions);
+  await copy("catalogTombstones", parsed.deletedProductIds?.map((id) => ({ id })));
   if (typeof parsed.orderSeq === "number" && !(await db.collection("counters").findOne({ name: "order" }))) {
     await db.collection("counters").insertOne({ name: "order", seq: parsed.orderSeq });
   }
@@ -379,6 +360,15 @@ async function seedMongo(db: Db): Promise<void> {
       await db.collection<Product>("products").insertMany(PRODUCTS);
     }
   }
+  const knownStoreIds = new Set((await stores.find({}, { projection: { id: 1 } }).toArray()).map((store) => store.id));
+  const products = db.collection<Product>("products");
+  await products.createIndex({ id: 1 }, { unique: true });
+  const deletedProductIds = new Set((await db.collection<{ id: string }>("catalogTombstones").find({}).toArray()).map((item) => item.id));
+  const knownProductIds = new Set((await products.find({}, { projection: { id: 1 } }).toArray()).map((product) => product.id));
+  const missingStores = STORES.filter((store) => !knownStoreIds.has(store.id));
+  const missingProducts = PRODUCTS.filter((product) => !knownProductIds.has(product.id) && !deletedProductIds.has(product.id));
+  if (missingStores.length) await stores.insertMany(missingStores);
+  if (missingProducts.length) await products.insertMany(missingProducts);
   await ensurePilotUsers([], async (user) => {
     const existing = await users.findOne({ email: user.email });
     if (!existing) await users.insertOne(user);
@@ -463,11 +453,81 @@ export async function updateProductStock(
   });
 }
 
+export type AdminProductInput = Omit<Product, "id" | "inventoryUpdatedAt">;
+
+export async function createCatalogProduct(input: AdminProductInput): Promise<Product | "store-missing"> {
+  const catalog = await readCatalog();
+  if (!catalog.stores.some((store) => store.id === input.storeId)) return "store-missing";
+  const product: Product = {
+    ...input,
+    id: `admin-${input.categoryId}-${randomUUID()}`,
+    inventoryUpdatedAt: new Date().toISOString(),
+  };
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    await globalStore.mongo.collection<Product>("products").insertOne(product);
+    return product;
+  }
+  return withFile(async (data) => {
+    data.products.unshift(product);
+    return product;
+  });
+}
+
+export async function updateCatalogProduct(
+  productId: string,
+  input: AdminProductInput,
+): Promise<Product | "store-missing" | null> {
+  const catalog = await readCatalog();
+  if (!catalog.stores.some((store) => store.id === input.storeId)) return "store-missing";
+  const product: Product = { ...input, id: productId, inventoryUpdatedAt: new Date().toISOString() };
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const result = await globalStore.mongo.collection<Product>("products").findOneAndReplace(
+      { id: productId }, product, { returnDocument: "after" },
+    );
+    return result ? (stripId(result) as Product) : null;
+  }
+  return withFile(async (data) => {
+    const index = data.products.findIndex((item) => item.id === productId);
+    if (index === -1) return null;
+    data.products[index] = product;
+    return product;
+  });
+}
+
+export async function deleteCatalogProduct(productId: string): Promise<boolean> {
+  const seededProduct = PRODUCTS.some((product) => product.id === productId);
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const result = await globalStore.mongo.collection<Product>("products").deleteOne({ id: productId });
+    if (!result.deletedCount) return false;
+    await Promise.all([
+      seededProduct ? globalStore.mongo.collection<{ id: string }>("catalogTombstones").updateOne(
+        { id: productId }, { $setOnInsert: { id: productId } }, { upsert: true },
+      ) : Promise.resolve(),
+      globalStore.mongo.collection<SavedCart>("carts").updateMany(
+        { "lines.productId": productId }, { $pull: { lines: { productId } } },
+      ),
+    ]);
+    return true;
+  }
+  return withFile(async (data) => {
+    const before = data.products.length;
+    data.products = data.products.filter((item) => item.id !== productId);
+    if (data.products.length === before) return false;
+    if (seededProduct) data.deletedProductIds = [...new Set([...(data.deletedProductIds ?? []), productId])];
+    data.carts = (data.carts ?? []).map((cart) => ({
+      ...cart,
+      lines: cart.lines.filter((line) => line.productId !== productId),
+    })).filter((cart) => cart.lines.length > 0);
+    return true;
+  });
+}
+
 export async function createUser(input: {
   name: string;
   email: string;
   phone: string;
   password: string;
+  role?: UserRole;
 }): Promise<PublicUser | "exists"> {
   const email = input.email.toLowerCase();
   const user: UserRecord = {
@@ -476,7 +536,7 @@ export async function createUser(input: {
     passwordHash: await hashPassword(input.password),
     name: input.name.trim(),
     phone: input.phone.trim(),
-    role: "CUSTOMER",
+    role: input.role && ["CUSTOMER", "COURIER", "MERCHANT"].includes(input.role) ? input.role : "CUSTOMER",
     createdAt: Date.now(),
   };
   if ((await mode()) === "mongo" && globalStore.mongo) {
@@ -524,6 +584,12 @@ export async function createSavedOrder(input: {
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
   cardLast4?: string;
+  tipHalalas?: number;
+  ecoDelivery?: boolean;
+  noPlastic?: boolean;
+  ecoPackaging?: boolean;
+  digitalReceiptOnly?: boolean;
+  carbonSavedGrams?: number;
 }): Promise<{ ok: true; order: SavedOrder } | { ok: false; reason: "empty" | "mixed" | "closed" | "unavailable" }> {
   const catalog = await readCatalog();
   const detailed = input.lines.flatMap((line) => {
@@ -540,6 +606,11 @@ export async function createSavedOrder(input: {
 
   const subtotal = detailed.reduce((sum, item) => sum + lineTotal(item.product.priceHalalas, item.quantity), 0);
   const now = Date.now();
+  const calculatedCarbonGrams =
+    input.carbonSavedGrams ??
+    ((input.ecoDelivery ? 350 : 0) + (input.noPlastic ? 50 : 0) + (input.ecoPackaging ? 40 : 0));
+  const deliveryFee = input.ecoDelivery ? Math.max(0, DELIVERY_FEE_HALALAS - 200) : DELIVERY_FEE_HALALAS;
+
   const build = (sequence: number): SavedOrder => ({
     id: formatOrderId(sequence),
     customerId: input.customer.id,
@@ -556,14 +627,20 @@ export async function createSavedOrder(input: {
       priceHalalas: item.product.priceHalalas,
     })),
     subtotalHalalas: subtotal,
-    deliveryFeeHalalas: DELIVERY_FEE_HALALAS,
-    totalHalalas: subtotal + DELIVERY_FEE_HALALAS,
+    deliveryFeeHalalas: deliveryFee,
+    tipHalalas: input.tipHalalas,
+    totalHalalas: subtotal + deliveryFee + (input.tipHalalas ?? 0),
     address: input.address,
     paymentMethod: input.paymentMethod,
     cardLast4: input.paymentMethod === "CARD" ? input.cardLast4 : undefined,
-    etaMinMinutes: store.deliveryMinMinutes,
-    etaMaxMinutes: store.deliveryMaxMinutes,
+    etaMinMinutes: input.ecoDelivery ? store.deliveryMinMinutes + 10 : store.deliveryMinMinutes,
+    etaMaxMinutes: input.ecoDelivery ? store.deliveryMaxMinutes + 15 : store.deliveryMaxMinutes,
     status: "PLACED",
+    ecoDelivery: input.ecoDelivery,
+    noPlastic: input.noPlastic,
+    ecoPackaging: input.ecoPackaging,
+    digitalReceiptOnly: input.digitalReceiptOnly,
+    carbonSavedGrams: calculatedCarbonGrams > 0 ? calculatedCarbonGrams : undefined,
   });
 
   if ((await mode()) === "mongo" && globalStore.mongo) {
@@ -624,6 +701,9 @@ const MERCHANT_MOVES: Record<string, { from: OrderStatus[]; to: OrderStatus }> =
 };
 
 const DELIVERY_MOVES: Partial<Record<OrderStatus, OrderStatus>> = {
+  PLACED: "ACCEPTED",
+  ACCEPTED: "PREPARING",
+  PREPARING: "READY_FOR_PICKUP",
   READY_FOR_PICKUP: "COURIER_ASSIGNED",
   COURIER_ASSIGNED: "PICKED_UP",
   PICKED_UP: "OUT_FOR_DELIVERY",
@@ -718,10 +798,16 @@ export async function courierJobs(courierId: string): Promise<{ open: SavedOrder
   };
 }
 
-export async function claimDelivery(orderId: string, courier: PublicUser): Promise<SavedOrder | null> {
+export async function claimDelivery(
+  orderId: string,
+  courier: PublicUser,
+  vehicle?: "E_SCOOTER" | "BICYCLE" | "EV" | "MOTORCYCLE",
+): Promise<SavedOrder | null> {
   return changeOrder(orderId, (order) => {
     if (order.status !== "READY_FOR_PICKUP" || order.courierId) return null;
     const base = courierBase(courier.id);
+    const vehicleType = vehicle || "E_SCOOTER";
+    const bonusCarbon = vehicleType === "E_SCOOTER" || vehicleType === "BICYCLE" || vehicleType === "EV" ? 250 : 0;
     return {
       ...order,
       status: "COURIER_ASSIGNED",
@@ -731,6 +817,8 @@ export async function claimDelivery(orderId: string, courier: PublicUser): Promi
       courierLat: base.lat,
       courierLng: base.lng,
       courierUpdatedAt: Date.now(),
+      courierVehicle: vehicleType,
+      carbonSavedGrams: (order.carbonSavedGrams ?? 0) + bonusCarbon,
       updatedAt: Date.now(),
     };
   });
@@ -1146,5 +1234,65 @@ export async function updateServiceRequestStatus(
     if (!request) return null;
     request.status = status;
     return request;
+  });
+}
+
+export async function createSupportTicket(input: {
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  orderId?: string;
+  type: SupportTicket["type"];
+  message: string;
+}): Promise<SupportTicket> {
+  const ticket: SupportTicket = {
+    id: `ticket-${randomBytes(4).toString("hex")}`,
+    createdAt: Date.now(),
+    userId: input.userId,
+    userName: input.userName,
+    userEmail: input.userEmail,
+    orderId: input.orderId,
+    type: input.type,
+    message: input.message,
+    status: "OPEN",
+  };
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    await globalStore.mongo.collection<SupportTicket>("supportTickets").insertOne(ticket);
+    return ticket;
+  }
+  return withFile(async (data) => {
+    if (!data.supportTickets) data.supportTickets = [];
+    data.supportTickets.unshift(ticket);
+    return ticket;
+  });
+}
+
+export async function listSupportTickets(): Promise<SupportTicket[]> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const docs = await globalStore.mongo
+      .collection<SupportTicket>("supportTickets")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    return docs.map((doc) => stripId(doc) as SupportTicket);
+  }
+  return withFile(async (data) => [...(data.supportTickets ?? [])]);
+}
+
+export async function updateSupportTicketStatus(
+  id: string,
+  status: SupportTicket["status"],
+): Promise<SupportTicket | null> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const result = await globalStore.mongo
+      .collection<SupportTicket>("supportTickets")
+      .findOneAndUpdate({ id }, { $set: { status } }, { returnDocument: "after" });
+    return result ? (stripId(result) as SupportTicket) : null;
+  }
+  return withFile(async (data) => {
+    const ticket = (data.supportTickets ?? []).find((item) => item.id === id);
+    if (!ticket) return null;
+    ticket.status = status;
+    return ticket;
   });
 }
