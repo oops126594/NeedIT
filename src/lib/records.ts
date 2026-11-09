@@ -5,7 +5,6 @@ import { DELIVERY_FEE_HALALAS, lineTotal } from "@/lib/money";
 import { formatOrderId } from "@/lib/orders";
 import type {
   DeliveryAddress,
-  OrderLine,
   OrderStatus,
   PaymentMethod,
   Product,

@@ -11,8 +11,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { SearchForm } from "@/components/search-form";
-import { BagIcon, BellIcon, CartIcon, ChevronDownIcon, CloseIcon, HelpIcon, HomeIcon, LeafIcon, PinIcon, UserIcon } from "@/components/icons";
+import { BagIcon, BellIcon, CartIcon, ChevronDownIcon, CloseIcon, HelpIcon, HomeIcon, LeafIcon, UserIcon } from "@/components/icons";
 import { useShop } from "@/components/shop-provider";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useOrderAlerts, type AlertPermission } from "@/components/use-order-alerts";
@@ -21,10 +20,6 @@ import NextLink from "next/link";
 import { CelebrationLayer } from "@/components/celebration-layer";
 import { PointerGlow } from "@/components/pointer-glow";
 import { AnnouncementBar } from "@/components/announcement-bar";
-import { StorefrontFooter } from "@/components/storefront-footer";
-
-const iconButtonClass =
-  "relative inline-flex size-10 items-center justify-center rounded-xl border border-transparent text-slate-600 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100/80 hover:text-slate-900 active:scale-95";
 
 export function LocaleSwitch({ className }: { className?: string }) {
   const locale = useAppLocale();
@@ -351,7 +346,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function CourierShell({ children }: { children: ReactNode }) {
-  const locale = useAppLocale();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   async function logout() {
@@ -601,12 +595,6 @@ function AlertOptIn({
       </button>
     </div>
   );
-}
-
-function HeaderSearch() {
-  const params = useSearchParams();
-  const query = params.get("q") ?? "";
-  return <SearchForm key={query} initialQuery={query} variant="bar" />;
 }
 
 export type { LocationId };

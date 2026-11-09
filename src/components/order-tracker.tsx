@@ -39,7 +39,6 @@ export function OrderTracker({ id }: { id: string }) {
 
   useEffect(() => {
     let alive = true;
-    let timer: number | undefined;
 
     async function pull() {
       // Energy & Battery Saver: Throttles when tab/app is in background
@@ -59,12 +58,12 @@ export function OrderTracker({ id }: { id: string }) {
         next.status === "REJECTED" ||
         next.status === "FAILED"
       ) {
-        if (timer) window.clearInterval(timer);
+        window.clearInterval(timer);
       }
     }
 
+    const timer = window.setInterval(() => void pull(), 2000);
     void pull();
-    timer = window.setInterval(() => void pull(), 2000);
 
     const onVisibilityChange = () => {
       if (!document.hidden && alive) void pull();

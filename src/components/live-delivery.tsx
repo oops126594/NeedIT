@@ -36,8 +36,8 @@ export function LiveDelivery({ order, onOrder }: { order: Tracked; onOrder: (ord
   useEffect(() => {
     if (typeof order.courierLat === "number" && typeof order.courierLng === "number") {
       setLiveCourier({ lat: order.courierLat, lng: order.courierLng });
-    } else if (MOVING.has(order.status) && !liveCourier) {
-      setLiveCourier(store);
+    } else if (MOVING.has(order.status)) {
+      setLiveCourier((current) => current ?? store);
     }
   }, [order.courierLat, order.courierLng, order.status, store]);
 

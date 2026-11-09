@@ -29,7 +29,6 @@ export default async function CategoryPage({
   if (!isAppLocale(locale) || !isCategoryId(category)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("Categories");
-  const tSearch = await getTranslations("Search");
   const catalog = await readCatalog();
   const items = catalog.products
     .filter((product) => product.categoryId === category)

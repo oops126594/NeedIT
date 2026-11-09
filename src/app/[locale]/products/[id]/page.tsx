@@ -7,7 +7,7 @@ import { ViewBeacon } from "@/components/view-beacon";
 import { Link } from "@/i18n/navigation";
 import { formatNumber, freshness } from "@/lib/format";
 import { formatSar } from "@/lib/money";
-import { photoCredit, productImage } from "@/lib/photos";
+import { photoCredit } from "@/lib/photos";
 import { readCatalog } from "@/lib/records";
 import { textOf } from "@/lib/text";
 import { isAppLocale } from "@/i18n/routing";

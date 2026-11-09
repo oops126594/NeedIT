@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { CategoryId, Product, Store } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
-import { SUBCATEGORIES } from "@/lib/subcategories";
+import { SUBCATEGORIES, type SubcategoryFilter } from "@/lib/subcategories";
 import { useAppLocale } from "@/components/use-app-locale";
 
 type ItemWithStore = {
@@ -12,6 +12,8 @@ type ItemWithStore = {
 };
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "fastest";
+
+const EMPTY_SUBCATS: SubcategoryFilter[] = [];
 
 export function CategoryProductBrowser({
   categoryId,
@@ -27,7 +29,7 @@ export function CategoryProductBrowser({
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<SortOption>("recommended");
 
-  const subcats = SUBCATEGORIES[categoryId] ?? [];
+  const subcats = useMemo(() => SUBCATEGORIES[categoryId] ?? EMPTY_SUBCATS, [categoryId]);
 
   // Filter and sort items
   const filteredItems = useMemo(() => {

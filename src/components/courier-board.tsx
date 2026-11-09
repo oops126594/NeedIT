@@ -43,12 +43,6 @@ const NEXT: Partial<
   OUT_FOR_DELIVERY: { action: "deliver", label: "deliver" },
 };
 
-const STEP_LABELS: Record<string, string> = {
-  COURIER_ASSIGNED: "Heading to store",
-  PICKED_UP: "Picked up — en route",
-  OUT_FOR_DELIVERY: "Almost there",
-};
-
 const STATUS_COLORS: Record<string, string> = {
   COURIER_ASSIGNED: "text-amber-400",
   PICKED_UP: "text-sky-400",

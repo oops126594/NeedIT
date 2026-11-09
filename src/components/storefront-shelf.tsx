@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import type { CategoryId, Product, Store } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
 import { CategoryIcon, FilterIcon } from "@/components/icons";
-import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 
 type ProductWithStore = {
@@ -23,7 +22,6 @@ export function StorefrontShelf({
 }) {
   const t = useTranslations("Home");
   const catT = useTranslations("Categories");
-  const locale = useAppLocale();
 
   const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
   const [sortMode, setSortMode] = useState<SortMode>("recommended");

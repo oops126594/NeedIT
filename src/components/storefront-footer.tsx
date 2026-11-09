@@ -1,7 +1,6 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { LocaleSwitch } from "@/components/app-shell";
@@ -9,7 +8,6 @@ import { LocaleSwitch } from "@/components/app-shell";
 export function StorefrontFooter() {
   const t = useTranslations("Footer");
   const catT = useTranslations("Categories");
-  const locale = useAppLocale();
   const currentYear = new Date().getFullYear();
 
   const popularCategories = [

@@ -2,7 +2,7 @@
 
 import { AdminProductManager } from "@/components/admin-product-manager";
 import { useAppLocale } from "@/components/use-app-locale";
-import { formatTime, formatNumber } from "@/lib/format";
+import { formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import { productImage } from "@/lib/photos";
 import type { ServiceRequest, ServiceRequestStatus } from "@/lib/service-types";
@@ -11,7 +11,7 @@ import type { OrderStatus, SavedOrder, SupportTicket } from "@/lib/types";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
-import { CloseIcon, EyeIcon, StarIcon } from "@/components/icons";
+import { CloseIcon, EyeIcon } from "@/components/icons";
 
 type Customer = { id: string; name: string; email: string; phone: string; createdAt: number };
 type Dashboard = {

@@ -43,8 +43,6 @@ export default async function StorePage({
       (a, b) => stockRank(a.stock) - stockRank(b.stock) || a.name[locale].localeCompare(b.name[locale], locale),
     );
 
-  const initialLetter = textOf(store.name, locale).charAt(0).toUpperCase();
-
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
       <ViewBeacon event="store_viewed" id={store.id} />
