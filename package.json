@@ -11,6 +11,7 @@
     "start:mobile": "next start -H 0.0.0.0",
     "lint": "eslint",
     "test:e2e": "node scripts/test-e2e-order.mjs",
+    "android:apk": "node scripts/android-apk.mjs",
     "android:bundle": "node scripts/android-bundle.mjs"
   },
   "dependencies": {
