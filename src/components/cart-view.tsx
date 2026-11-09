@@ -93,7 +93,7 @@ export function CartView() {
           >
             <div className="flex items-center gap-3.5">
               <img
-                src={productImage(item.product.id)}
+                src={productImage(item.product.id, item.product.categoryId)}
                 alt=""
                 className="size-18 shrink-0 rounded-xl bg-slate-50 object-contain p-1.5"
               />

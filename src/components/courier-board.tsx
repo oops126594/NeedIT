@@ -2,6 +2,7 @@
 
 import { along, dropPoint, storePoint, type LatLng } from "@/lib/geo";
 import { formatSar } from "@/lib/money";
+import { productImage } from "@/lib/photos";
 import { textOf } from "@/lib/text";
 import type { DeliveryAddress, OrderStatus } from "@/lib/types";
 import { useAppLocale } from "@/components/use-app-locale";
@@ -22,7 +23,7 @@ type Job = {
   address: DeliveryAddress;
   courierLat?: number;
   courierLng?: number;
-  lines: { name: { ar: string; en: string }; quantity: number }[];
+  lines: { productId?: string; name: { ar: string; en: string }; quantity: number }[];
   ecoDelivery?: boolean;
   noPlastic?: boolean;
   ecoPackaging?: boolean;
@@ -1249,11 +1250,16 @@ function JobDetailModal({
 
           {/* Items */}
           <DetailBlock title="Items" icon="📦">
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {job.lines.map((line, i) => (
-                <li key={i} className="flex items-center justify-between text-sm">
-                  <span className="text-slate-300">{textOf(line.name, locale)}</span>
-                  <span className="font-bold text-white">×{line.quantity}</span>
+                <li key={i} className="flex items-center gap-2.5 text-sm">
+                  {line.productId ? (
+                    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-slate-800 p-0.5 shadow-xs">
+                      <img src={productImage(line.productId)} alt="" className="size-full object-contain" />
+                    </span>
+                  ) : null}
+                  <span className="flex-1 text-slate-300 text-xs font-medium">{textOf(line.name, locale)}</span>
+                  <span className="font-bold text-white text-xs">×{line.quantity}</span>
                 </li>
               ))}
             </ul>

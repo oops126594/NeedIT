@@ -6,6 +6,7 @@ import { isAppLocale } from "@/i18n/routing";
 import { readCatalog } from "@/lib/records";
 import { stockRank } from "@/lib/catalog";
 import { formatNumber } from "@/lib/format";
+import { storeCoverImage, storeEmoji } from "@/lib/store-photos";
 import { textOf } from "@/lib/text";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -51,17 +52,22 @@ export default async function StorePage({
 
       {/* Flagship Store Profile Header */}
       <section className="relative overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-xs">
-        {/* Cover Gradient Backdrop */}
-        <div className="h-32 w-full bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 sm:h-40">
-          <div className="h-full w-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-white/10 via-transparent to-black/30" />
+        {/* Flagship Store Cover Photography */}
+        <div className="relative h-44 w-full overflow-hidden bg-slate-900 sm:h-52">
+          <img
+            src={storeCoverImage(store.id)}
+            alt=""
+            className="size-full object-cover opacity-80 brightness-95 filter transition-transform duration-700 hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
         </div>
 
         <div className="relative -mt-12 px-6 pb-6 sm:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             {/* Store Avatar & Titles */}
             <div className="flex items-end gap-4">
-              <div className="flex size-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-tr from-accent to-[#ff7563] text-3xl font-black text-white shadow-xl sm:size-28 sm:text-4xl">
-                {initialLetter}
+              <div className="flex size-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-white text-3xl shadow-xl sm:size-28 sm:text-4xl ring-1 ring-slate-100">
+                <span className="text-4xl sm:text-5xl">{storeEmoji(store.id)}</span>
               </div>
               <div className="min-w-0 pb-1">
                 <div className="flex items-center gap-2">

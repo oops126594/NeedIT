@@ -1,5 +1,5 @@
 import { BackButton } from "@/components/back-button";
-import { ProductCard } from "@/components/product-card";
+import { CategoryProductBrowser } from "@/components/category-product-browser";
 import { isAppLocale } from "@/i18n/routing";
 import { CATEGORY_IDS, isCategoryId, stockRank } from "@/lib/catalog";
 import { categoryImage } from "@/lib/photos";
@@ -90,21 +90,8 @@ export default async function CategoryPage({
         </div>
       </div>
 
-      {/* Products Grid */}
-      {items.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-12 text-center shadow-xs">
-          <p className="text-lg font-bold text-slate-800">{tSearch("empty")}</p>
-          <p className="mt-1 text-xs text-muted">{tSearch("emptyHint")}</p>
-        </div>
-      ) : (
-        <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {items.map((item) => (
-            <li key={item.product.id}>
-              <ProductCard product={item.product} store={item.store} layout="shelf" />
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Interactive Subcategory Filter & Products Browser */}
+      <CategoryProductBrowser categoryId={category} items={items} />
     </div>
   );
 }

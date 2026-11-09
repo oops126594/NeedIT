@@ -1,6 +1,7 @@
 "use client";
 
 import { formatSar } from "@/lib/money";
+import { productImage } from "@/lib/photos";
 import { textOf } from "@/lib/text";
 import type { OrderStatus, Product, StockStatus } from "@/lib/types";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/styles";
@@ -109,10 +110,16 @@ export function MerchantBoard() {
               </div>
               <p className="font-semibold tabular-nums">{formatSar(order.totalHalalas, locale)}</p>
             </div>
-            <ul className="mt-2 text-sm">
+            <ul className="mt-3 flex flex-col gap-2 border-y border-slate-100 py-2">
               {order.lines.map((line) => (
-                <li key={line.productId}>
-                  {textOf(line.name, locale)} × {line.quantity}
+                <li key={line.productId} className="flex items-center gap-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-slate-50 p-1">
+                    <img src={productImage(line.productId)} alt="" className="size-full object-contain" />
+                  </span>
+                  <div className="flex flex-1 items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-800">{textOf(line.name, locale)}</span>
+                    <span className="font-bold text-slate-900">×{line.quantity}</span>
+                  </div>
                 </li>
               ))}
             </ul>

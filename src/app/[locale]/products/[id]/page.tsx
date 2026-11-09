@@ -2,6 +2,7 @@ import { AddToCart } from "@/components/add-to-cart";
 import { BackButton } from "@/components/back-button";
 import { StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
+import { ProductImageGallery } from "@/components/product-image-gallery";
 import { ViewBeacon } from "@/components/view-beacon";
 import { Link } from "@/i18n/navigation";
 import { formatNumber, freshness } from "@/lib/format";
@@ -50,20 +51,15 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       <BackButton />
 
       <main className="grid gap-8 lg:grid-cols-[minmax(320px,1.1fr)_minmax(300px,1fr)_320px] lg:items-start">
-        {/* Left Column: Product Image Showcase */}
+        {/* Left Column: Interactive Product Image Showcase with Lightbox */}
         <div>
-          <div className="group relative overflow-hidden rounded-[2.5rem] border border-slate-200/80 bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-8 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04]">
-            <span className="absolute bottom-8 left-1/4 h-8 w-1/2 rounded-full bg-slate-900/10 blur-2xl transition-transform duration-500 group-hover:scale-110" aria-hidden="true" />
-            <img
-              src={productImage(product.id, product.categoryId)}
-              alt={textOf(product.name, locale)}
-              className="relative aspect-square w-full object-contain p-4 transition-transform duration-700 ease-out group-hover:scale-108"
-            />
-            {/* Top-end Delivery Time Badge */}
-            <span className="absolute end-4 top-4 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1 text-xs font-black text-slate-800 shadow-xs backdrop-blur-md">
-              ⚡ {formatNumber(store.deliveryMinMinutes, locale)}m delivery
-            </span>
-          </div>
+          <ProductImageGallery
+            productId={product.id}
+            categoryId={product.categoryId}
+            productName={textOf(product.name, locale)}
+            deliveryMinutes={store.deliveryMinMinutes}
+            locale={locale}
+          />
           {photoCredit(product.id, locale) ? <p className="mt-2 text-xs text-muted">{photoCredit(product.id, locale)}</p> : null}
         </div>
 
