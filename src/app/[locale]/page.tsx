@@ -156,11 +156,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
+                href="/instant"
+                className="group inline-flex h-12 items-center gap-2 rounded-2xl bg-slate-950 px-6 text-sm font-black text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-900 active:scale-95"
+              >
+                <span>⚡ Instant Mart</span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-400">
+                  15 MIN
+                </span>
+                <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+              </Link>
+              <Link
                 href="/search?q=phone%20charger"
-                className="group inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-sm font-black text-[#ff4742] shadow-[0_8px_20px_rgba(0,0,0,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.18)] active:scale-95"
+                className="group inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-5 text-sm font-black text-[#ff4742] shadow-[0_8px_20px_rgba(0,0,0,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.18)] active:scale-95"
               >
                 <span>{t("findIt")}</span>
-                <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
               </Link>
               <Link
                 href="/services/delivery"
