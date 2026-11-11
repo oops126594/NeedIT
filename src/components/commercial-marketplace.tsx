@@ -6,30 +6,42 @@ import {
   MARKETPLACE_PRODUCTS,
   type MarketplaceProduct,
 } from "@/lib/commercial-marketplace-catalog";
+import { useShop } from "@/components/shop-provider";
+import { useAppLocale } from "@/components/use-app-locale";
+import { useRouter, Link } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "rating" | "fastest";
 
-interface CartItem {
-  product: MarketplaceProduct;
-  quantity: number;
-}
-
 export function CommercialMarketplace() {
+  const appLocale = useAppLocale();
+  const router = useRouter();
+  const shop = useShop();
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
+
   // Locale State
-  const [locale, setLocale] = useState<"en" | "ar">("en");
+  const [locale, setLocale] = useState<"en" | "ar">(appLocale === "ar" ? "ar" : "en");
   const isAr = locale === "ar";
 
   // Category & Filter State
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>(categoryParam || "all");
+
+  useEffect(() => {
+    if (categoryParam) {
+      setSelectedCategory(categoryParam);
+    }
+  }, [categoryParam]);
   const [selectedTier, setSelectedTier] = useState<"all" | "Everyday" | "Plus">("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [sortBy, setSortBy] = useState<"recommended" | "price-asc" | "price-desc" | "rating" | "fastest">("recommended");
+  const [sortBy, setSortBy] = useState<SortOption>("recommended");
 
-  // Cart State
-  const [cart, setCart] = useState<Record<string, CartItem>>({});
+  // Drawer & UI State
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedTip, setSelectedTip] = useState<number>(5);
   const [ecoPackaging, setEcoPackaging] = useState<boolean>(true);
+  const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false);
+  const [_checkoutError, setCheckoutError] = useState<string | null>(null);
   const [isOrderPlaced, setIsOrderPlaced] = useState<boolean>(false);
   const [placedOrderId, setPlacedOrderId] = useState<string>("");
 
@@ -43,49 +55,53 @@ export function CommercialMarketplace() {
     setImgErrors((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Cart operations
-  const addToCart = (product: MarketplaceProduct) => {
-    setCart((prev) => {
-      const existing = prev[product.id];
-      const nextQty = existing ? existing.quantity + 1 : 1;
-      return {
-        ...prev,
-        [product.id]: { product, quantity: nextQty },
-      };
-    });
-  };
+  // Derive cart items from ShopProvider global cart
+  const cartItemsList = useMemo(() => {
+    const prodMap = new Map(MARKETPLACE_PRODUCTS.map((p) => [p.id, p]));
+    return shop.shop.cart
+      .map((line) => {
+        const product = prodMap.get(line.productId);
+        if (!product) return null;
+        return { product, quantity: line.quantity };
+      })
+      .filter((item): item is { product: MarketplaceProduct; quantity: number } => Boolean(item));
+  }, [shop.shop.cart]);
 
-  const decrementCart = (productId: string) => {
-    setCart((prev) => {
-      const existing = prev[productId];
-      if (!existing) return prev;
-      if (existing.quantity <= 1) {
-        const next = { ...prev };
-        delete next[productId];
-        return next;
-      }
-      return {
-        ...prev,
-        [productId]: { ...existing, quantity: existing.quantity - 1 },
-      };
-    });
-  };
-
-  const getProductQty = (productId: string): number => {
-    return cart[productId]?.quantity || 0;
-  };
-
-  // Cart totals
   const totalItemCount = useMemo(() => {
-    return Object.values(cart).reduce((sum, item) => sum + item.quantity, 0);
-  }, [cart]);
+    return cartItemsList.reduce((sum, item) => sum + item.quantity, 0);
+  }, [cartItemsList]);
 
   const itemsSubtotal = useMemo(() => {
-    return Object.values(cart).reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  }, [cart]);
+    return cartItemsList.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  }, [cartItemsList]);
 
   const deliveryFee = itemsSubtotal >= 60 || itemsSubtotal === 0 ? 0 : 9;
   const finalTotal = itemsSubtotal > 0 ? itemsSubtotal + deliveryFee + selectedTip : 0;
+
+  const getProductQty = (productId: string): number => {
+    const found = shop.shop.cart.find((line) => line.productId === productId);
+    return found ? found.quantity : 0;
+  };
+
+  // Cart operations wired directly to global ShopProvider
+  const addToCart = (product: MarketplaceProduct) => {
+    const currentQty = getProductQty(product.id);
+    if (currentQty === 0) {
+      const res = shop.addToCart(product.id, 1);
+      if (!res.ok && res.reason === "other-store") {
+        shop.replaceCart(product.id, 1);
+      }
+    } else {
+      shop.setQuantity(product.id, currentQty + 1);
+    }
+  };
+
+  const decrementCart = (productId: string) => {
+    const currentQty = getProductQty(productId);
+    if (currentQty > 0) {
+      shop.setQuantity(productId, currentQty - 1);
+    }
+  };
 
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
@@ -149,12 +165,50 @@ export function CommercialMarketplace() {
     return MARKETPLACE_CATEGORIES.find((c) => c.id === selectedCategory);
   }, [selectedCategory]);
 
-  const handleCheckout = () => {
-    const orderId = `NE-2026-${Math.floor(100000 + Math.random() * 900000)}`;
-    setPlacedOrderId(orderId);
-    setIsOrderPlaced(true);
-    setCart({});
-    setIsCartOpen(false);
+  const handleCheckout = async () => {
+    if (isPlacingOrder || totalItemCount === 0) return;
+    setIsPlacingOrder(true);
+    setCheckoutError(null);
+
+    try {
+      const recipientName =
+        shop.shop.savedAddress?.recipient?.trim() ||
+        (isAr ? "عميل التوصيل الفوري" : "Instant Delivery Customer");
+      const phone = shop.shop.savedAddress?.phone?.trim() || "0501234567";
+      const district =
+        shop.shop.place?.district || shop.shop.savedAddress?.district || "Al Olaya, Riyadh";
+      const line =
+        shop.shop.place?.label || shop.shop.savedAddress?.line || "King Fahd Road, Building 14";
+
+      const res = await shop.placeOrder({
+        address: {
+          recipient: recipientName,
+          phone: phone,
+          district: district,
+          line: line,
+          instructions: isAr
+            ? "توصيل فوري سحابي خلال 10-15 دقيقة"
+            : "Express Instant Delivery (10-15 min)",
+          lat: shop.shop.place?.lat || 24.7136,
+          lng: shop.shop.place?.lng || 46.6753,
+        },
+        paymentMethod: "COD",
+        ecoPackaging: ecoPackaging,
+      });
+
+      if (res.ok) {
+        setIsCartOpen(false);
+        setPlacedOrderId(res.orderId);
+        setIsOrderPlaced(true);
+        router.push(`/orders/${res.orderId}`);
+      } else {
+        router.push("/checkout");
+      }
+    } catch {
+      router.push("/checkout");
+    } finally {
+      setIsPlacingOrder(false);
+    }
   };
 
   // Close modals on ESC
@@ -742,7 +796,7 @@ export function CommercialMarketplace() {
 
               {/* Items List */}
               <div className="flex-1 overflow-y-auto p-5 space-y-3.5 divide-y divide-slate-100">
-                {Object.values(cart).length === 0 ? (
+                {cartItemsList.length === 0 ? (
                   <div className="text-center py-12 space-y-3">
                     <span className="text-4xl block">🛒</span>
                     <p className="font-bold text-sm text-slate-800">
@@ -753,7 +807,7 @@ export function CommercialMarketplace() {
                     </p>
                   </div>
                 ) : (
-                  Object.values(cart).map(({ product, quantity }) => (
+                  cartItemsList.map(({ product, quantity }) => (
                     <div key={product.id} className="pt-3.5 first:pt-0 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <img
@@ -874,12 +928,27 @@ export function CommercialMarketplace() {
                   {/* Checkout Button */}
                   <button
                     onClick={handleCheckout}
-                    className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm tracking-tight shadow-lg shadow-emerald-600/30 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    disabled={isPlacingOrder}
+                    className={`w-full py-3.5 rounded-2xl text-white font-black text-sm tracking-tight shadow-lg shadow-emerald-600/30 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isPlacingOrder ? "bg-emerald-800 cursor-not-allowed opacity-80" : "bg-emerald-600 hover:bg-emerald-500"
+                    }`}
                   >
-                    <span>{isAr ? "تأكيد الطلب الفوري" : "Place Instant Order"}</span>
-                    <span className="size-2 rounded-full bg-white animate-ping"></span>
+                    <span>
+                      {isPlacingOrder
+                        ? (isAr ? "جاري تأكيد وتوجيه الطلب..." : "Confirming & Dispatching...")
+                        : (isAr ? "تأكيد الطلب الفوري" : "Place Instant Order")}
+                    </span>
+                    {!isPlacingOrder && <span className="size-2 rounded-full bg-white animate-ping"></span>}
                     <span>({finalTotal.toFixed(2)} {isAr ? "ر.س" : "SAR"})</span>
                   </button>
+
+                  <Link
+                    href="/checkout"
+                    onClick={() => setIsCartOpen(false)}
+                    className="block text-center py-1 text-xs font-bold text-slate-500 hover:text-emerald-700 transition-colors"
+                  >
+                    {isAr ? "تخصيص العنوان وطريقة الدفع في صفحة الدفع ➔" : "Customize address & payment at Checkout ➔"}
+                  </Link>
 
                 </div>
               )}
@@ -1029,12 +1098,21 @@ export function CommercialMarketplace() {
               </div>
             </div>
 
-            <button
-              onClick={() => setIsOrderPlaced(false)}
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer"
-            >
-              {isAr ? "متابعة التسوق" : "Continue Shopping"}
-            </button>
+            <div className="flex flex-col gap-2 pt-1">
+              <Link
+                href={`/orders/${placedOrderId}`}
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>🛵</span>
+                <span>{isAr ? "تتبع السائق والطلب مباشرة على الخريطة ➔" : "Track Courier Live on Map ➔"}</span>
+              </Link>
+              <button
+                onClick={() => setIsOrderPlaced(false)}
+                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all cursor-pointer"
+              >
+                {isAr ? "متابعة التسوق" : "Continue Shopping"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -722,6 +722,11 @@ export const CATEGORY_IMAGE: Record<CategoryId, string> = {
 export function productImage(id: string, categoryId?: CategoryId): string {
   if (PRODUCT_IMAGE[id]) return PRODUCT_IMAGE[id];
 
+  // Commercial Marketplace isolated photos
+  if (id.startsWith("prod-")) {
+    return `/marketplace/products/${id}.jpg`;
+  }
+
   // Expansion seed items format: "more-{categoryId}-{slug}-{tier}"
   if (id.startsWith("more-")) {
     const parts = id.split("-");

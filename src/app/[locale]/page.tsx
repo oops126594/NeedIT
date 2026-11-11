@@ -8,6 +8,7 @@ import { ArrowRightIcon, SparklesIcon } from "@/components/icons";
 import { getTranslations } from "next-intl/server";
 import { FlashDeals, type FlashDealItem } from "@/components/flash-deals";
 import { StorefrontShelf } from "@/components/storefront-shelf";
+import { MARKETPLACE_CATEGORIES } from "@/lib/commercial-marketplace-catalog";
 
 const PROMOS = [
   {
@@ -69,6 +70,8 @@ const SERVICES = [
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   await resolveLocale(params);
+  const { locale } = await params;
+  const isAr = locale === "ar";
   const t = await getTranslations("Home");
   const categories = await getTranslations("Categories");
   const catalog = await readCatalog();
@@ -329,6 +332,46 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* 20 Commercial Instant Aisles (Blinkit / Instacart Standard) */}
+      <section className="rounded-3xl border border-[#EFECE6] bg-white p-5 shadow-xs">
+        <div className="mb-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-100 text-base">⚡</span>
+            <div>
+              <h2 className="text-base font-black text-slate-900">
+                {isAr ? "أروقة الماركت الفوري (توصيل 10-15 دقيقة)" : "Instant Mart Aisles (10-15m Delivery)"}
+              </h2>
+              <p className="text-[11px] text-slate-500 font-medium">
+                {isAr ? "20 فئة متخصصة منتقاة من السوبرماركت السحابي" : "20 curated supermarket aisles across Riyadh"}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/instant"
+            className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 hover:text-emerald-800 transition-colors"
+          >
+            <span>{isAr ? "دخول الماركت ➔" : "Enter Mart ➔"}</span>
+          </Link>
+        </div>
+
+        <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 no-scrollbar scroll-smooth">
+          {MARKETPLACE_CATEGORIES.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/instant?category=${cat.id}`}
+              style={{ backgroundColor: cat.bgTint, borderColor: cat.borderTint }}
+              className="group shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-bold text-slate-800 transition-all duration-200 hover:scale-105 hover:shadow-xs active:scale-95"
+            >
+              <span className="text-lg">{cat.icon}</span>
+              <span>{isAr ? cat.name_ar : cat.name_en}</span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-white/80 text-slate-600">
+                {cat.itemCount}
+              </span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Categories Horizontal Carousel */}

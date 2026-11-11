@@ -11,7 +11,7 @@ import type { AppLocale } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { BagIcon, BellIcon, CartIcon, ChevronDownIcon, CloseIcon, HelpIcon, HomeIcon, LeafIcon, UserIcon } from "@/components/icons";
+import { BagIcon, BellIcon, CartIcon, ChevronDownIcon, CloseIcon, HelpIcon, HomeIcon, LeafIcon, LightningIcon, UserIcon } from "@/components/icons";
 import { useShop } from "@/components/shop-provider";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useOrderAlerts, type AlertPermission } from "@/components/use-order-alerts";
@@ -102,20 +102,63 @@ export function LocationChoices({ onChosen }: { onChosen?: () => void }) {
   );
 }
 
-function MobileStatusBar({ dark = false }: { dark?: boolean }) {
+function HeaderSearchBar({ className }: { className?: string }) {
+  const router = useRouter();
+  const { addSearch } = useShop();
+  const [query, setQuery] = useState("");
+  const locale = useAppLocale();
+  const isAr = locale === "ar";
+
+  const hintsEn = [
+    "Hass Avocados",
+    "Organic Milk",
+    "USB-C Cable",
+    "Butter Croissant",
+    "Specialty Coffee",
+    "Energy Drink",
+    "Laundry Pods",
+  ];
+  const hintsAr = [
+    "أفوكادو هاس",
+    "حليب طازج",
+    "كابل شاحن",
+    "كرواسون بالزبدة",
+    "قهوة مختصة",
+    "مشروب طاقة",
+    "صابون غسيل",
+  ];
+  const hints = isAr ? hintsAr : hintsEn;
+  const [hintIndex, setHintIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHintIndex((prev) => (prev + 1) % hints.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, [hints.length]);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const target = query.trim() || hints[hintIndex];
+    if (target) {
+      addSearch(target);
+      router.push(`/search?q=${encodeURIComponent(target)}`);
+    }
+  }
+
   return (
-    <div
-      className={`hidden sm:flex h-9 w-full shrink-0 items-center justify-between px-6 text-xs font-bold select-none ${
-        dark ? "bg-slate-950 text-slate-400 border-b border-white/5" : "bg-white text-slate-700 border-b border-slate-100"
-      }`}
-    >
-      <span className="font-semibold tracking-tight text-[11px]">9:41</span>
-      <div className="flex items-center gap-2 text-[11px]">
-        <span>5G</span>
-        <span>📶</span>
-        <span>100% 🔋</span>
-      </div>
-    </div>
+    <form onSubmit={handleSubmit} className={className ?? "relative flex-1 max-w-xl"}>
+      <span className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs">
+        🔍
+      </span>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={isAr ? `ابحث عن ${hints[hintIndex]}...` : `Search "${hints[hintIndex]}"...`}
+        className="w-full h-10 ps-9 pe-4 rounded-2xl bg-slate-100/90 border border-slate-200/80 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden transition-all"
+      />
+    </form>
   );
 }
 
@@ -162,17 +205,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const tabs = [
     { href: "/", label: t("home"), icon: HomeIcon, active: pathname === "/" },
+    { href: "/instant", label: locale === "ar" ? "فوري" : "Instant", icon: LightningIcon, active: pathname.startsWith("/instant") },
     { href: "/orders", label: t("orders"), icon: BagIcon, active: pathname.startsWith("/orders") },
     { href: "/support", label: t("support"), icon: HelpIcon, active: pathname.startsWith("/support") },
     { href: "/account", label: t("account"), icon: UserIcon, active: pathname.startsWith("/account") },
   ] as const;
 
   return (
-    <div className="min-h-dvh bg-slate-900/90 sm:py-6 flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#f8fafc] text-slate-900 shadow-2xl relative sm:rounded-[2.5rem] sm:border sm:border-slate-800/80 overflow-hidden flex flex-col">
+    <div className="min-h-dvh bg-[#FAF9F6] text-slate-900 flex flex-col">
+      <div className="w-full min-h-dvh flex flex-col">
         <PointerGlow />
         <CelebrationLayer />
-        <MobileStatusBar />
         <a
           href="#content"
           className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink"
@@ -180,67 +223,107 @@ export function AppShell({ children }: { children: ReactNode }) {
           {tCommon("skip")}
         </a>
         <AnnouncementBar />
-        <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-[0_2px_12px_-2px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-            <Link
-              href="/"
-              dir="ltr"
-              aria-label={t("home")}
-              className="group inline-flex shrink-0 items-center rounded-2xl transition duration-200 active:scale-95 cursor-pointer"
-            >
-              <Image src="/logo.png" alt="NEEDIT" width={110} height={36} priority className="h-8 w-auto drop-shadow-sm pointer-events-none" />
-            </Link>
+        <header className="sticky top-0 z-40 border-b border-[#EFECE6] bg-white/95 shadow-xs backdrop-blur-md">
+          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              {/* Brand Logo & Location Pill */}
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/"
+                  dir="ltr"
+                  aria-label={t("home")}
+                  className="group inline-flex shrink-0 items-center rounded-2xl transition duration-200 active:scale-95 cursor-pointer"
+                >
+                  <Image src="/logo.png" alt="NEEDIT" width={110} height={36} priority className="h-8 w-auto drop-shadow-sm pointer-events-none" />
+                </Link>
 
-            <button
-              type="button"
-              className="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-start transition hover:bg-white hover:shadow-2xs"
-              aria-expanded={panel === "location"}
-              onClick={() => setPanel((current) => (current === "location" ? null : "location"))}
-            >
-              <span className="relative flex size-2 items-center justify-center">
-                <span className="animate-radar absolute size-full rounded-full bg-emerald-400" />
-                <span className="relative size-1.5 rounded-full bg-emerald-500" />
-              </span>
-              <span className="max-w-[100px] truncate text-[11px] font-bold text-slate-800">
-                {place?.label?.split(",")[0] ?? textOf(location.name, locale)}
-              </span>
-              <ChevronDownIcon className={`size-3 text-muted transition-transform ${panel === "location" ? "rotate-180" : ""}`} />
-            </button>
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-start transition hover:bg-white hover:shadow-2xs cursor-pointer"
+                  aria-expanded={panel === "location"}
+                  onClick={() => setPanel((current) => (current === "location" ? null : "location"))}
+                >
+                  <span className="relative flex size-2 items-center justify-center">
+                    <span className="animate-radar absolute size-full rounded-full bg-emerald-400" />
+                    <span className="relative size-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  <span className="max-w-[120px] truncate text-[11px] font-bold text-slate-800">
+                    {place?.label?.split(",")[0] ?? textOf(location.name, locale)}
+                  </span>
+                  <ChevronDownIcon className={`size-3 text-muted transition-transform ${panel === "location" ? "rotate-180" : ""}`} />
+                </button>
+              </div>
 
-            <div className="flex items-center gap-1">
-              <LocaleSwitch className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 px-2 text-[11px] font-bold text-slate-700 hover:bg-white" />
-              <button
-                type="button"
-                className="relative inline-flex size-8 items-center justify-center rounded-lg border border-transparent text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
-                aria-expanded={panel === "notifications"}
-                aria-label={t("notifications")}
-                onClick={() => {
-                  setPanel((current) => (current === "notifications" ? null : "notifications"));
-                  if (panel !== "notifications") {
-                    markNotificationsRead();
-                    alerts.markRead();
-                  }
-                }}
-              >
-                <BellIcon className="size-4" />
-                {ready && alerts.unread > 0 ? (
-                  <span className="animate-badge-pop absolute end-0.5 top-0.5 flex size-3.5 items-center justify-center rounded-full bg-accent text-[9px] font-bold text-white shadow-xs">
-                    {alerts.unread > 9 ? "9+" : alerts.unread}
+              {/* Desktop Centered Search Bar */}
+              <div className="hidden md:flex flex-1 justify-center max-w-xl mx-4">
+                <HeaderSearchBar className="w-full" />
+              </div>
+
+              {/* Actions & Links */}
+              <div className="flex items-center gap-2">
+                {/* Instant Mart Shortcut */}
+                <Link
+                  href="/instant"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-black border border-emerald-200/80 transition-all"
+                >
+                  <span>⚡</span>
+                  <span>{locale === "ar" ? "ماركت فوري" : "Instant Mart"}</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-600 text-white font-extrabold">15 MIN</span>
+                </Link>
+
+                {/* Orders Shortcut */}
+                <Link
+                  href="/orders"
+                  className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all"
+                >
+                  <BagIcon className="size-3.5" />
+                  <span>{t("orders")}</span>
+                </Link>
+
+                <LocaleSwitch className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 hover:bg-white" />
+
+                <button
+                  type="button"
+                  className="relative inline-flex size-8 items-center justify-center rounded-lg border border-transparent text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+                  aria-expanded={panel === "notifications"}
+                  aria-label={t("notifications")}
+                  onClick={() => {
+                    setPanel((current) => (current === "notifications" ? null : "notifications"));
+                    if (panel !== "notifications") {
+                      markNotificationsRead();
+                      alerts.markRead();
+                    }
+                  }}
+                >
+                  <BellIcon className="size-4" />
+                  {ready && alerts.unread > 0 ? (
+                    <span className="animate-badge-pop absolute end-0.5 top-0.5 flex size-3.5 items-center justify-center rounded-full bg-accent text-[9px] font-bold text-white shadow-xs">
+                      {alerts.unread > 9 ? "9+" : alerts.unread}
+                    </span>
+                  ) : null}
+                </button>
+
+                <Link
+                  href="/cart"
+                  className="inline-flex h-9 items-center gap-2 px-3.5 rounded-xl bg-slate-950 hover:bg-emerald-600 text-white shadow-xs transition-all active:scale-95 group font-bold text-xs"
+                  aria-label={t("cart")}
+                >
+                  <CartIcon className="size-4 group-hover:scale-110 transition-transform" />
+                  <span className="hidden sm:inline">
+                    {ready && cartCount > 0 ? `${cartCount} ${locale === "ar" ? "أصناف" : "items"}` : t("cart")}
                   </span>
-                ) : null}
-              </button>
-              <Link
-                href="/cart"
-                className="relative inline-flex size-8 items-center justify-center rounded-lg bg-gradient-to-r from-accent to-[#ff5d4f] text-white shadow-sm shadow-accent/30 transition hover:-translate-y-0.5 active:scale-95"
-                aria-label={t("cart")}
-              >
-                <CartIcon className="size-4" />
-                {ready && cartCount > 0 ? (
-                  <span className="animate-badge-pop absolute -end-1 -top-1 flex size-4 items-center justify-center rounded-full bg-slate-900 text-[10px] font-black text-white shadow-xs">
-                    {cartCount}
-                  </span>
-                ) : null}
-              </Link>
+                  {ready && cartCount > 0 ? (
+                    <span className="flex size-4.5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
+                      {cartCount}
+                    </span>
+                  ) : null}
+                </Link>
+              </div>
+            </div>
+
+            {/* Mobile Search Row */}
+            <div className="mt-2 md:hidden">
+              <HeaderSearchBar className="w-full" />
             </div>
           </div>
           {panel === "location" ? (
@@ -296,10 +379,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           ) : null}
         </header>
-        <main id="content" className="w-full flex-1 px-3.5 pb-24 pt-3.5">
+        <main id="content" className="w-full max-w-7xl mx-auto flex-1 px-4 sm:px-6 lg:px-8 pb-24 md:pb-16 pt-5">
           {children}
         </main>
-        <nav className="fixed bottom-3 inset-x-3 max-w-[406px] mx-auto z-40 flex items-center justify-around overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl">
+        <nav className="fixed bottom-3 inset-x-3 max-w-[440px] mx-auto z-40 flex items-center justify-around overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl md:hidden">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -357,7 +440,6 @@ function CourierShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-slate-900 sm:py-6 flex justify-center">
       <div className="w-full max-w-[430px] min-h-dvh bg-slate-950 text-white shadow-2xl relative sm:rounded-[2.5rem] sm:border sm:border-slate-800 overflow-hidden flex flex-col">
-        <MobileStatusBar dark />
         <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 backdrop-blur-xl">
           <div className="flex h-13 items-center justify-between px-4">
             <div className="flex items-center gap-2.5">
