@@ -1,48 +1,80 @@
 "use client";
 
 import type { LatLng } from "@/lib/geo";
+import type { GeoJSONSource, Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
 type Pin = { point: LatLng; label: string; kind: "store" | "drop" | "courier" };
 
-const MAPBOX_TOKEN =
-  process.env.NEXT_PUBLIC_MAPBOX_TOKEN ||
-  "pk.eyJ1IjoiaHV6YWlmYTJrMyIsImEiOiJjbXZ5eHJiMmgwcHJwNGRxeDhwZmN4ZHk5In0.6w1OvIw9ProLb2yr5FyEAA";
+type RouteInfo = {
+  coordinates: [number, number][];
+  distanceKm?: number;
+  durationMin?: number;
+};
 
-const SCRIPT_ID = "needit-mapbox-gl-js";
-const CSS_ID = "needit-mapbox-gl-css";
+// OpenFreeMap vector tile style (Free, Open-Source, Commercial use allowed, zero API keys needed)
+const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
-function loadMapboxGl(): Promise<any> {
-  if (typeof window === "undefined") return Promise.reject();
-  if ((window as any).mapboxgl) return Promise.resolve((window as any).mapboxgl);
+/**
+ * Fetch real driving road route geometry & turn-by-turn ETA
+ * 1. Checks Geoapify Routing API if NEXT_PUBLIC_GEOAPIFY_KEY is configured
+ * 2. Falls back to OSRM (Open Source Routing Machine) driving API
+ * 3. Falls back to straight line if offline/unreachable
+ */
+async function fetchRoadRoute(start: LatLng, end: LatLng): Promise<RouteInfo> {
+  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
 
-  return new Promise((resolve, reject) => {
-    if (!document.getElementById(CSS_ID)) {
-      const link = document.createElement("link");
-      link.id = CSS_ID;
-      link.rel = "stylesheet";
-      link.href = "https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css";
-      document.head.appendChild(link);
-    }
-
-    if (document.getElementById(SCRIPT_ID)) {
-      const interval = setInterval(() => {
-        if ((window as any).mapboxgl) {
-          clearInterval(interval);
-          resolve((window as any).mapboxgl);
+  if (geoapifyKey) {
+    try {
+      const res = await fetch(
+        `https://api.geoapify.com/v1/routing?waypoints=${start.lat},${start.lng}|${end.lat},${end.lng}&mode=drive&apiKey=${geoapifyKey}`,
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const leg = data.features?.[0];
+        if (leg?.geometry?.coordinates) {
+          const coords = leg.geometry.coordinates[0] as [number, number][];
+          const distKm = (leg.properties?.distance || 0) / 1000;
+          const durMin = Math.round((leg.properties?.time || 0) / 60);
+          return {
+            coordinates: coords,
+            distanceKm: Number(distKm.toFixed(1)),
+            durationMin: durMin || 1,
+          };
         }
-      }, 50);
-      return;
+      }
+    } catch {
+      // Fall through to OSRM
     }
+  }
 
-    const script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.src = "https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js";
-    script.async = true;
-    script.onload = () => resolve((window as any).mapboxgl);
-    script.onerror = () => reject(new Error("Failed to load Mapbox GL"));
-    document.head.appendChild(script);
-  });
+  // Open Source Routing Machine (OSRM) based on OpenStreetMap road network
+  try {
+    const res = await fetch(
+      `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson`,
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const route = data.routes?.[0];
+      if (route?.geometry?.coordinates && route.geometry.coordinates.length > 0) {
+        return {
+          coordinates: route.geometry.coordinates as [number, number][],
+          distanceKm: route.distance ? Number((route.distance / 1000).toFixed(1)) : undefined,
+          durationMin: route.duration ? Math.round(route.duration / 60) : undefined,
+        };
+      }
+    }
+  } catch {
+    // Network offline / fallback
+  }
+
+  // Fallback to straight-line connection
+  return {
+    coordinates: [
+      [start.lng, start.lat],
+      [end.lng, end.lat],
+    ],
+  };
 }
 
 function layoutSvg(pins: Pin[]) {
@@ -59,6 +91,19 @@ function layoutSvg(pins: Pin[]) {
     x: 28 + ((pin.point.lng - minLng) / lngSpan) * 264,
     y: 168 - ((pin.point.lat - minLat) / latSpan) * 136,
   }));
+}
+
+function isWebGLSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")),
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function TrackMap({
@@ -79,43 +124,58 @@ export function TrackMap({
   interactive?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const courierMarkerRef = useRef<any>(null);
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [useFallback, setUseFallback] = useState(!MAPBOX_TOKEN);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const courierMarkerRef = useRef<MapLibreMarker | null>(null);
+  const maplibreglRef = useRef<typeof import("maplibre-gl") | null>(null);
 
-  // Initialize Mapbox GL JS
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
+  const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+
+  // 1. Initialize MapLibre GL JS with OpenFreeMap vector tiles
   useEffect(() => {
-    if (!MAPBOX_TOKEN || !containerRef.current || mapRef.current || !interactive) return;
+    if (!containerRef.current || mapRef.current || !interactive) return;
 
     let alive = true;
 
-    loadMapboxGl()
-      .then((mapboxgl) => {
+    async function initMap() {
+      try {
+        const maplibregl = await import("maplibre-gl");
         if (!alive || !containerRef.current) return;
+        maplibreglRef.current = maplibregl;
 
-        mapboxgl.accessToken = MAPBOX_TOKEN;
+        // Verify WebGL support
+        if (!isWebGLSupported()) {
+          setUseFallback(true);
+          return;
+        }
 
         const centerLng = courier ? courier.lng : (store.lng + drop.lng) / 2;
         const centerLat = courier ? courier.lat : (store.lat + drop.lat) / 2;
 
-        const map = new mapboxgl.Map({
+        const map = new maplibregl.Map({
           container: containerRef.current,
-          style: "mapbox://styles/mapbox/streets-v12",
+          style: OPENFREEMAP_LIBERTY_STYLE,
           center: [centerLng, centerLat],
-          zoom: 13,
+          zoom: 13.5,
+          pitch: 30,
           attributionControl: false,
-          pitch: 25,
         });
 
-        map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-left");
+        map.addControl(
+          new maplibregl.AttributionControl({
+            compact: true,
+            customAttribution: "© OpenStreetMap contributors, OpenFreeMap",
+          }),
+          "bottom-left",
+        );
 
-        map.on("load", () => {
+        map.on("load", async () => {
           if (!alive) return;
           mapRef.current = map;
           setMapLoaded(true);
 
-          // 1. Store Marker
+          // A. Store Marker (Dark store / fulfillment hub)
           const storeEl = document.createElement("div");
           storeEl.className = "store-marker group cursor-pointer";
           storeEl.innerHTML = `
@@ -123,16 +183,16 @@ export function TrackMap({
               <div class="size-8 rounded-xl bg-rose-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
                 🏪
               </div>
-              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow">
+              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10">
                 ${storeLabel}
               </div>
             </div>
           `;
-          new mapboxgl.Marker({ element: storeEl, anchor: "center" })
+          new maplibregl.Marker({ element: storeEl, anchor: "center" })
             .setLngLat([store.lng, store.lat])
             .addTo(map);
 
-          // 2. Drop / Customer Destination Marker
+          // B. Customer Drop Marker
           const dropEl = document.createElement("div");
           dropEl.className = "drop-marker group cursor-pointer";
           dropEl.innerHTML = `
@@ -140,16 +200,16 @@ export function TrackMap({
               <div class="size-8 rounded-xl bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
                 📍
               </div>
-              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow">
+              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10">
                 ${dropLabel}
               </div>
             </div>
           `;
-          new mapboxgl.Marker({ element: dropEl, anchor: "center" })
+          new maplibregl.Marker({ element: dropEl, anchor: "center" })
             .setLngLat([drop.lng, drop.lat])
             .addTo(map);
 
-          // 3. Live Courier Marker
+          // C. Live Courier Marker
           const courierEl = document.createElement("div");
           courierEl.className = "courier-marker relative flex items-center justify-center";
           courierEl.innerHTML = `
@@ -166,31 +226,31 @@ export function TrackMap({
           `;
 
           const courierPos = courier || store;
-          const marker = new mapboxgl.Marker({ element: courierEl, anchor: "center" })
+          const marker = new maplibregl.Marker({ element: courierEl, anchor: "center" })
             .setLngLat([courierPos.lng, courierPos.lat])
             .addTo(map);
           courierMarkerRef.current = marker;
 
-          // 4. Add Live Route Polyline
-          const start = courier || store;
-          const routeGeoJSON = {
-            type: "Feature",
-            geometry: {
-              type: "LineString",
-              coordinates: [
-                [store.lng, store.lat],
-                [start.lng, start.lat],
-                [drop.lng, drop.lat],
-              ],
-            },
-          };
+          // D. Fetch turn-by-turn road route
+          const startPt = courier || store;
+          const road = await fetchRoadRoute(startPt, drop);
+          if (!alive) return;
+          setRouteInfo(road);
 
+          // E. Draw neon glow route line on MapLibre
           map.addSource("delivery-route", {
             type: "geojson",
-            data: routeGeoJSON,
+            data: {
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "LineString",
+                coordinates: road.coordinates,
+              },
+            },
           });
 
-          // Glow shadow under route
+          // Route outer glow
           map.addLayer({
             id: "route-glow",
             type: "line",
@@ -199,35 +259,38 @@ export function TrackMap({
             paint: {
               "line-color": "#10b981",
               "line-width": 8,
-              "line-opacity": 0.25,
+              "line-opacity": 0.28,
               "line-blur": 3,
             },
           });
 
-          // Main line
+          // Route crisp line
           map.addLayer({
             id: "route-line",
             type: "line",
             source: "delivery-route",
             layout: { "line-join": "round", "line-cap": "round" },
             paint: {
-              "line-color": "#10b981",
+              "line-color": "#059669",
               "line-width": 4.5,
-              "line-opacity": 0.9,
+              "line-opacity": 0.95,
             },
           });
 
-          // Initial auto fit bounds
-          const bounds = new mapboxgl.LngLatBounds();
+          // Auto fit camera bounds around route
+          const bounds = new maplibregl.LngLatBounds();
           bounds.extend([store.lng, store.lat]);
           bounds.extend([drop.lng, drop.lat]);
           if (courier) bounds.extend([courier.lng, courier.lat]);
           map.fitBounds(bounds, { padding: 45, duration: 1200 });
         });
-      })
-      .catch(() => {
+      } catch (err) {
+        console.warn("MapLibre GL failed to initialize:", err);
         if (alive) setUseFallback(true);
-      });
+      }
+    }
+
+    void initMap();
 
     return () => {
       alive = false;
@@ -238,71 +301,53 @@ export function TrackMap({
     };
   }, [store.lat, store.lng, drop.lat, drop.lng, interactive]);
 
-  // Smoothly update Courier Marker & Route when coordinates change in real time
+  // 2. Smoothly update Courier Marker & Route when coordinates change in real time
   useEffect(() => {
     if (!mapRef.current || !courier || !mapLoaded) return;
 
-    // Update marker location smoothly
     if (courierMarkerRef.current) {
       courierMarkerRef.current.setLngLat([courier.lng, courier.lat]);
     }
 
-    // Update route line geometry
-    const source = mapRef.current.getSource("delivery-route");
+    // Refresh route line geometry smoothly
+    const source = mapRef.current.getSource("delivery-route") as GeoJSONSource | undefined;
     if (source) {
-      source.setData({
-        type: "Feature",
-        geometry: {
-          type: "LineString",
-          coordinates: [
-            [store.lng, store.lat],
-            [courier.lng, courier.lat],
-            [drop.lng, drop.lat],
-          ],
-        },
+      void fetchRoadRoute(courier, drop).then((road) => {
+        setRouteInfo(road);
+        source.setData({
+          type: "Feature",
+          properties: {},
+          geometry: {
+            type: "LineString",
+            coordinates: road.coordinates,
+          },
+        });
       });
     }
-  }, [courier?.lat, courier?.lng, mapLoaded, store, drop]);
+  }, [courier?.lat, courier?.lng, mapLoaded, drop]);
 
-  // Map Controls Helpers
+  // Center on Driver Action
   function centerOnDriver() {
     if (!mapRef.current || !courier) return;
     mapRef.current.flyTo({
       center: [courier.lng, courier.lat],
-      zoom: 14.5,
+      zoom: 15,
       pitch: 35,
       duration: 800,
     });
   }
 
+  // Fit All Elements Action
   function fitAll() {
-    if (!mapRef.current) return;
-    const mapboxgl = (window as any).mapboxgl;
-    if (!mapboxgl) return;
-    const bounds = new mapboxgl.LngLatBounds();
+    if (!mapRef.current || !maplibreglRef.current) return;
+    const bounds = new maplibreglRef.current.LngLatBounds();
     bounds.extend([store.lng, store.lat]);
     bounds.extend([drop.lng, drop.lat]);
     if (courier) bounds.extend([courier.lng, courier.lat]);
     mapRef.current.fitBounds(bounds, { padding: 45, duration: 800 });
   }
 
-  // Fallback Static Map URL
-  let mapboxStaticUrl: string | null = null;
-  if (MAPBOX_TOKEN && useFallback) {
-    const pins: string[] = [];
-    pins.push(`pin-s-shop+ff4742(${store.lng.toFixed(4)},${store.lat.toFixed(4)})`);
-    pins.push(`pin-s-home+10b981(${drop.lng.toFixed(4)},${drop.lat.toFixed(4)})`);
-    if (courier) {
-      pins.push(`pin-s-car+38bdf8(${courier.lng.toFixed(4)},${courier.lat.toFixed(4)})`);
-    }
-    const startPoint = courier || store;
-    const pathStr = `path-4+10b981-0.85(${startPoint.lng.toFixed(4)},${startPoint.lat.toFixed(4)};${drop.lng.toFixed(4)},${drop.lat.toFixed(4)})`;
-    const overlay = `${pathStr},${pins.join(",")}`;
-    mapboxStaticUrl = `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/${encodeURIComponent(
-      overlay,
-    )}/auto/640x360@2x?access_token=${MAPBOX_TOKEN}&padding=50,50,50,50`;
-  }
-
+  // Fallback SVG representation if WebGL is unsupported
   const svgPins = layoutSvg([
     { point: store, label: storeLabel, kind: "store" },
     { point: drop, label: dropLabel, kind: "drop" },
@@ -316,30 +361,20 @@ export function TrackMap({
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-900 shadow-xl transition-all">
-      {/* 1. Live Interactive Mapbox Container */}
+      {/* 1. Live Interactive MapLibre GL Container */}
       {!useFallback ? (
         <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-slate-900">
           <div ref={containerRef} className="h-full w-full" />
           {!mapLoaded && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-white backdrop-blur-sm">
-              <span className="size-4 animate-ping rounded-full bg-emerald-400" />
-              <p className="mt-3 text-xs font-bold text-slate-300">Connecting to Riyadh GPS satellite...</p>
+              <span className="size-5 animate-ping rounded-full bg-emerald-400" />
+              <p className="mt-3 text-xs font-bold text-slate-300">Connecting to MapLibre & OpenStreetMap...</p>
             </div>
           )}
         </div>
-      ) : mapboxStaticUrl ? (
-        /* 2. Fallback Static Map */
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-          <img
-            src={mapboxStaticUrl}
-            alt="Live delivery route in Riyadh"
-            className="h-full w-full object-cover"
-            onError={() => setUseFallback(true)}
-          />
-        </div>
       ) : (
-        /* 3. Fallback SVG Vector */
-        <svg viewBox="0 0 320 200" role="img" className="h-56 w-full bg-[#e7eef2]">
+        /* 2. Fallback SVG Vector Map */
+        <svg viewBox="0 0 320 200" role="img" className="h-64 sm:h-72 w-full bg-[#e7eef2]">
           <path
             d="M0 40 H320 M0 90 H320 M0 140 H320 M40 0 V200 M110 0 V200 M180 0 V200 M250 0 V200"
             stroke="#d5e0e6"
@@ -385,12 +420,25 @@ export function TrackMap({
       </div>
 
       {/* Live Badge */}
-      <div className="absolute top-3 start-3 z-20 flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/90 px-3 py-1 text-[11px] font-bold text-white shadow-md backdrop-blur-md">
-        <span className="relative flex size-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-        </span>
-        <span>Live Mapbox GPS</span>
+      <div className="absolute top-3 start-3 z-20 flex items-center gap-2">
+        <div className="flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/90 px-3 py-1 text-[11px] font-bold text-white shadow-md backdrop-blur-md">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+          </span>
+          <span>Live GPS (MapLibre + OSM)</span>
+        </div>
+
+        {/* Real Driving Route & Distance Pill */}
+        {routeInfo?.distanceKm && (
+          <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 shadow backdrop-blur-md">
+            <span>🛣️</span>
+            <span>
+              {routeInfo.distanceKm} km
+              {routeInfo.durationMin ? ` • ~${routeInfo.durationMin} min` : ""}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Dispatch Info Bar */}
@@ -400,12 +448,12 @@ export function TrackMap({
             <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-rose-500 text-[10px] font-bold text-white">
               🏪
             </span>
-            <span className="font-bold truncate text-[11px] max-w-[100px]">{storeLabel}</span>
+            <span className="font-bold truncate text-[11px] max-w-[120px]">{storeLabel}</span>
           </div>
           <div className="flex items-center gap-1.5 text-emerald-400 font-bold shrink-0">
             <span>• • •</span>
             {courier ? (
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">
+              <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] text-emerald-300 border border-emerald-500/30">
                 <span className="size-1 rounded-full bg-emerald-400 animate-pulse" />
                 <span>On the move</span>
               </span>
@@ -415,7 +463,7 @@ export function TrackMap({
             <span>• • •</span>
           </div>
           <div className="flex items-center gap-2 min-w-0 justify-end">
-            <span className="font-bold truncate text-[11px] max-w-[100px]">{dropLabel}</span>
+            <span className="font-bold truncate text-[11px] max-w-[120px]">{dropLabel}</span>
             <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-[10px] font-bold text-white">
               📍
             </span>

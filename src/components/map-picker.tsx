@@ -1,81 +1,176 @@
 "use client";
 
+import { useAppLocale } from "@/components/use-app-locale";
 import { SERVICE_LOCATIONS, type MapPlace } from "@/lib/locations";
 import { textOf } from "@/lib/text";
-import { useAppLocale } from "@/components/use-app-locale";
+import type { Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 type LatLng = { lat: number; lng: number };
 
-type GoogleLatLng = { lat: () => number; lng: () => number };
-
-type GoogleMap = {
-  setCenter: (position: LatLng) => void;
-  panTo: (position: LatLng) => void;
-  addListener: (event: "click", handler: (event: { latLng: GoogleLatLng | null }) => void) => void;
+type Suggestion = {
+  label: string;
+  district: string;
+  lat: number;
+  lng: number;
 };
 
-type GoogleMarker = {
-  setPosition: (position: LatLng) => void;
-  getPosition: () => GoogleLatLng | null;
-  addListener: (event: "dragend", handler: () => void) => void;
+type GeoapifyItem = {
+  formatted?: string;
+  address_line1?: string;
+  suburb?: string;
+  district?: string;
+  city?: string;
+  street?: string;
+  lat: number;
+  lon: number;
 };
 
-type AddressComponent = { long_name: string; types: string[] };
-
-type GeocoderResult = {
-  formatted_address: string;
-  address_components: AddressComponent[];
-  geometry?: { location: GoogleLatLng };
+type PhotonFeature = {
+  properties?: {
+    district?: string;
+    suburb?: string;
+    city?: string;
+    name?: string;
+    street?: string;
+  };
+  geometry: {
+    coordinates: [number, number];
+  };
 };
 
-type GoogleGeocoder = {
-  geocode: (
-    request: { location?: LatLng; address?: string },
-    callback: (results: GeocoderResult[] | null, status: string) => void,
-  ) => void;
-};
+const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
-type GoogleMaps = {
-  Map: new (element: HTMLElement, options: object) => GoogleMap;
-  Marker: new (options: object) => GoogleMarker;
-  Geocoder: new () => GoogleGeocoder;
-};
+/**
+ * Reverse geocode coordinates to street / district name
+ * Uses Geoapify if key is configured, else falls back to OpenStreetMap Nominatim
+ */
+async function reverseGeocode(lat: number, lng: number): Promise<{ label: string; district: string }> {
+  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
 
-declare global {
-  interface Window {
-    google?: { maps: GoogleMaps };
+  if (geoapifyKey) {
+    try {
+      const res = await fetch(
+        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&format=json&apiKey=${geoapifyKey}`,
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { results?: GeoapifyItem[] };
+        const item = data.results?.[0];
+        if (item) {
+          const district = item.suburb || item.district || item.city || "";
+          const label = item.formatted || [item.street, district].filter(Boolean).join(", ");
+          return {
+            label: label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+            district,
+          };
+        }
+      }
+    } catch {
+      // Fallback to OSM
+    }
   }
+
+  // OpenStreetMap Nominatim reverse geocode
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+      {
+        headers: { "User-Agent": "NeedIT-App/1.0 (contact@needit.sa)" },
+      },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data.address || {};
+      const district = addr.suburb || addr.neighbourhood || addr.quarter || addr.city || "";
+      const parts = [
+        addr.road,
+        district,
+        addr.city || "Riyadh",
+      ].filter(Boolean);
+      const label = parts.length > 0 ? parts.join(", ") : (data.display_name?.split(",").slice(0, 3).join(", ") || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+      return { label, district };
+    }
+  } catch {
+    // Network offline / fallback
+  }
+
+  return {
+    label: `Riyadh Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+    district: "",
+  };
 }
 
-const SCRIPT_ID = "needit-google-maps";
-let loader: Promise<void> | null = null;
+/**
+ * Search autocomplete query for addresses and landmarks in Riyadh/Saudi Arabia
+ */
+async function searchAddresses(query: string): Promise<Suggestion[]> {
+  const trimmed = query.trim();
+  if (!trimmed || trimmed.length < 2) return [];
 
-function loadMaps(key: string, language: string): Promise<void> {
-  if (window.google?.maps) return Promise.resolve();
-  if (loader) return loader;
-  loader = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.async = true;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=${language}`;
-    script.onload = () => resolve();
-    script.onerror = () => {
-      loader = null;
-      reject(new Error("maps"));
-    };
-    document.head.appendChild(script);
-  });
-  return loader;
+  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
+
+  if (geoapifyKey) {
+    try {
+      const res = await fetch(
+        `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(trimmed)}&filter=countrycode:sa&bias=proximity:46.6753,24.7136&format=json&apiKey=${geoapifyKey}`,
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { results?: GeoapifyItem[] };
+        if (Array.isArray(data.results)) {
+          return data.results.slice(0, 5).map((r) => ({
+            label: r.formatted || r.address_line1 || trimmed,
+            district: r.suburb || r.district || r.city || "",
+            lat: r.lat,
+            lng: r.lon,
+          }));
+        }
+      }
+    } catch {
+      // Fall through to Photon
+    }
+  }
+
+  // Photon (Komoot / OSM search biased to Riyadh coordinates)
+  try {
+    const res = await fetch(
+      `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&lat=24.7136&lon=46.6753&limit=5`,
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { features?: PhotonFeature[] };
+      if (Array.isArray(data.features)) {
+        return data.features.map((f) => {
+          const p = f.properties || {};
+          const district = p.district || p.suburb || p.city || "";
+          const name = p.name || p.street || trimmed;
+          const fullLabel = [name, district, p.city].filter(Boolean).join(", ");
+          return {
+            label: fullLabel,
+            district,
+            lat: f.geometry.coordinates[1],
+            lng: f.geometry.coordinates[0],
+          };
+        });
+      }
+    }
+  } catch {
+    // Network offline
+  }
+
+  return [];
 }
 
-function toPlace(result: GeocoderResult, position: LatLng): MapPlace {
-  const district =
-    result.address_components.find((part) =>
-      part.types.some((type) => type === "sublocality" || type === "sublocality_level_1" || type === "locality"),
-    )?.long_name ?? result.formatted_address.split(",")[0]?.trim() ?? result.formatted_address;
-  return { ...position, label: result.formatted_address, district };
+function isWebGLSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")),
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function MapPicker({
@@ -87,105 +182,190 @@ export function MapPicker({
 }) {
   const t = useTranslations("Home");
   const locale = useAppLocale();
-  const key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const canvas = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<GoogleMap | null>(null);
-  const markerRef = useRef<GoogleMarker | null>(null);
-  const geocoderRef = useRef<GoogleGeocoder | null>(null);
+  const isAr = locale === "ar";
+
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const markerRef = useRef<MapLibreMarker | null>(null);
+  const maplibreglRef = useRef<typeof import("maplibre-gl") | null>(null);
+
   const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  const [currentCoords, setCurrentCoords] = useState<LatLng>(initial);
   const [draft, setDraft] = useState<MapPlace | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "missing" | "failed">(key ? "loading" : "missing");
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [resolving, setResolving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const startLat = initial.lat;
-  const startLng = initial.lng;
-
+  // Initialize MapLibre GL map
   useEffect(() => {
-    if (!key || !canvas.current || mapRef.current) return;
+    if (!canvasRef.current || mapRef.current) return;
+
     let alive = true;
-    void loadMaps(key, locale === "ar" ? "ar" : "en")
-      .then(() => {
-        if (!alive || !canvas.current || !window.google) return;
-        const maps = window.google.maps;
-        const map = new maps.Map(canvas.current, {
-          center: { lat: startLat, lng: startLng },
-          zoom: 14,
-          clickableIcons: false,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
+
+    async function setupMap() {
+      try {
+        const maplibregl = await import("maplibre-gl");
+        if (!alive || !canvasRef.current) return;
+        maplibreglRef.current = maplibregl;
+
+        if (!isWebGLSupported()) {
+          setStatus("failed");
+          return;
+        }
+
+        const map = new maplibregl.Map({
+          container: canvasRef.current,
+          style: OPENFREEMAP_LIBERTY_STYLE,
+          center: [initial.lng, initial.lat],
+          zoom: 14.5,
+          pitch: 20,
+          attributionControl: false,
         });
-        const marker = new maps.Marker({ position: { lat: startLat, lng: startLng }, map, draggable: true });
-        const geocoder = new maps.Geocoder();
+
+        map.addControl(
+          new maplibregl.AttributionControl({
+            compact: true,
+            customAttribution: "© OpenStreetMap contributors, OpenFreeMap",
+          }),
+          "bottom-left",
+        );
+
+        map.addControl(
+          new maplibregl.NavigationControl({
+            showCompass: false,
+            visualizePitch: false,
+          }),
+          "top-right",
+        );
+
+        // Custom draggable delivery marker
+        const markerEl = document.createElement("div");
+        markerEl.className = "cursor-grab active:cursor-grabbing transform -translate-y-4";
+        markerEl.innerHTML = `
+          <div class="relative flex flex-col items-center group">
+            <div class="size-10 rounded-2xl bg-gradient-to-tr from-rose-600 to-rose-500 border-2 border-white shadow-2xl flex items-center justify-center text-lg transform transition group-hover:scale-110">
+              📍
+            </div>
+            <div class="w-2.5 h-1.5 bg-black/40 rounded-full blur-[1.5px] mt-0.5"></div>
+          </div>
+        `;
+
+        const marker = new maplibregl.Marker({
+          element: markerEl,
+          draggable: true,
+          anchor: "bottom",
+        })
+          .setLngLat([initial.lng, initial.lat])
+          .addTo(map);
+
         mapRef.current = map;
         markerRef.current = marker;
-        geocoderRef.current = geocoder;
 
-        const resolve = (position: LatLng) => {
-          geocoder.geocode({ location: position }, (results, code) => {
-            if (!alive) return;
-            const result = code === "OK" ? results?.[0] : undefined;
-            setDraft(
-              result
-                ? toPlace(result, position)
-                : { ...position, label: `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`, district: "" },
-            );
+        async function updateLocation(pos: LatLng) {
+          setCurrentCoords(pos);
+          setResolving(true);
+          const geocoded = await reverseGeocode(pos.lat, pos.lng);
+          if (!alive) return;
+          setDraft({
+            lat: pos.lat,
+            lng: pos.lng,
+            label: geocoded.label,
+            district: geocoded.district,
           });
-        };
+          setResolving(false);
+        }
 
-        map.addListener("click", (event) => {
-          if (!event.latLng) return;
-          const position = { lat: event.latLng.lat(), lng: event.latLng.lng() };
-          marker.setPosition(position);
-          resolve(position);
+        // Marker drag handler
+        marker.on("dragend", () => {
+          const lngLat = marker.getLngLat();
+          void updateLocation({ lat: lngLat.lat, lng: lngLat.lng });
         });
-        marker.addListener("dragend", () => {
-          const point = marker.getPosition();
-          if (!point) return;
-          resolve({ lat: point.lat(), lng: point.lng() });
+
+        // Click anywhere on map to reposition pin
+        map.on("click", (e) => {
+          const pos = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+          marker.setLngLat([pos.lng, pos.lat]);
+          void updateLocation(pos);
         });
-        resolve({ lat: startLat, lng: startLng });
-        setStatus("ready");
-      })
-      .catch(() => {
+
+        map.on("load", () => {
+          if (!alive) return;
+          setStatus("ready");
+          void updateLocation(initial);
+        });
+      } catch (err) {
+        console.warn("MapPicker init failed:", err);
         if (alive) setStatus("failed");
-      });
+      }
+    }
+
+    void setupMap();
+
     return () => {
       alive = false;
-    };
-  }, [key, locale, startLat, startLng]);
-
-  function moveTo(position: LatLng) {
-    mapRef.current?.setCenter(position);
-    mapRef.current?.panTo(position);
-    markerRef.current?.setPosition(position);
-    geocoderRef.current?.geocode({ location: position }, (results, code) => {
-      const result = code === "OK" ? results?.[0] : undefined;
-      setDraft(
-        result
-          ? toPlace(result, position)
-          : { ...position, label: `${position.lat.toFixed(5)}, ${position.lng.toFixed(5)}`, district: "" },
-      );
-    });
-  }
-
-  function search() {
-    const address = query.trim();
-    if (!address || !geocoderRef.current) return;
-    setNotice(null);
-    geocoderRef.current.geocode({ address }, (results, code) => {
-      const found = results?.[0];
-      if (code !== "OK" || !found?.geometry) {
-        setNotice(t("mapNotFound"));
-        return;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
       }
-      const position = { lat: found.geometry.location.lat(), lng: found.geometry.location.lng() };
-      mapRef.current?.setCenter(position);
-      markerRef.current?.setPosition(position);
-      setDraft(toPlace(found, position));
-    });
+    };
+  }, [initial.lat, initial.lng]);
+
+  // Handle location shift to specific coordinates
+  async function moveTo(position: LatLng, labelOverride?: string, districtOverride?: string) {
+    setCurrentCoords(position);
+    if (mapRef.current) {
+      mapRef.current.flyTo({
+        center: [position.lng, position.lat],
+        zoom: 15,
+        duration: 900,
+      });
+    }
+    if (markerRef.current) {
+      markerRef.current.setLngLat([position.lng, position.lat]);
+    }
+
+    if (labelOverride) {
+      setDraft({
+        lat: position.lat,
+        lng: position.lng,
+        label: labelOverride,
+        district: districtOverride || "",
+      });
+    } else {
+      setResolving(true);
+      const geocoded = await reverseGeocode(position.lat, position.lng);
+      setDraft({
+        lat: position.lat,
+        lng: position.lng,
+        label: geocoded.label,
+        district: geocoded.district,
+      });
+      setResolving(false);
+    }
   }
 
+  // Handle address search query
+  async function performSearch(queryText: string) {
+    if (!queryText.trim()) return;
+    setSearching(true);
+    setNotice(null);
+    const results = await searchAddresses(queryText);
+    setSearching(false);
+
+    if (results.length === 0) {
+      setNotice(t("mapNotFound"));
+      setSuggestions([]);
+    } else {
+      setSuggestions(results);
+      setShowSuggestions(true);
+    }
+  }
+
+  // Locate User GPS
   function locate() {
     if (!navigator.geolocation) {
       setNotice(t("mapDenied"));
@@ -193,87 +373,200 @@ export function MapPicker({
     }
     setNotice(t("mapLocating"));
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      (pos) => {
         setNotice(null);
-        moveTo({ lat: position.coords.latitude, lng: position.coords.longitude });
+        void moveTo({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
       },
-      () => setNotice(t("mapDenied")),
-    );
-  }
-
-  if (!key) {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{t("mapMissingKey")}</p>
-        {SERVICE_LOCATIONS.map((location) => (
-          <button
-            key={location.id}
-            type="button"
-            className="min-h-12 rounded-2xl border border-line px-4 text-start text-sm font-semibold"
-            onClick={() =>
-              onChoose({
-                lat: location.lat,
-                lng: location.lng,
-                label: textOf(location.name, locale),
-                district: textOf(location.district, locale),
-              })
-            }
-          >
-            {textOf(location.name, locale)}
-          </button>
-        ))}
-      </div>
+      () => {
+        setNotice(t("mapDenied"));
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          search();
-        }}
-      >
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("mapSearch")}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 text-sm"
-        />
-        <button type="submit" className="h-11 rounded-xl bg-accent px-3 text-sm font-semibold text-white">
-          {t("mapFind")}
-        </button>
-      </form>
-      <div className="flex flex-wrap gap-2">
-        {SERVICE_LOCATIONS.map((location) => (
+      {/* 1. Address Search Bar with Autocomplete Dropdown */}
+      <div className="relative z-30">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void performSearch(query);
+          }}
+        >
+          <div className="relative flex-1">
+            <span className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              🔍
+            </span>
+            <input
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (e.target.value.trim().length >= 2) {
+                  void searchAddresses(e.target.value).then((res) => {
+                    setSuggestions(res);
+                    setShowSuggestions(res.length > 0);
+                  });
+                } else {
+                  setSuggestions([]);
+                  setShowSuggestions(false);
+                }
+              }}
+              onFocus={() => {
+                if (suggestions.length > 0) setShowSuggestions(true);
+              }}
+              placeholder={isAr ? "ابحث عن شارع، حي، أو معلم في الرياض" : "Search street, district, or landmark in Riyadh"}
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white ps-9 pe-3 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 shadow-sm"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSuggestions([]);
+                  setShowSuggestions(false);
+                }}
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+              >
+                ✕
+              </button>
+            )}
+          </div>
           <button
-            key={location.id}
-            type="button"
-            className="h-9 rounded-full border border-line px-3 text-xs font-semibold"
-            onClick={() => moveTo({ lat: location.lat, lng: location.lng })}
+            type="submit"
+            disabled={searching}
+            className="h-11 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition shrink-0 flex items-center justify-center gap-1.5"
           >
-            {textOf(location.name, locale)}
+            {searching ? (
+              <span className="size-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+            ) : (
+              <span>{t("mapFind")}</span>
+            )}
+          </button>
+        </form>
+
+        {/* Live Search Suggestions Dropdown */}
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="absolute top-12 inset-x-0 bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden divide-y divide-slate-100 z-50">
+            {suggestions.map((s, idx) => (
+              <button
+                key={`${s.lat}-${s.lng}-${idx}`}
+                type="button"
+                className="w-full px-4 py-2.5 text-start hover:bg-rose-50/60 transition flex items-center gap-3 text-xs"
+                onClick={() => {
+                  setShowSuggestions(false);
+                  setQuery(s.label);
+                  void moveTo({ lat: s.lat, lng: s.lng }, s.label, s.district);
+                }}
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600 text-xs">
+                  📍
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-800 truncate">{s.label}</p>
+                  {s.district && <p className="text-[10px] text-slate-400">{s.district}</p>}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 2. Fast District Pills & Current GPS Shortcut */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={locate}
+          className="h-8 px-3 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-95 text-xs font-bold shadow-sm transition flex items-center gap-1"
+        >
+          <span>🎯</span>
+          <span>{t("mapMine")}</span>
+        </button>
+        {SERVICE_LOCATIONS.map((loc) => (
+          <button
+            key={loc.id}
+            type="button"
+            className="h-8 px-3 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-rose-400 hover:text-rose-600 active:scale-95 text-xs font-semibold shadow-xs transition"
+            onClick={() =>
+              void moveTo(
+                { lat: loc.lat, lng: loc.lng },
+                textOf(loc.name, locale),
+                textOf(loc.district, locale),
+              )
+            }
+          >
+            {textOf(loc.district, locale)}
           </button>
         ))}
-        <button type="button" className="h-9 rounded-full border border-line px-3 text-xs font-semibold" onClick={locate}>
-          {t("mapMine")}
-        </button>
       </div>
-      <div ref={canvas} className="h-72 w-full overflow-hidden rounded-2xl bg-paper" />
-      {status === "loading" ? <p className="text-sm text-muted">{t("mapLoading")}</p> : null}
-      {status === "failed" ? <p className="text-sm text-danger">{t("mapFailed")}</p> : null}
-      {notice ? <p className="text-sm text-muted">{notice}</p> : null}
-      {draft ? <p className="text-sm">{draft.label}</p> : null}
+
+      {/* 3. Interactive Map Canvas */}
+      <div className="relative h-72 sm:h-80 w-full overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-inner">
+        <div ref={canvasRef} className="h-full w-full" />
+
+        {/* Loading Overlay */}
+        {status === "loading" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-xs text-slate-700">
+            <span className="size-6 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
+            <p className="mt-2 text-xs font-bold text-slate-600">{t("mapLoading")}</p>
+          </div>
+        )}
+
+        {/* Drag Hint Tooltip */}
+        {status === "ready" && (
+          <div className="absolute top-2.5 start-2.5 bg-slate-900/85 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-1 rounded-full shadow pointer-events-none flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-rose-400 animate-pulse" />
+            <span>{isAr ? "اسحب الدبوس لتحديد مكانك بدقة" : "Drag the pin or tap anywhere on the map"}</span>
+          </div>
+        )}
+      </div>
+
+      {notice && (
+        <p className="text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          {notice}
+        </p>
+      )}
+
+      {/* 4. Selected Location Summary Card */}
+      {draft && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 text-lg border border-rose-100">
+              📍
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-slate-900 text-sm truncate">
+                  {draft.district || (isAr ? "الرياض" : "Riyadh")}
+                </span>
+                {resolving && (
+                  <span className="size-3 rounded-full border border-rose-500 border-t-transparent animate-spin shrink-0" />
+                )}
+              </div>
+              <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{draft.label}</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-1">
+                {currentCoords.lat.toFixed(5)}° N, {currentCoords.lng.toFixed(5)}° E
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Confirm Delivery Address CTA Button */}
       <button
         type="button"
-        className="h-11 rounded-xl bg-accent text-sm font-semibold text-white disabled:opacity-50"
-        disabled={!draft}
+        disabled={!draft || resolving}
+        className="h-12 w-full rounded-2xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-rose-500/25 transition disabled:opacity-50 flex items-center justify-center gap-2"
         onClick={() => {
           if (draft) onChoose(draft);
         }}
       >
-        {t("mapUse")}
+        <span>✓</span>
+        <span>{t("mapUse")}</span>
       </button>
     </div>
   );
