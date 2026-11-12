@@ -141,6 +141,16 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       }
       setSaveCart(true);
     });
+    void fetch("/api/search/history").then(async (response) => {
+      if (!alive || !response.ok) return;
+      const data = (await response.json()) as { recentSearches?: string[] };
+      if (data.recentSearches?.length) {
+        setShop((prev) => {
+          const merged = [...new Set([...(data.recentSearches ?? []), ...prev.recentSearches])].slice(0, 6);
+          return { ...prev, recentSearches: merged };
+        });
+      }
+    });
     return () => {
       alive = false;
     };
@@ -257,6 +267,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       const trimmed = query.trim();
       if (!trimmed) return;
       setShop((prev) => ({ ...prev, recentSearches: rememberSearch(prev.recentSearches, trimmed) }));
+      void fetch("/api/search/history", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query: trimmed }),
+      }).catch(() => undefined);
     },
     setLocation: (id) => setShop((prev) => ({ ...prev, locationId: id })),
     setPlace: (place) => setShop((prev) => ({ ...prev, place })),

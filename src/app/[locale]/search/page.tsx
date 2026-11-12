@@ -4,11 +4,12 @@ import { StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { ViewBeacon } from "@/components/view-beacon";
 import { Link } from "@/i18n/navigation";
+import { currentUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/format";
 import { resolveLocale } from "@/lib/locale";
 import { formatSar } from "@/lib/money";
 import { productImage } from "@/lib/photos";
-import { readCatalog } from "@/lib/records";
+import { readCatalog, recordSearchQuery } from "@/lib/records";
 import { searchCatalog } from "@/lib/search";
 import { textOf } from "@/lib/text";
 import type { Metadata } from "next";
@@ -33,7 +34,10 @@ export default async function SearchPage({
   const categories = await getTranslations("Categories");
   const raw = (await searchParams).q;
   const query = typeof raw === "string" ? raw : "";
-  const catalog = await readCatalog();
+  const [catalog, user] = await Promise.all([readCatalog(), currentUser()]);
+  if (query.trim()) {
+    void recordSearchQuery(query.trim(), user?.id);
+  }
   const result = searchCatalog(query, catalog.products, catalog.stores);
   const best = result.hits[0];
 

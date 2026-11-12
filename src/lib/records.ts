@@ -86,6 +86,23 @@ export type PushSubscriptionRecord = {
   locale: "ar" | "en";
 };
 
+export type SearchRecord = {
+  id: string;
+  userId?: string;
+  query: string;
+  createdAt: number;
+};
+
+export type ManagedUser = {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  role: UserRole;
+  storeId?: string;
+  createdAt: number;
+};
+
 export type { SavedOrder };
 
 
@@ -103,6 +120,7 @@ type FileShape = {
   serviceRequests: ServiceRequest[];
   deletedProductIds: string[];
   supportTickets?: SupportTicket[];
+  searches?: SearchRecord[];
 };
 
 const FILE_PATH = path.join(process.cwd(), "data", "needit.json");
@@ -142,6 +160,7 @@ function emptyFile(): FileShape {
     serviceRequests: [],
     deletedProductIds: [],
     supportTickets: [],
+    searches: [],
   };
 }
 
@@ -352,6 +371,7 @@ async function seedMongo(db: Db): Promise<void> {
   const users = db.collection<UserRecord>("users");
   await users.createIndex({ email: 1 }, { unique: true });
   await db.collection("orders").createIndex({ id: 1 }, { unique: true });
+  await db.collection("searches").createIndex({ createdAt: -1 });
   if ((await stores.countDocuments()) === 0) {
     const imported = await importFileDatabase(db);
     if (!imported) {
@@ -1155,6 +1175,72 @@ export async function listCustomers(): Promise<Array<{ id: string; email: string
 export async function listCouriers(): Promise<PublicUser[]> {
   const users = await listUserRecords();
   return users.filter((user) => user.role === "COURIER").map(publicUser);
+}
+
+export async function listAllUsers(): Promise<ManagedUser[]> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const docs = await globalStore.mongo.collection<UserRecord>("users").find({}).sort({ createdAt: -1 }).toArray();
+    return docs.map((user) => ({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      storeId: user.storeId,
+      createdAt: user.createdAt || Date.now(),
+    }));
+  }
+  return withFile(async (data) =>
+    data.users.map((user) => ({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      storeId: user.storeId,
+      createdAt: user.createdAt || Date.now(),
+    })),
+  );
+}
+
+export async function recordSearchQuery(query: string, userId?: string): Promise<void> {
+  const clean = query.trim().slice(0, 80);
+  if (!clean) return;
+  const record: SearchRecord = {
+    id: `srch-${randomBytes(6).toString("hex")}`,
+    userId: userId || undefined,
+    query: clean,
+    createdAt: Date.now(),
+  };
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    await globalStore.mongo.collection<SearchRecord>("searches").insertOne(record);
+    return;
+  }
+  await withFile(async (data) => {
+    data.searches = data.searches ?? [];
+    data.searches.unshift(record);
+    if (data.searches.length > 500) data.searches = data.searches.slice(0, 500);
+  });
+}
+
+export async function getRecentSearchQueries(userId?: string): Promise<string[]> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const queryFilter = userId ? { userId } : {};
+    const docs = await globalStore.mongo
+      .collection<SearchRecord>("searches")
+      .find(queryFilter)
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .toArray();
+    const unique = [...new Set(docs.map((d) => d.query))];
+    return unique.slice(0, 6);
+  }
+  return withFile(async (data) => {
+    const list = data.searches ?? [];
+    const filtered = userId ? list.filter((s) => s.userId === userId) : list;
+    const unique = [...new Set(filtered.map((s) => s.query))];
+    return unique.slice(0, 6);
+  });
 }
 
 export async function promoWasSent(id: string): Promise<boolean> {

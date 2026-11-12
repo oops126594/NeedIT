@@ -14,10 +14,20 @@ import { useEffect, useState, useMemo } from "react";
 import { CloseIcon, EyeIcon } from "@/components/icons";
 
 type Customer = { id: string; name: string; email: string; phone: string; createdAt: number };
+type ManagedUser = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role?: "CUSTOMER" | "MERCHANT" | "ADMIN" | "COURIER";
+  storeId?: string;
+  createdAt: number;
+};
 type Dashboard = {
   orders: SavedOrder[];
   services: ServiceRequest[];
   customers: Customer[];
+  users?: ManagedUser[];
   tickets?: SupportTicket[];
   summary: {
     orders: number;
@@ -190,7 +200,13 @@ export function AdminBoard() {
         <Services services={data.services} t={t} locale={locale} update={setServiceStatus} />
       ) : null}
 
-      {tab === "users" ? <Users customers={data.customers} t={t} locale={locale} /> : null}
+      {tab === "users" ? (
+        <Users
+          users={data.users && data.users.length > 0 ? data.users : data.customers.map((c) => ({ ...c, role: "CUSTOMER" as const }))}
+          t={t}
+          locale={locale}
+        />
+      ) : null}
 
       {tab === "billing" ? <Billing data={data} t={t} locale={locale} /> : null}
 
@@ -978,79 +994,178 @@ function Services({
 }
 
 function Users({
-  customers,
+  users,
   t,
   locale,
 }: {
-  customers: Customer[];
+  users: ManagedUser[];
   t: ReturnType<typeof useTranslations<"Admin">>;
   locale: "ar" | "en";
 }) {
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("ALL");
+
+  const counts = useMemo(() => {
+    return {
+      all: users.length,
+      customers: users.filter((u) => (u.role || "CUSTOMER") === "CUSTOMER").length,
+      couriers: users.filter((u) => u.role === "COURIER").length,
+      merchants: users.filter((u) => u.role === "MERCHANT").length,
+      admins: users.filter((u) => u.role === "ADMIN").length,
+    };
+  }, [users]);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return customers;
-    const q = search.toLowerCase().trim();
-    return customers.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.phone.includes(q),
-    );
-  }, [customers, search]);
+    return users.filter((user) => {
+      const role = user.role || "CUSTOMER";
+      if (roleFilter !== "ALL" && role !== roleFilter) return false;
+      if (!search.trim()) return true;
+      const q = search.toLowerCase().trim();
+      return (
+        user.name.toLowerCase().includes(q) ||
+        user.email.toLowerCase().includes(q) ||
+        user.phone.includes(q) ||
+        role.toLowerCase().includes(q) ||
+        (user.storeId && user.storeId.toLowerCase().includes(q))
+      );
+    });
+  }, [users, roleFilter, search]);
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      {/* 4 Summary Stat Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            {locale === "ar" ? "إجمالي الحسابات" : "Total Accounts"}
+          </p>
+          <p className="mt-2 text-2xl font-black text-slate-900">{counts.all}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            {locale === "ar" ? "العملاء" : "Customers"}
+          </p>
+          <p className="mt-2 text-2xl font-black text-indigo-600">{counts.customers}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            {locale === "ar" ? "مناديب التوصيل" : "Couriers (Staff)"}
+          </p>
+          <p className="mt-2 text-2xl font-black text-cyan-600">{counts.couriers}</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            {locale === "ar" ? "المتاجر والشركاء" : "Merchant Partners"}
+          </p>
+          <p className="mt-2 text-2xl font-black text-emerald-600">{counts.merchants}</p>
+        </div>
+      </div>
+
+      {/* Search & Role Filters */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("searchUsers")}
+          placeholder={locale === "ar" ? "بحث بالاسم، البريد، الجوال، أو الدور..." : "Search by name, email, phone, or role..."}
           className="h-10 w-full max-w-md rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 text-xs font-medium placeholder:text-muted focus:border-accent focus:bg-white focus:outline-hidden"
         />
-        <span className="text-xs font-bold text-muted">
-          {filtered.length} Registered Accounts
-        </span>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "ALL", labelEn: "All", labelAr: "الكل", count: counts.all },
+            { id: "CUSTOMER", labelEn: "Customers", labelAr: "العملاء", count: counts.customers },
+            { id: "COURIER", labelEn: "Couriers", labelAr: "المناديب", count: counts.couriers },
+            { id: "MERCHANT", labelEn: "Merchants", labelAr: "المتاجر", count: counts.merchants },
+            { id: "ADMIN", labelEn: "Admins", labelAr: "الإدارة", count: counts.admins },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setRoleFilter(item.id)}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                roleFilter === item.id
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+              }`}
+            >
+              <span>{locale === "ar" ? item.labelAr : item.labelEn}</span>
+              <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${roleFilter === item.id ? "bg-white/20 text-white" : "bg-white text-slate-700"}`}>
+                {item.count}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* Users & Staff Roster Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-muted border-b border-slate-100">
               <tr>
                 <Th>{t("customer")}</Th>
                 <Th>{t("email")}</Th>
                 <Th>{t("phone")}</Th>
-                <Th>Role</Th>
+                <Th>{locale === "ar" ? "الدور / الصفة" : "Role / Classification"}</Th>
                 <Th>{t("joined")}</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((user) => (
-                <tr key={user.id} className="hover:bg-slate-50/70 transition">
-                  <Td>
-                    <strong className="text-slate-900 font-bold">{user.name}</strong>
-                  </Td>
-                  <Td>
-                    <span className="text-slate-600">{user.email}</span>
-                  </Td>
-                  <Td>
-                    <span className="font-mono text-xs">{user.phone}</span>
-                  </Td>
-                  <Td>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
-                      Customer
-                    </span>
-                  </Td>
-                  <Td>
-                    <span className="text-xs text-muted">{formatTime(user.createdAt, locale)}</span>
-                  </Td>
-                </tr>
-              ))}
+              {filtered.map((user) => {
+                const role = user.role || "CUSTOMER";
+                return (
+                  <tr key={user.id} className="hover:bg-slate-50/70 transition">
+                    <Td>
+                      <div>
+                        <strong className="text-slate-900 font-bold block">{user.name}</strong>
+                        <span className="font-mono text-[10px] text-muted">{user.id}</span>
+                      </div>
+                    </Td>
+                    <Td>
+                      <span className="text-slate-600">{user.email}</span>
+                    </Td>
+                    <Td>
+                      <span className="font-mono text-xs">{user.phone}</span>
+                    </Td>
+                    <Td>
+                      {role === "COURIER" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-800 border border-cyan-200/80">
+                          <span>⚡</span>
+                          <span>{locale === "ar" ? "مندوب توصيل" : "Courier / Staff"}</span>
+                        </span>
+                      ) : role === "MERCHANT" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 border border-emerald-200/80">
+                          <span>🏪</span>
+                          <span>{locale === "ar" ? "متجر شريك" : "Store Partner"}</span>
+                          {user.storeId ? <span className="opacity-75 font-mono text-[10px]">({user.storeId})</span> : null}
+                        </span>
+                      ) : role === "ADMIN" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-800 border border-purple-200/80">
+                          <span>🛡️</span>
+                          <span>{locale === "ar" ? "مدير نظام" : "System Admin"}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                          <span>👤</span>
+                          <span>{locale === "ar" ? "عميل" : "Customer"}</span>
+                        </span>
+                      )}
+                    </Td>
+                    <Td>
+                      <span className="text-xs text-muted">{formatTime(user.createdAt, locale)}</span>
+                    </Td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        {filtered.length === 0 ? (
+          <p className="py-8 text-center text-xs font-semibold text-muted">
+            {locale === "ar" ? "لا توجد نتائج مطابقة" : "No matching users or staff found."}
+          </p>
+        ) : null}
       </div>
     </section>
   );
