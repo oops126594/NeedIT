@@ -866,7 +866,15 @@ function OrderDetailModal({
                   {t("paymentDetails")}
                 </h3>
                 <p className="text-xs font-bold text-slate-900">
-                  {order.paymentMethod === "COD" ? "Cash on Delivery" : `Credit / Debit Card ending in ${order.cardLast4 ?? "****"}`}
+                  {order.paymentMethod === "MADA"
+                    ? `🇸🇦 Mada Debit Card (•••• ${order.cardLast4 ?? "****"})`
+                    : order.paymentMethod === "APPLE_PAY"
+                      ? " Apple Pay"
+                      : order.paymentMethod === "STC_PAY"
+                        ? "📱 STC Pay"
+                        : order.paymentMethod === "CARD"
+                          ? `💳 Credit Card (•••• ${order.cardLast4 ?? "****"})`
+                          : "💵 Cash on Delivery (COD)"}
                 </p>
               </div>
 

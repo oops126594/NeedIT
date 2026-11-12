@@ -11,6 +11,7 @@ import type {
   DeliveryAddress,
   OrderStatus,
   PaymentMethod,
+  PaymentStatus,
   Product,
   Store,
   SupportIssue,
@@ -52,6 +53,9 @@ type ShopContextValue = {
   placeOrder: (input: {
     address: DeliveryAddress;
     paymentMethod: PaymentMethod;
+    paymentId?: string;
+    paymentStatus?: PaymentStatus;
+    paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
     cardLast4?: string;
     ecoDelivery?: boolean;
     noPlastic?: boolean;
@@ -307,6 +311,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     placeOrder: async ({
       address,
       paymentMethod,
+      paymentId,
+      paymentStatus,
+      paymentCardBrand,
       cardLast4,
       ecoDelivery,
       noPlastic,
@@ -334,6 +341,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           })),
           address,
           paymentMethod,
+          paymentId,
+          paymentStatus,
+          paymentCardBrand,
           cardLast4,
           ecoDelivery,
           noPlastic,

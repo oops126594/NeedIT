@@ -7,6 +7,8 @@ import type {
   DeliveryAddress,
   OrderStatus,
   PaymentMethod,
+  PaymentRecord,
+  PaymentStatus,
   Product,
   SavedOrder,
   StockStatus,
@@ -121,6 +123,7 @@ type FileShape = {
   deletedProductIds: string[];
   supportTickets?: SupportTicket[];
   searches?: SearchRecord[];
+  payments?: PaymentRecord[];
 };
 
 const FILE_PATH = path.join(process.cwd(), "data", "needit.json");
@@ -161,6 +164,7 @@ function emptyFile(): FileShape {
     deletedProductIds: [],
     supportTickets: [],
     searches: [],
+    payments: [],
   };
 }
 
@@ -602,6 +606,11 @@ export async function createSavedOrder(input: {
   lines: { productId: string; quantity: number }[];
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  paymentGateway?: "MOYASAR" | "COD" | "MOCK";
+  paymentId?: string;
+  paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+  paidAt?: number;
   cardLast4?: string;
   tipHalalas?: number;
   ecoDelivery?: boolean;
@@ -651,7 +660,12 @@ export async function createSavedOrder(input: {
     totalHalalas: subtotal + deliveryFee + (input.tipHalalas ?? 0),
     address: input.address,
     paymentMethod: input.paymentMethod,
-    cardLast4: input.paymentMethod === "CARD" ? input.cardLast4 : undefined,
+    paymentStatus: input.paymentStatus ?? (input.paymentMethod === "COD" ? "PENDING" : "PAID"),
+    paymentGateway: input.paymentGateway ?? (input.paymentMethod === "COD" ? "COD" : "MOYASAR"),
+    paymentId: input.paymentId,
+    paymentCardBrand: input.paymentCardBrand,
+    paidAt: input.paidAt ?? (input.paymentMethod !== "COD" ? now : undefined),
+    cardLast4: input.cardLast4,
     etaMinMinutes: input.ecoDelivery ? store.deliveryMinMinutes + 10 : store.deliveryMinMinutes,
     etaMaxMinutes: input.ecoDelivery ? store.deliveryMaxMinutes + 15 : store.deliveryMaxMinutes,
     status: "PLACED",
@@ -1379,5 +1393,106 @@ export async function updateSupportTicketStatus(
     if (!ticket) return null;
     ticket.status = status;
     return ticket;
+  });
+}
+
+export async function createPaymentRecord(payment: PaymentRecord): Promise<PaymentRecord> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    await globalStore.mongo.collection<PaymentRecord>("payments").insertOne(payment);
+    return payment;
+  }
+  return withFile(async (data) => {
+    if (!data.payments) data.payments = [];
+    data.payments.push(payment);
+    return payment;
+  });
+}
+
+export async function getPaymentRecord(paymentId: string): Promise<PaymentRecord | null> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const doc = await globalStore.mongo.collection<PaymentRecord>("payments").findOne({ id: paymentId });
+    return doc ? (stripId(doc) as PaymentRecord) : null;
+  }
+  return withFile(async (data) => {
+    return data.payments?.find((p) => p.id === paymentId) ?? null;
+  });
+}
+
+export async function updatePaymentRecord(
+  paymentId: string,
+  update: Partial<PaymentRecord>,
+): Promise<PaymentRecord | null> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const result = await globalStore.mongo
+      .collection<PaymentRecord>("payments")
+      .findOneAndUpdate({ id: paymentId }, { $set: update }, { returnDocument: "after" });
+    return result ? (stripId(result) as PaymentRecord) : null;
+  }
+  return withFile(async (data) => {
+    const existing = data.payments?.find((p) => p.id === paymentId);
+    if (!existing) return null;
+    Object.assign(existing, update);
+    return existing;
+  });
+}
+
+export async function listPayments(filter?: {
+  orderId?: string;
+  customerId?: string;
+}): Promise<PaymentRecord[]> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const query: Record<string, unknown> = {};
+    if (filter?.orderId) query.orderId = filter.orderId;
+    if (filter?.customerId) query.customerId = filter.customerId;
+    const docs = await globalStore.mongo
+      .collection<PaymentRecord>("payments")
+      .find(query)
+      .sort({ createdAt: -1 })
+      .toArray();
+    return docs.map((doc) => stripId(doc) as PaymentRecord);
+  }
+  return withFile(async (data) => {
+    let list = data.payments || [];
+    if (filter?.orderId) list = list.filter((p) => p.orderId === filter.orderId);
+    if (filter?.customerId) list = list.filter((p) => p.customerId === filter.customerId);
+    return list;
+  });
+}
+
+export async function updateOrderPayment(
+  orderId: string,
+  update: {
+    paymentStatus: PaymentStatus;
+    paymentId?: string;
+    paidAt?: number;
+    paymentMethod?: PaymentMethod;
+    cardLast4?: string;
+    paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+  },
+): Promise<SavedOrder | null> {
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const result = await globalStore.mongo
+      .collection<SavedOrder>("orders")
+      .findOneAndUpdate(
+        { id: orderId },
+        {
+          $set: {
+            ...update,
+            updatedAt: Date.now(),
+            ...(update.paymentStatus === "PAID" ? { status: "ACCEPTED" } : {}),
+          },
+        },
+        { returnDocument: "after" },
+      );
+    return result ? (stripId(result) as SavedOrder) : null;
+  }
+  return withFile(async (data) => {
+    const order = data.orders.find((o) => o.id === orderId);
+    if (!order) return null;
+    Object.assign(order, update, { updatedAt: Date.now() });
+    if (update.paymentStatus === "PAID" && order.status === "PLACED") {
+      order.status = "ACCEPTED";
+    }
+    return order;
   });
 }

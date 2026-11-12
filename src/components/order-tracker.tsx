@@ -30,6 +30,7 @@ export function OrderTracker({ id }: { id: string }) {
   const t = useTranslations("Order");
   const tCart = useTranslations("Cart");
   const locale = useAppLocale();
+  const isAr = locale === "ar";
   const { ready, orders, cancelOrder, rateOrder } = useShop();
   const [confirming, setConfirming] = useState(false);
   const [cancelError, setCancelError] = useState(false);
@@ -208,13 +209,37 @@ export function OrderTracker({ id }: { id: string }) {
             <dd className="tabular-nums text-accent-text">{formatSar(order.totalHalalas, locale)}</dd>
           </div>
         </dl>
-        <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs text-muted">
-          <p className="font-bold text-slate-700">
-            {order.paymentMethod === "CARD"
-              ? t("paymentCard", { last4: order.cardLast4 ?? "••••" })
-              : t("paymentCod")}
-          </p>
-          <p className="mt-1">
+        <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 text-xs text-muted border border-slate-100">
+          <div className="flex items-center justify-between font-bold text-slate-800">
+            <span className="flex items-center gap-1.5">
+              {order.paymentMethod === "MADA"
+                ? `🇸🇦 ${isAr ? "مدى" : "mada"} (•••• ${order.cardLast4 ?? "0001"})`
+                : order.paymentMethod === "APPLE_PAY"
+                  ? " Apple Pay"
+                  : order.paymentMethod === "STC_PAY"
+                    ? "📱 STC Pay"
+                    : order.paymentMethod === "CARD"
+                      ? t("paymentCard", { last4: order.cardLast4 ?? "••••" })
+                      : t("paymentCod")}
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                order.paymentStatus === "PAID" || order.paymentMethod !== "COD"
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                  : "bg-amber-100 text-amber-800 border border-amber-200"
+              }`}
+            >
+              {order.paymentStatus === "PAID" || order.paymentMethod !== "COD"
+                ? isAr ? "مدفوع إلكترونياً ✓" : "Paid Online ✓"
+                : isAr ? "دفع عند الاستلام" : "Pay on Delivery"}
+            </span>
+          </div>
+          {order.paymentId && (
+            <p className="text-[10px] text-slate-400 font-mono mt-1">
+              Gateway Ref: {order.paymentId}
+            </p>
+          )}
+          <p className="mt-2 text-slate-600 border-t border-slate-200/60 pt-2">
             {order.address.recipient} · {order.address.phone}
             <br />
             {order.address.line}, {order.address.district}

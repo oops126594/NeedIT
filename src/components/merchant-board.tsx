@@ -108,7 +108,7 @@ export function MerchantBoard() {
     // Platform takes 10% fee, merchant keeps 90%
     const netPayoutHalalas = Math.round(deliveredHalalas * 0.9);
     const codHalalas = delivered.filter((o) => o.paymentMethod === "COD").reduce((sum, o) => sum + (o.subtotalHalalas ?? o.totalHalalas), 0);
-    const cardHalalas = delivered.filter((o) => o.paymentMethod === "CARD").reduce((sum, o) => sum + (o.subtotalHalalas ?? o.totalHalalas), 0);
+    const cardHalalas = delivered.filter((o) => o.paymentMethod !== "COD").reduce((sum, o) => sum + (o.subtotalHalalas ?? o.totalHalalas), 0);
 
     return {
       gmvHalalas,
@@ -295,8 +295,16 @@ export function MerchantBoard() {
                   <div>
                     <div className="flex items-center gap-2">
                       <p className="font-mono text-sm font-black text-slate-900">{order.id}</p>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 uppercase">
-                        {order.paymentMethod === "CARD" ? "💳 Card" : "💵 COD"}
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                        {order.paymentMethod === "MADA"
+                          ? "🇸🇦 Mada"
+                          : order.paymentMethod === "APPLE_PAY"
+                            ? " Apple Pay"
+                            : order.paymentMethod === "STC_PAY"
+                              ? "📱 STC Pay"
+                              : order.paymentMethod === "CARD"
+                                ? "💳 Card"
+                                : "💵 COD"}
                       </span>
                     </div>
                     <p className="mt-1 text-xs font-bold text-accent-text">{tOrder(`status.${order.status}`)}</p>
@@ -388,7 +396,15 @@ export function MerchantBoard() {
                         <td className="p-3 text-muted">{order.createdAt ? formatTime(order.createdAt, locale) : "—"}</td>
                         <td className="p-3">
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
-                            {order.paymentMethod === "CARD" ? `Card ···· ${order.cardLast4 ?? ""}` : "COD (Cash)"}
+                            {order.paymentMethod === "MADA"
+                              ? `🇸🇦 Mada ···· ${order.cardLast4 ?? ""}`
+                              : order.paymentMethod === "APPLE_PAY"
+                                ? " Apple Pay"
+                                : order.paymentMethod === "STC_PAY"
+                                  ? "📱 STC Pay"
+                                  : order.paymentMethod === "CARD"
+                                    ? `💳 Card ···· ${order.cardLast4 ?? ""}`
+                                    : "💵 COD (Cash)"}
                           </span>
                         </td>
                         <td className="p-3 font-bold tabular-nums text-slate-900">{formatSar(gross, locale)}</td>

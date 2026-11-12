@@ -78,7 +78,30 @@ export type Product = {
   ecoLabel?: LocalizedText;
 };
 
-export type PaymentMethod = "COD" | "CARD";
+export type PaymentMethod = "COD" | "CARD" | "MADA" | "APPLE_PAY" | "STC_PAY";
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+
+export type PaymentRecord = {
+  id: string;
+  orderId: string;
+  customerId: string;
+  amountHalalas: number;
+  currency: "SAR";
+  status: PaymentStatus;
+  gateway: "MOYASAR" | "COD" | "MOCK";
+  method: PaymentMethod;
+  cardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+  cardLast4?: string;
+  cardHolder?: string;
+  feeHalalas?: number;
+  transactionUrl?: string;
+  moyasarId?: string;
+  description?: string;
+  createdAt: number;
+  paidAt?: number;
+  failedAt?: number;
+  failReason?: string;
+};
 
 export type CartLine = {
   productId: string;
@@ -128,6 +151,11 @@ export type CustomerOrder = {
   totalHalalas: number;
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  paymentGateway?: "MOYASAR" | "COD" | "MOCK";
+  paymentId?: string;
+  paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+  paidAt?: number;
   cardLast4?: string;
   etaMinMinutes: number;
   etaMaxMinutes: number;
@@ -215,6 +243,11 @@ export type SavedOrder = {
   totalHalalas: number;
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
+  paymentGateway?: "MOYASAR" | "COD" | "MOCK";
+  paymentId?: string;
+  paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+  paidAt?: number;
   cardLast4?: string;
   etaMinMinutes: number;
   etaMaxMinutes: number;
