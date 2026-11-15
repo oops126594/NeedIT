@@ -8,7 +8,7 @@ import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
 import { StarIcon, EyeIcon } from "@/components/icons";
-import { productImage } from "@/lib/photos";
+import { productImage, categoryImage } from "@/lib/photos";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import { ProductQuickView } from "@/components/product-quick-view";
@@ -63,7 +63,16 @@ export function ProductCard({
               />
               <img
                 src={productImage(product.id, product.categoryId)}
-                alt=""
+                alt={textOf(product.name, locale)}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  const fallback = categoryImage(product.categoryId);
+                  if (target.src !== fallback && !target.src.endsWith(fallback)) {
+                    target.src = fallback;
+                  } else {
+                    target.src = "/mark.png";
+                  }
+                }}
                 className="relative h-full w-full object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-108 group-hover:-rotate-1"
               />
             </Link>
@@ -154,7 +163,16 @@ export function ProductCard({
             >
               <img
                 src={productImage(product.id, product.categoryId)}
-                alt=""
+                alt={textOf(product.name, locale)}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  const fallback = categoryImage(product.categoryId);
+                  if (target.src !== fallback && !target.src.endsWith(fallback)) {
+                    target.src = fallback;
+                  } else {
+                    target.src = "/mark.png";
+                  }
+                }}
                 className="size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
               />
             </Link>

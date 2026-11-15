@@ -8,7 +8,7 @@ import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
 import { FlameIcon, ClockIcon, EyeIcon } from "@/components/icons";
-import { productImage } from "@/lib/photos";
+import { productImage, categoryImage } from "@/lib/photos";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import { ProductQuickView } from "@/components/product-quick-view";
@@ -124,6 +124,15 @@ export function FlashDeals({ deals }: { deals: FlashDealItem[] }) {
                   <img
                     src={productImage(product.id, product.categoryId)}
                     alt=""
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      const fallback = categoryImage(product.categoryId);
+                      if (target.src !== fallback && !target.src.endsWith(fallback)) {
+                        target.src = fallback;
+                      } else {
+                        target.src = "/mark.png";
+                      }
+                    }}
                     className="relative max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-500 ease-out group-hover:scale-108"
                   />
                 </Link>
