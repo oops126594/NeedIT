@@ -376,8 +376,11 @@
     "received": "Request received", "reference": "Reference {id}", "estimatedTotal": "Estimated total: {amount}", "reviewNotice": "We will review availability and confirm the final details before service begins."
   },
   "Support": {
-    "title": "Help",
-    "intro": "Tell us what went wrong with an order. This stays on your device in the prototype.",
+    "title": "Help & Support",
+    "intro": "Have a question or an issue with an order? Our Riyadh concierge team is ready to help.",
+    "whatsappTitle": "Chat on WhatsApp (Instant)",
+    "whatsappSubtitle": "Connect directly with our 24/7 Riyadh concierge team for immediate assistance.",
+    "whatsappButton": "Open WhatsApp Chat",
     "order": "Order number",
     "orderHint": "Optional",
     "type": "Issue",
@@ -604,6 +607,7 @@
     "liveChat": "24/7 Riyadh Concierge",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
+    "refundPolicy": "Return & Refund Policy",
     "crNumber": "Commercial Registration: 1010892341",
     "vatNumber": "VAT: 310294819200003",
     "securePayments": "100% Secure Encrypted Payments",

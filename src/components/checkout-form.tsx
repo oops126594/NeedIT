@@ -11,7 +11,8 @@ import { formatSar } from "@/lib/money";
 import { detectCardBrand } from "@/lib/moyasar";
 import { textOf } from "@/lib/text";
 import type { PaymentMethod } from "@/lib/types";
-import { cardFieldError, cardLast4, isSaudiMobile } from "@/lib/validate";
+import { isSaudiMobile, cardFieldError, cardLast4 } from "@/lib/validate";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
@@ -661,6 +662,43 @@ export function CheckoutForm() {
           </>
         )}
       </button>
+
+      {/* Saudi E-Commerce Law Consent Notice */}
+      <p className="text-center text-[11px] text-slate-500 leading-normal">
+        {isAr ? (
+          <>
+            بتأكيد طلبك، فإنك توافق على{" "}
+            <Link href="/terms" className="underline hover:text-slate-900 font-semibold">
+              الشروط والأحكام
+            </Link>
+            ، و
+            <Link href="/privacy" className="underline hover:text-slate-900 font-semibold">
+              سياسة الخصوصية
+            </Link>
+            ، و
+            <Link href="/returns" className="underline hover:text-slate-900 font-semibold">
+              سياسة الاسترجاع
+            </Link>
+            .
+          </>
+        ) : (
+          <>
+            By confirming your order, you agree to our{" "}
+            <Link href="/terms" className="underline hover:text-slate-900 font-semibold">
+              Terms of Service
+            </Link>
+            ,{" "}
+            <Link href="/privacy" className="underline hover:text-slate-900 font-semibold">
+              Privacy Policy
+            </Link>
+            , and{" "}
+            <Link href="/returns" className="underline hover:text-slate-900 font-semibold">
+              Return Policy
+            </Link>
+            .
+          </>
+        )}
+      </p>
 
       {/* 3D-Secure SAMA Bank OTP Modal */}
       {show3DsModal && (

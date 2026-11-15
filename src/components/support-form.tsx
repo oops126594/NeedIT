@@ -62,11 +62,45 @@ export function SupportForm({ orderId }: { orderId?: string }) {
     setType("");
   }
 
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT ?? "966500000000";
+  const whatsappText = encodeURIComponent(
+    order
+      ? locale === "ar"
+        ? `السلام عليكم، أحتاج مساعدة بخصوص الطلب رقم: ${order}`
+        : `Hello, I need assistance with order: ${order}`
+      : locale === "ar"
+        ? "السلام عليكم، لدي استفسار بخصوص خدمة NEEDIT"
+        : "Hello, I have an inquiry regarding NEEDIT"
+  );
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappText}`;
+
   return (
-    <div className="flex flex-col gap-6 px-4 py-5">
+    <div className="flex flex-col gap-6 px-4 py-5 max-w-3xl mx-auto w-full">
       <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="mt-2 text-sm text-muted">{t("intro")}</p>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{t("title")}</h1>
+        <p className="mt-2 text-sm text-slate-600">{t("intro")}</p>
+      </div>
+
+      {/* WhatsApp Instant Concierge Banner */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 p-5 shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 text-xl font-bold">
+            💬
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-900 text-sm sm:text-base">{t("whatsappTitle")}</h2>
+            <p className="text-xs text-slate-600 mt-0.5">{t("whatsappSubtitle")}</p>
+          </div>
+        </div>
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 shrink-0 w-full sm:w-auto"
+        >
+          {t("whatsappButton")}
+          <span>➔</span>
+        </a>
       </div>
       {sentId ? (
         <div className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-accent-text" role="status">

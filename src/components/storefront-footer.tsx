@@ -183,18 +183,29 @@ export function StorefrontFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/support" className="text-slate-600 transition hover:text-accent-text">
+                <a
+                  href="https://wa.me/966500000000?text=Hello%20NEEDIT%20Riyadh%20Support"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-600 transition hover:text-accent-text flex items-center gap-1.5"
+                >
+                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                   {t("liveChat")}
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/support" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/privacy" className="text-slate-600 transition hover:text-accent-text">
                   {t("privacyPolicy")}
                 </Link>
               </li>
               <li>
-                <Link href="/support" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/terms" className="text-slate-600 transition hover:text-accent-text">
                   {t("termsOfService")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/returns" className="text-slate-600 transition hover:text-accent-text">
+                  {t("refundPolicy")}
                 </Link>
               </li>
               <li className="pt-2 text-[11px] text-muted">
