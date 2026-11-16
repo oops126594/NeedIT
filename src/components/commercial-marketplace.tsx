@@ -591,10 +591,10 @@ export function CommercialMarketplace() {
                   key={product.id}
                   className="group relative flex flex-col justify-between bg-white rounded-2xl border border-[#EBE8E1] hover:border-slate-300 hover:shadow-lg transition-all duration-200 overflow-hidden"
                 >
-                  {/* Top Image Stage (Strict 1:1 Aspect Ratio) */}
+                  {/* Top Image Stage (Strict 1:1 Aspect Ratio on Studio Surface) */}
                   <div
                     onClick={() => setQuickViewProduct(product)}
-                    className="relative aspect-square w-full bg-[#F5F4EE] flex items-center justify-center p-3.5 overflow-hidden cursor-pointer"
+                    className="img-stage relative aspect-square w-full border-b border-slate-100/80 flex items-center justify-center p-3 overflow-hidden cursor-pointer"
                   >
                     {/* Badge: Tier Indicator */}
                     <div className="absolute top-2.5 start-2.5 z-10 flex flex-col gap-1 items-start">
@@ -612,13 +612,13 @@ export function CommercialMarketplace() {
                     </div>
 
                     {/* Delivery Time Pill */}
-                    <div className="absolute bottom-2.5 start-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/90 backdrop-blur-sm text-slate-800 text-[9px] font-bold shadow-2xs border border-slate-200/80">
+                    <div className="absolute bottom-2.5 start-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 backdrop-blur-sm text-slate-800 text-[9px] font-bold shadow-2xs border border-slate-200/80">
                       <span className="text-emerald-500">⚡</span>
                       <span>{product.deliveryTime}</span>
                     </div>
 
                     {/* Rating Pill */}
-                    <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/90 backdrop-blur-sm text-amber-700 text-[9px] font-extrabold shadow-2xs border border-amber-200">
+                    <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/95 backdrop-blur-sm text-amber-700 text-[9px] font-extrabold shadow-2xs border border-amber-200">
                       <span>★</span>
                       <span>{product.rating.toFixed(1)}</span>
                     </div>
@@ -637,7 +637,7 @@ export function CommercialMarketplace() {
                         alt={isAr ? product.name_ar : product.name_en}
                         onError={() => handleImageError(product.id)}
                         loading="lazy"
-                        className="size-full object-cover rounded-xl group-hover:scale-106 transition-transform duration-300 ease-out"
+                        className="size-full object-contain p-2 product-shadow rounded-xl group-hover:scale-106 transition-transform duration-300 ease-out"
                       />
                     )}
                   </div>
@@ -975,12 +975,12 @@ export function CommercialMarketplace() {
               ✕
             </button>
 
-            {/* 1:1 Large Image Stage */}
-            <div className="relative aspect-4/3 sm:aspect-square w-full bg-[#F5F4EE] flex items-center justify-center p-6">
+            {/* 1:1 Large Image Stage (Clean Studio Surface) */}
+            <div className="img-stage relative aspect-4/3 sm:aspect-square w-full flex items-center justify-center p-6 border-b sm:border-b-0 sm:border-e border-slate-100">
               <img
                 src={quickViewProduct.image}
                 alt={isAr ? quickViewProduct.name_ar : quickViewProduct.name_en}
-                className="size-full object-cover rounded-2xl shadow-sm"
+                className="size-full object-contain p-4 product-shadow-lg"
               />
               <div className="absolute bottom-4 start-4 flex items-center gap-2">
                 <span className="px-2.5 py-1 rounded-lg bg-slate-950 text-white text-xs font-black shadow-sm">

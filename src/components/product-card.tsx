@@ -48,17 +48,17 @@ export function ProductCard({
   if (layout === "shelf") {
     return (
       <>
-        <article className="premium-card group relative flex h-full flex-col overflow-hidden rounded-2xl p-3">
-          {/* Product Image Stage */}
-          <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-3 ring-1 ring-black/[0.04]">
+        <article className="premium-card group relative flex h-full flex-col overflow-hidden rounded-3xl p-3 border border-slate-200/70 bg-white hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/[0.04] transition-all duration-300">
+          {/* Product Image Stage (Clean Studio Surface) */}
+          <div className="img-stage relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-100/90 p-3">
             <Link
               href={`/products/${product.id}`}
               aria-label={textOf(product.name, locale)}
               className="relative flex size-full items-center justify-center"
             >
-              {/* Subtle reflection drop shadow under image */}
+              {/* Natural soft contact shadow under packshot */}
               <span
-                className="absolute inset-x-6 bottom-2 h-3.5 rounded-full bg-slate-900/10 blur-md transition-transform duration-300 group-hover:scale-110"
+                className="absolute inset-x-8 bottom-2.5 h-3 rounded-full bg-slate-950/[0.08] blur-md transition-transform duration-300 group-hover:scale-110 group-hover:opacity-80"
                 aria-hidden="true"
               />
               <img
@@ -73,7 +73,7 @@ export function ProductCard({
                     target.src = "/mark.png";
                   }
                 }}
-                className="relative h-full w-full object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-108 group-hover:-rotate-1"
+                className="relative h-full w-full object-contain p-2 product-shadow transition-transform duration-300 ease-out group-hover:scale-106"
               />
             </Link>
 
@@ -93,13 +93,14 @@ export function ProductCard({
             </button>
 
             {/* Top-end Delivery Time Badge */}
-            <span className="pointer-events-none absolute end-2 top-2 rounded-full border border-slate-200/80 bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-2xs backdrop-blur-sm">
-              ⚡ {formatNumber(store.deliveryMinMinutes, locale)}m
+            <span className="pointer-events-none absolute end-2.5 top-2.5 inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-black text-slate-800 shadow-2xs backdrop-blur-md">
+              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>⚡ {formatNumber(store.deliveryMinMinutes, locale)}m</span>
             </span>
 
             {/* Eco Choice Badge */}
             {isEco ? (
-              <span className="pointer-events-none absolute start-2 top-2 flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/90 text-white px-2 py-0.5 text-[9px] font-bold shadow-2xs backdrop-blur-sm">
+              <span className="pointer-events-none absolute start-2.5 top-2.5 flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[9px] font-extrabold shadow-2xs backdrop-blur-sm">
                 <span>🌱</span>
                 <span>{locale === "ar" ? "بيئي" : "Eco"}</span>
               </span>
@@ -107,26 +108,26 @@ export function ProductCard({
           </div>
 
           {/* Product Content */}
-          <div className="mt-2.5 flex flex-1 flex-col">
-            <p className="flex items-center gap-1 text-[11px] font-semibold text-muted">
-              <span className="truncate">{textOf(store.name, locale)}</span>
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-amber-500 font-bold">
-                <StarIcon className="size-3 fill-amber-400 text-amber-400" />
+          <div className="mt-3 flex flex-1 flex-col">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <span className="truncate hover:text-slate-800 transition-colors">{textOf(store.name, locale)}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50/80 border border-amber-200/60 px-1.5 py-0.2 text-amber-700 font-extrabold text-[10px]">
+                <StarIcon className="size-2.5 fill-amber-400 text-amber-500" />
                 <span>{formatNumber(store.rating, locale, 1)}</span>
               </span>
-            </p>
+            </div>
 
-            <h2 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-accent-text">
+            <h2 className="mt-1 line-clamp-2 min-h-10 text-xs sm:text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-accent-text">
               <Link href={`/products/${product.id}`}>{textOf(product.name, locale)}</Link>
             </h2>
 
             <div className="mt-auto pt-3">
-              <div className="mb-2 flex items-baseline justify-between">
-                <span className="text-base font-black tabular-nums text-slate-900 group-hover:text-accent-text transition-colors">
+              <div className="mb-2.5 flex items-baseline justify-between gap-1">
+                <span className="text-base font-black tabular-nums tracking-tight text-slate-950 group-hover:text-accent-text transition-colors">
                   {formatSar(product.priceHalalas, locale)}
                 </span>
                 <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${
                     stockClass[product.stock]
                   }`}
                 >
@@ -156,7 +157,7 @@ export function ProductCard({
     <>
       <article className="premium-card group relative overflow-hidden rounded-2xl p-3.5">
         <div className="flex gap-3.5">
-          <div className="relative size-22 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-2 ring-1 ring-black/[0.04]">
+          <div className="img-stage relative size-22 shrink-0 overflow-hidden rounded-2xl border border-slate-100/90 p-2">
             <Link
               href={`/products/${product.id}`}
               className="relative block size-full"
@@ -173,7 +174,7 @@ export function ProductCard({
                     target.src = "/mark.png";
                   }
                 }}
-                className="size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+                className="size-full object-contain p-1 product-shadow transition-transform duration-300 ease-out group-hover:scale-106"
               />
             </Link>
 

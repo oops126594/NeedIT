@@ -97,11 +97,8 @@ export function ProductQuickView({
 
         <div className="overflow-y-auto p-5 sm:p-7">
           <div className="grid gap-6 sm:grid-cols-2">
-            {/* Left: Product Visual Stage */}
-            <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-6 ring-1 ring-black/[0.04]">
-              {/* Radial reflection glow */}
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,71,66,0.08)_0,transparent_70%)]" />
-
+            {/* Left: Product Visual Stage (Clean Studio Surface) */}
+            <div className="img-stage relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl border border-slate-100/90 p-6 sm:p-8">
               <img
                 src={productImage(product.id, product.categoryId)}
                 alt={textOf(product.name, locale)}
@@ -114,7 +111,7 @@ export function ProductQuickView({
                     target.src = "/mark.png";
                   }
                 }}
-                className="relative max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-500 hover:scale-105"
+                className="relative max-h-full max-w-full object-contain p-2 product-shadow-lg transition-transform duration-300 hover:scale-105"
               />
 
               {/* Delivery time pill */}

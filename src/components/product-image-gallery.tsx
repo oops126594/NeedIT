@@ -42,11 +42,11 @@ export function ProductImageGallery({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Main Image Stage */}
-      <div className="group relative overflow-hidden rounded-[2.5rem] border border-slate-200/80 bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-6 sm:p-8 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04]">
+      {/* Main Image Stage (Clean Studio Surface) */}
+      <div className="img-stage group relative overflow-hidden rounded-[2.5rem] border border-slate-200/80 p-6 sm:p-8 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.06)]">
         {/* Subtle ground shadow */}
         <span
-          className="absolute bottom-8 left-1/4 h-8 w-1/2 rounded-full bg-slate-900/10 blur-2xl transition-transform duration-500 group-hover:scale-110"
+          className="absolute bottom-8 left-1/4 h-8 w-1/2 rounded-full bg-slate-950/[0.08] blur-2xl transition-transform duration-500 group-hover:scale-110"
           aria-hidden="true"
         />
 
@@ -60,7 +60,7 @@ export function ProductImageGallery({
           <img
             src={images[activeIndex].src}
             alt={productName}
-            className="size-full object-contain p-2 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-105"
+            className="size-full object-contain p-2 sm:p-4 product-shadow-lg transition-transform duration-300 ease-out group-hover:scale-105"
           />
         </button>
 

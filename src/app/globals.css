@@ -81,8 +81,21 @@ body {
 }
 
 .img-stage {
-  background: radial-gradient(circle at 50% 40%, #ffffff 0%, #f8f9fa 65%, #f1f3f5 100%);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fafafa 70%, #f4f4f5 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.img-stage-warm {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #faf8f5 70%, #f3eee7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.product-shadow {
+  filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.08));
+}
+
+.product-shadow-lg {
+  filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.12));
 }
 
 .glass-pill {

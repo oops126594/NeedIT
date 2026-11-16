@@ -220,19 +220,48 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
 
           {/* Right Floating Showcase Element */}
-          <div className="relative mt-2 flex shrink-0 justify-center lg:mt-0">
-            <div className="group relative flex items-center justify-center rounded-3xl border border-white/25 bg-white/15 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-              <img
-                src="/logo.png"
-                alt="NEEDIT"
-                className="h-24 w-auto drop-shadow-2xl transition-transform duration-500 group-hover:scale-105 sm:h-32"
-              />
-              {/* Floating micro badges */}
-              <div className="animate-float absolute -bottom-3 -start-3 flex items-center gap-1.5 rounded-xl border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-lg">
-                <span className="text-amber-500">★</span> 4.9 Rating
+          <div className="relative mt-4 flex shrink-0 justify-center lg:mt-0">
+            <div className="relative flex items-center justify-center">
+              {/* Main Brand Hub Card */}
+              <div className="group relative flex flex-col items-center justify-center rounded-3xl border border-white/25 bg-white/15 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+                <img
+                  src="/logo.png"
+                  alt="NEEDIT"
+                  className="h-20 w-auto drop-shadow-2xl transition-transform duration-500 group-hover:scale-105 sm:h-28 pointer-events-none"
+                />
+
+                {/* Floating micro badges */}
+                <div className="animate-float absolute -bottom-3 -start-4 flex items-center gap-1.5 rounded-2xl border border-white/40 bg-white/95 px-3.5 py-2 text-xs font-black text-slate-900 shadow-xl backdrop-blur-md">
+                  <span className="text-amber-500 text-sm">★</span>
+                  <span>4.9</span>
+                  <span className="text-[10px] text-slate-400 font-semibold">{isAr ? "(٢,٤٠٠+ تقييم)" : "(2.4k+ reviews)"}</span>
+                </div>
+
+                <div className="animate-float-delayed absolute -end-4 -top-3 flex items-center gap-1.5 rounded-2xl border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-black text-slate-900 shadow-xl backdrop-blur-md">
+                  <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
+                  <span className="text-emerald-700 font-bold">{isAr ? "٤٠ متجراً نشطاً" : "40 Stores Live"}</span>
+                </div>
               </div>
-              <div className="animate-float-delayed absolute -end-3 -top-3 flex items-center gap-1.5 rounded-xl border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-lg">
-                <span className="text-emerald-500">●</span> 40 Stores Open
+
+              {/* Orbiting Satellite Packshots */}
+              <div className="hidden sm:block absolute -top-8 -start-14 animate-float">
+                <div className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/90 p-1.5 pe-3 shadow-xl backdrop-blur-md">
+                  <img src="/products/forn-croissant.jpg" alt="" className="size-10 rounded-xl object-cover" />
+                  <div className="text-start">
+                    <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "كرواسون فرنسي" : "French Croissant"}</p>
+                    <p className="text-[9px] font-bold text-emerald-600">⚡ 12m</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hidden sm:block absolute -bottom-6 -end-10 animate-float-delayed">
+                <div className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/90 p-1.5 pe-3 shadow-xl backdrop-blur-md">
+                  <img src="/products/wall-charger.jpg" alt="" className="size-10 rounded-xl object-cover" />
+                  <div className="text-start">
+                    <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "شاحن سريع" : "Fast Charger"}</p>
+                    <p className="text-[9px] font-bold text-emerald-600">⚡ 15m</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
