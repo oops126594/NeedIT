@@ -69,6 +69,34 @@ export function CartView() {
         </div>
       </div>
 
+      {/* Free Delivery Incentive Progress Bar */}
+      {summary.subtotal < 7500 ? (
+        <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/90 p-3.5 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-bold text-emerald-950">
+            <span className="flex items-center gap-1.5">
+              <span>⚡</span>
+              {locale === "ar"
+                ? `أضف بقيمة ${formatSar(7500 - summary.subtotal, locale)} للحصول على توصيل مجاني!`
+                : `Add ${formatSar(7500 - summary.subtotal, locale)} more for FREE delivery!`}
+            </span>
+            <span className="tabular-nums font-black text-emerald-700">
+              {Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%
+            </span>
+          </div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-200/50">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out"
+              style={{ width: `${Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%` }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-300 bg-emerald-50/90 px-4 py-2.5 text-xs font-bold text-emerald-900 shadow-2xs">
+          <span className="text-base">🎉</span>
+          <span>{locale === "ar" ? "تهانينا! لقد حصلت على توصيل فوري مجاني" : "Congratulations! You unlocked FREE express delivery"}</span>
+        </div>
+      )}
+
       <div>
         <h1 className="text-2xl font-black tracking-tight text-slate-900">{t("title")}</h1>
         <p className="mt-1 text-xs text-muted">
@@ -95,7 +123,7 @@ export function CartView() {
               <img
                 src={productImage(item.product.id, item.product.categoryId)}
                 alt=""
-                className="size-18 shrink-0 rounded-xl bg-slate-50 object-contain p-1.5"
+                className="size-18 shrink-0 rounded-2xl img-stage object-contain p-2 product-shadow"
               />
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-slate-900 leading-snug">{textOf(item.product.name, locale)}</p>

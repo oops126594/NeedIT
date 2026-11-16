@@ -245,8 +245,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
               {/* Orbiting Satellite Packshots */}
               <div className="hidden sm:block absolute -top-8 -start-14 animate-float">
-                <div className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/90 p-1.5 pe-3 shadow-xl backdrop-blur-md">
-                  <img src="/products/forn-croissant.jpg" alt="" className="size-10 rounded-xl object-cover" />
+                <div className="flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 p-1.5 pe-3.5 shadow-xl backdrop-blur-md">
+                  <div className="size-10 rounded-xl img-stage p-1 product-shadow flex items-center justify-center">
+                    <img src="/products/forn-croissant.jpg" alt="" className="size-full object-contain" />
+                  </div>
                   <div className="text-start">
                     <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "كرواسون فرنسي" : "French Croissant"}</p>
                     <p className="text-[9px] font-bold text-emerald-600">⚡ 12m</p>
@@ -255,8 +257,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </div>
 
               <div className="hidden sm:block absolute -bottom-6 -end-10 animate-float-delayed">
-                <div className="flex items-center gap-2 rounded-2xl border border-white/30 bg-white/90 p-1.5 pe-3 shadow-xl backdrop-blur-md">
-                  <img src="/products/wall-charger.jpg" alt="" className="size-10 rounded-xl object-cover" />
+                <div className="flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 p-1.5 pe-3.5 shadow-xl backdrop-blur-md">
+                  <div className="size-10 rounded-xl img-stage p-1 product-shadow flex items-center justify-center">
+                    <img src="/products/wall-charger.jpg" alt="" className="size-full object-contain" />
+                  </div>
                   <div className="text-start">
                     <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "شاحن سريع" : "Fast Charger"}</p>
                     <p className="text-[9px] font-bold text-emerald-600">⚡ 15m</p>
@@ -458,11 +462,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </span>
               </div>
             </div>
-            <img
-              src={promo.image}
-              alt=""
-              className="relative z-10 size-24 shrink-0 rounded-2xl bg-white/90 object-cover shadow-md transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-2"
-            />
+            <div className="relative z-10 size-24 shrink-0 rounded-2xl img-stage p-2 product-shadow transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-2 border border-white/20">
+              <img
+                src={promo.image}
+                alt=""
+                className="size-full object-contain"
+              />
+            </div>
           </Link>
         ))}
       </section>

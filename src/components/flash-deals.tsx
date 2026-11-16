@@ -116,7 +116,7 @@ export function FlashDeals({ deals }: { deals: FlashDealItem[] }) {
               className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-500/40 hover:bg-white/10 hover:shadow-xl hover:shadow-amber-500/10"
             >
               {/* Top Discount Badge & Quick View */}
-              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-white/10 to-white/5 p-3">
+              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.15)_0%,rgba(255,255,255,0.03)_80%,transparent_100%)] p-3.5 border border-white/10">
                 <Link
                   href={`/products/${product.id}`}
                   className="relative flex size-full items-center justify-center"
@@ -133,7 +133,7 @@ export function FlashDeals({ deals }: { deals: FlashDealItem[] }) {
                         target.src = "/mark.png";
                       }
                     }}
-                    className="relative max-h-full max-w-full object-contain drop-shadow-md transition-transform duration-500 ease-out group-hover:scale-108"
+                    className="relative max-h-full max-w-full object-contain product-shadow-lg transition-transform duration-500 ease-out group-hover:scale-108"
                   />
                 </Link>
 

@@ -93,7 +93,7 @@ export function ProductImageGallery({
                 className={`group relative flex size-16 sm:size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border transition-all ${
                   isSelected
                     ? "border-accent ring-2 ring-accent/30 shadow-xs scale-102 bg-white"
-                    : "border-slate-200/80 bg-slate-50 hover:border-slate-300 hover:bg-white"
+                    : "border-slate-200/80 img-stage hover:border-slate-300"
                 }`}
               >
                 <img

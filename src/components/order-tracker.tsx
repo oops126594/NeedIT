@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { formatNumber, formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import { ORDER_FLOW, arrivalMinutes, canCancel, canRate } from "@/lib/orders";
+import { productImage } from "@/lib/photos";
 import { textOf } from "@/lib/text";
 import { BackButton } from "@/components/back-button";
 import { LiveDelivery } from "@/components/live-delivery";
@@ -187,13 +188,20 @@ export function OrderTracker({ id }: { id: string }) {
           </button>
         </div>
         {order.persistedStatus ? <p className="mt-2 text-xs text-muted">{t("emailedBill")}</p> : null}
-        <ul className="mt-3 flex flex-col gap-2.5 text-sm">
+        <ul className="mt-3 flex flex-col gap-2.5 text-sm divide-y divide-slate-100">
           {order.lines.map((line) => (
-            <li key={line.productId} className="flex justify-between gap-3 text-slate-700">
-              <span className="font-medium">
-                {textOf(line.name, locale)} <span className="text-muted">× {line.quantity}</span>
-              </span>
-              <span className="font-semibold tabular-nums text-slate-900">
+            <li key={line.productId} className="flex items-center justify-between gap-3 pt-2.5 first:pt-0 text-slate-700">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={productImage(line.productId)}
+                  alt=""
+                  className="size-11 shrink-0 rounded-xl img-stage p-1 product-shadow object-contain border border-slate-100"
+                />
+                <span className="font-medium text-slate-900 truncate">
+                  {textOf(line.name, locale)} <span className="text-muted text-xs font-normal">× {line.quantity}</span>
+                </span>
+              </div>
+              <span className="font-semibold tabular-nums text-slate-900 shrink-0">
                 {formatSar(line.priceHalalas * line.quantity, locale)}
               </span>
             </li>

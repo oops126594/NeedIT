@@ -9,6 +9,7 @@ import { formatNumber } from "@/lib/format";
 import { getLocation } from "@/lib/locations";
 import { formatSar } from "@/lib/money";
 import { detectCardBrand } from "@/lib/moyasar";
+import { productImage } from "@/lib/photos";
 import { textOf } from "@/lib/text";
 import type { PaymentMethod } from "@/lib/types";
 import { isSaudiMobile, cardFieldError, cardLast4 } from "@/lib/validate";
@@ -607,7 +608,33 @@ export function CheckoutForm() {
 
       {/* Order Summary & Pricing Breakdown */}
       <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <h2 className="mb-3 text-sm font-bold text-slate-900">{tCart("summary")}</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900">{tCart("summary")}</h2>
+          <span className="text-xs font-semibold text-muted">
+            {summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0)} {isAr ? "منتجات" : "items"}
+          </span>
+        </div>
+
+        {/* Compact item preview packshots */}
+        <div className="mb-4 flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+          {summary.detailed.map((item) => (
+            <div
+              key={item.product.id}
+              className="relative size-14 shrink-0 rounded-xl img-stage p-1.5 product-shadow border border-slate-100/80"
+              title={textOf(item.product.name, locale)}
+            >
+              <img
+                src={productImage(item.product.id, item.product.categoryId)}
+                alt=""
+                className="size-full object-contain"
+              />
+              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-slate-900 text-[10px] font-black text-white shadow-xs">
+                {item.line.quantity}
+              </span>
+            </div>
+          ))}
+        </div>
+
         <dl className="flex flex-col gap-2.5 text-sm">
           <div className="flex justify-between text-slate-600">
             <dt>{tCart("subtotal")}</dt>
