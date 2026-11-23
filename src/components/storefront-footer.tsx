@@ -184,7 +184,7 @@ export function StorefrontFooter() {
               </li>
               <li>
                 <a
-                  href="https://wa.me/966500000000?text=Hello%20NEEDIT%20Riyadh%20Support"
+                  href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT ?? "966500000000"}?text=${encodeURIComponent("Hello NEEDIT Riyadh Support")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-slate-600 transition hover:text-accent-text flex items-center gap-1.5"
