@@ -89,8 +89,7 @@ export default async function ReturnsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">٤. آلية استرداد المبالغ المالية (Refunds)</h2>
               <ul className="list-inside list-disc space-y-2 text-slate-600">
-                <li><strong>الدفع الإلكتروني (مدى / Apple Pay / Visa / MC):</strong> يتم إرجاع المبلغ تلقائياً إلى نفس البطاقة المستخدمة خلال ٣ إلى ٥ أيام عمل، تبعاً لسياسة البنك المصدر للبطاقة.</li>
-                <li><strong>الدفع عند الاستلام (COD):</strong> يتم استرداد المبلغ كرصيد فوري في محفظة العميل لاستخدامه في الطلبات القادمة، أو عبر حوالة مصرفية لحساب العميل البنكي في بنك سعودي.</li>
+                <li><strong>الدفع عند الاستلام (COD):</strong> في حال رفض منتج تالف أو غير مطابق عند الوصول لا يتم تحصيل قيمته. أما بعد الدفع والاستلام، فيتم استرداد المبلغ كرصيد فوري في محفظة العميل أو عبر حوالة مصرفية لحساب العميل في بنك سعودي.</li>
               </ul>
             </section>
 
@@ -143,8 +142,7 @@ export default async function ReturnsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">4. Refund Processing Timelines</h2>
               <ul className="list-inside list-disc space-y-2 text-slate-600">
-                <li><strong>Digital Payments (Mada / Apple Pay / Visa / MC):</strong> Refunds are reversed to the original payment source within 3 to 5 business days, per bank processing schedules.</li>
-                <li><strong>Cash on Delivery (COD):</strong> Reimbursed as instant store wallet credit or via domestic Saudi IBAN bank transfer.</li>
+                <li><strong>Cash on Delivery (COD):</strong> Damaged or mismatched items refused upon courier handoff are never charged. For eligible returns after delivery, refunds are issued as instant store credit or via domestic Saudi IBAN bank transfer.</li>
               </ul>
             </section>
 

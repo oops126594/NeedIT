@@ -116,8 +116,8 @@ async function run() {
     order1Id = data.order.id;
   });
 
-  // --- 3. CUSTOMER PAYMENT & ORDER CANCELLATION ---
-  await step("3.0 Forged PAID order without paymentId is rejected (POST /api/orders)", async () => {
+  // --- 3. CUSTOMER PAYMENT ON DELIVERY & ORDER CANCELLATION ---
+  await step("3.0 Online card order is rejected when only COD is enabled (POST /api/orders)", async () => {
     const res = await fetch(`${BASE_URL}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: customerCookie },
@@ -131,40 +131,12 @@ async function run() {
           instructions: "",
         },
         paymentMethod: "CARD",
-        paymentStatus: "PAID",
-        cardLast4: "4242",
       }),
     });
-    assert.strictEqual(res.status, 402, `Expected 402 for unverified card order, got ${res.status}`);
+    assert.strictEqual(res.status, 400, `Expected 400 when online payment is disabled, got ${res.status}`);
   });
 
-  await step("3.1 Customer Pays via /api/payments & Places Order #2", async () => {
-    const catRes = await fetch(`${BASE_URL}/api/catalog`);
-    const catData = await catRes.json();
-    const bun = catData.products.find((p) => p.id === "bun-v60");
-    assert.ok(bun, "bun-v60 product missing from catalog");
-    const totalHalalas = bun.priceHalalas + 800;
-
-    const payRes = await fetch(`${BASE_URL}/api/payments`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Cookie: customerCookie },
-      body: JSON.stringify({
-        amountHalalas: totalHalalas,
-        method: "CARD",
-        description: "Test Card Order #2",
-        card: {
-          name: "Test Customer",
-          number: "4111111111114242",
-          month: "12",
-          year: "28",
-          cvc: "123",
-        },
-      }),
-    });
-    assert.strictEqual(payRes.status, 200, `Expected 200 from /api/payments, got ${payRes.status}`);
-    const payData = await payRes.json();
-    assert.strictEqual(payData.payment.status, "PAID");
-
+  await step("3.1 Customer Places COD Order #2 to test cancellation", async () => {
     const res = await fetch(`${BASE_URL}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: customerCookie },
@@ -177,15 +149,14 @@ async function run() {
           line: "Salahuddin St",
           instructions: "",
         },
-        paymentMethod: "CARD",
-        paymentId: payData.payment.id,
-        cardLast4: "4242",
+        paymentMethod: "COD",
       }),
     });
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.ok(data.order.id, "Order 2 ID missing");
-    assert.strictEqual(data.order.paymentStatus, "PAID");
+    assert.strictEqual(data.order.paymentMethod, "COD");
+    assert.strictEqual(data.order.paymentStatus, "PENDING");
     order2Id = data.order.id;
   });
 

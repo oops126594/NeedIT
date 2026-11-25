@@ -1131,7 +1131,7 @@ export function CommercialMarketplace() {
           <div className="flex items-center gap-4 text-slate-400">
             <span>{isAr ? "مرخص من وزارة التجارة" : "Authorized Marketplace"}</span>
             <span>·</span>
-            <span>{isAr ? "دفع آمن ومدى" : "Mada, Apple Pay, Visa"}</span>
+            <span>{isAr ? "الدفع عند الاستلام" : "Cash on Delivery (COD)"}</span>
             <span>·</span>
             <span>{isAr ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia"}</span>
           </div>

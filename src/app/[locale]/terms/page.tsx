@@ -83,7 +83,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">٤. الدفع وطرق السداد</h2>
               <p className="text-slate-600">
-                تدعم المنصة الدفع الإلكتروني المعتمد عبر بوابة <strong>ميسر (Moyasar)</strong> المرخصة من البنك المركزي السعودي (SAMA)، وتشمل بطاقات مدى (Mada)، أبل باي (Apple Pay)، إس تي سي باي (STC Pay)، والبطاقات الائتمانية (Visa / MasterCard)، بالإضافة إلى خيار الدفع عند الاستلام (COD).
+                تعتمد المنصة حالياً خيار <strong>الدفع عند الاستلام (Cash on Delivery - COD)</strong> فقط، حيث يتم سداد قيمة الطلب نقداً للمندوب عند استلام الطلب والتحقق منه.
               </p>
             </section>
 
@@ -140,7 +140,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">4. Payments & Security</h2>
               <p className="text-slate-600">
-                We accept secure digital payments processed by <strong>Moyasar</strong>, licensed by the Saudi Central Bank (SAMA). Supported methods include Mada, Apple Pay, STC Pay, Visa, MasterCard, and Cash on Delivery (COD).
+                NEEDIT currently operates exclusively on <strong>Payment on Delivery (Cash on Delivery - COD)</strong>. Orders are settled directly with the courier upon delivery and inspection.
               </p>
             </section>
 

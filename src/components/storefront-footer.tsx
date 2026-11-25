@@ -47,11 +47,11 @@ export function StorefrontFooter() {
             </div>
             <div className="flex items-center gap-3">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-50 text-xl text-amber-600 shadow-xs">
-                💳
+                💵
               </span>
               <div>
-                <p className="text-xs font-black text-slate-900">Mada & Apple Pay</p>
-                <p className="text-[11px] text-muted">Or Cash on Delivery</p>
+                <p className="text-xs font-black text-slate-900">Payment on Delivery</p>
+                <p className="text-[11px] text-muted">Pay safely upon arrival</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -94,20 +94,11 @@ export function StorefrontFooter() {
                 {t("securePayments")}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2 text-[11px] font-black tracking-wider text-slate-800 shadow-2xs">
-                  mada
+                <span className="flex h-7 items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 shadow-2xs">
+                  💵 Cash on Delivery (COD)
                 </span>
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2 text-[11px] font-bold text-slate-800 shadow-2xs">
-                  Apple Pay
-                </span>
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2 text-[11px] font-bold text-blue-700 shadow-2xs">
-                  VISA
-                </span>
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2 text-[11px] font-bold text-red-600 shadow-2xs">
-                  Mastercard
-                </span>
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2 text-[11px] font-bold text-emerald-700 shadow-2xs">
-                  Cash on Delivery
+                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2.5 text-[11px] font-bold text-slate-700 shadow-2xs">
+                  Pay upon arrival
                 </span>
               </div>
             </div>
