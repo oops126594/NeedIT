@@ -10,14 +10,16 @@ const isWindows = process.platform === "win32";
 function readEnvValue(name) {
   const current = process.env[name]?.trim();
   if (current) return current;
-  const envPath = path.join(root, ".env");
-  if (!fs.existsSync(envPath)) return "";
-  const line = fs
-    .readFileSync(envPath, "utf8")
-    .split(/\r?\n/)
-    .find((entry) => entry.startsWith(`${name}=`));
-  if (!line) return "";
-  return line.slice(name.length + 1).trim().replace(/^['"]|['"]$/g, "");
+  for (const file of [".env.local", ".env"]) {
+    const envPath = path.join(root, file);
+    if (!fs.existsSync(envPath)) continue;
+    const line = fs
+      .readFileSync(envPath, "utf8")
+      .split(/\r?\n/)
+      .find((entry) => entry.startsWith(`${name}=`));
+    if (line) return line.slice(name.length + 1).trim().replace(/^['"]|['"]$/g, "");
+  }
+  return "";
 }
 
 function javaBinary(home) {

@@ -4,13 +4,15 @@ import path from "node:path";
 
 function readEnv(key: string): string {
   if (process.env[key]) return process.env[key]!.trim();
-  try {
-    const envPath = path.resolve(process.cwd(), ".env");
-    if (fs.existsSync(envPath)) {
-      const match = fs.readFileSync(envPath, "utf8").match(new RegExp(`^${key}=(.*)$`, "m"));
-      if (match) return match[1].trim().replace(/^['"]|['"]$/g, "");
-    }
-  } catch {}
+  for (const file of [".env.local", ".env"]) {
+    try {
+      const envPath = path.resolve(process.cwd(), file);
+      if (fs.existsSync(envPath)) {
+        const match = fs.readFileSync(envPath, "utf8").match(new RegExp(`^${key}=(.*)$`, "m"));
+        if (match) return match[1].trim().replace(/^['"]|['"]$/g, "");
+      }
+    } catch {}
+  }
   return "";
 }
 

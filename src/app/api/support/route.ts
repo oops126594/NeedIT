@@ -1,4 +1,5 @@
 import { currentUser } from "@/lib/current-user";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createSupportTicket, listSupportTickets } from "@/lib/records";
 import type { SupportIssue } from "@/lib/types";
 import { z } from "zod";
@@ -26,6 +27,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, "support:create", 10, 15 * 60_000);
+  if (limited) return limited;
   const user = await currentUser();
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });

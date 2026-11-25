@@ -16,8 +16,7 @@ const bodySchema = z.object({
   }),
   paymentMethod: z.enum(["COD", "CARD", "MADA", "APPLE_PAY", "STC_PAY"]),
   cardLast4: z.string().regex(/^\d{4}$/).optional(),
-  paymentId: z.string().optional(),
-  paymentStatus: z.enum(["PENDING", "PAID", "FAILED", "REFUNDED"]).optional(),
+  paymentId: z.string().min(1).optional(),
   paymentCardBrand: z.enum(["mada", "visa", "mastercard", "applepay", "stcpay"]).optional(),
   tipHalalas: z.number().int().nonnegative().optional(),
   ecoDelivery: z.boolean().optional(),
@@ -39,8 +38,8 @@ export async function POST(request: Request) {
   if (!user || user.role !== "CUSTOMER") return Response.json({ error: "auth" }, { status: 401 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
-  if (["CARD", "MADA"].includes(parsed.data.paymentMethod) && !parsed.data.cardLast4) {
-    return Response.json({ error: "invalid" }, { status: 400 });
+  if (parsed.data.paymentMethod !== "COD" && !parsed.data.paymentId) {
+    return Response.json({ error: "payment-unverified" }, { status: 402 });
   }
   const result = await createSavedOrder({
     customer: user,
@@ -48,7 +47,6 @@ export async function POST(request: Request) {
     address: parsed.data.address,
     paymentMethod: parsed.data.paymentMethod,
     paymentId: parsed.data.paymentId,
-    paymentStatus: parsed.data.paymentStatus,
     paymentCardBrand: parsed.data.paymentCardBrand,
     cardLast4: parsed.data.cardLast4,
     tipHalalas: parsed.data.tipHalalas,
@@ -58,6 +56,9 @@ export async function POST(request: Request) {
     digitalReceiptOnly: parsed.data.digitalReceiptOnly,
     carbonSavedGrams: parsed.data.carbonSavedGrams,
   });
-  if (!result.ok) return Response.json({ error: result.reason }, { status: 409 });
+  if (!result.ok) {
+    const status = result.reason === "payment-unverified" ? 402 : 409;
+    return Response.json({ error: result.reason }, { status });
+  }
   return Response.json({ order: hideEmail(result.order) });
 }

@@ -116,8 +116,8 @@ async function run() {
     order1Id = data.order.id;
   });
 
-  // --- 3. CUSTOMER ORDER CANCELLATION ---
-  await step("3.1 Customer Places Order #2 to test cancellation", async () => {
+  // --- 3. CUSTOMER PAYMENT & ORDER CANCELLATION ---
+  await step("3.0 Forged PAID order without paymentId is rejected (POST /api/orders)", async () => {
     const res = await fetch(`${BASE_URL}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: customerCookie },
@@ -131,12 +131,61 @@ async function run() {
           instructions: "",
         },
         paymentMethod: "CARD",
+        paymentStatus: "PAID",
+        cardLast4: "4242",
+      }),
+    });
+    assert.strictEqual(res.status, 402, `Expected 402 for unverified card order, got ${res.status}`);
+  });
+
+  await step("3.1 Customer Pays via /api/payments & Places Order #2", async () => {
+    const catRes = await fetch(`${BASE_URL}/api/catalog`);
+    const catData = await catRes.json();
+    const bun = catData.products.find((p) => p.id === "bun-v60");
+    assert.ok(bun, "bun-v60 product missing from catalog");
+    const totalHalalas = bun.priceHalalas + 800;
+
+    const payRes = await fetch(`${BASE_URL}/api/payments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: customerCookie },
+      body: JSON.stringify({
+        amountHalalas: totalHalalas,
+        method: "CARD",
+        description: "Test Card Order #2",
+        card: {
+          name: "Test Customer",
+          number: "4111111111114242",
+          month: "12",
+          year: "28",
+          cvc: "123",
+        },
+      }),
+    });
+    assert.strictEqual(payRes.status, 200, `Expected 200 from /api/payments, got ${payRes.status}`);
+    const payData = await payRes.json();
+    assert.strictEqual(payData.payment.status, "PAID");
+
+    const res = await fetch(`${BASE_URL}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: customerCookie },
+      body: JSON.stringify({
+        lines: [{ productId: "bun-v60", quantity: 1 }],
+        address: {
+          recipient: "Test Customer",
+          phone: "0501234567",
+          district: "Al Malaz",
+          line: "Salahuddin St",
+          instructions: "",
+        },
+        paymentMethod: "CARD",
+        paymentId: payData.payment.id,
         cardLast4: "4242",
       }),
     });
     assert.strictEqual(res.status, 200);
     const data = await res.json();
     assert.ok(data.order.id, "Order 2 ID missing");
+    assert.strictEqual(data.order.paymentStatus, "PAID");
     order2Id = data.order.id;
   });
 
@@ -150,26 +199,22 @@ async function run() {
     assert.strictEqual(data.order.status, "CANCELLED");
   });
 
-  // --- 4. COURIER PARTNER SIGNUP & LOGIN ---
-  await step("4.1 Courier Partner Registration (/api/auth/register with COURIER role)", async () => {
+  // --- 4. PUBLIC ROLE ESCALATION BLOCKED & ADMIN COURIER ONBOARDING ---
+  await step("4.0 Public COURIER registration blocked (POST /api/auth/register)", async () => {
     const res = await fetch(`${BASE_URL}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: "Captain Mansour",
-        email: courierEmail,
+        name: "Unauthorized Courier",
+        email: `blocked_${courierEmail}`,
         phone: "0559876543",
         password,
         role: "COURIER",
       }),
     });
-    assert.strictEqual(res.status, 200);
-    const data = await res.json();
-    assert.strictEqual(data.user.role, "COURIER");
-    courierCookie = extractCookies(res);
+    assert.strictEqual(res.status, 400, `Expected 400 when trying to self-register COURIER, got ${res.status}`);
   });
 
-  // --- 5. ADMIN AUTH & ORDER ADVANCE TO READY_FOR_PICKUP ---
   await step("5.1 Admin Login (admin@needit.test)", async () => {
     const res = await fetch(`${BASE_URL}/api/auth/login`, {
       method: "POST",
@@ -181,6 +226,30 @@ async function run() {
     });
     assert.strictEqual(res.status, 200);
     adminCookie = extractCookies(res);
+  });
+
+  await step("4.1 Admin Onboards Courier (POST /api/admin/users) & Courier Logs In", async () => {
+    const createRes = await fetch(`${BASE_URL}/api/admin/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: adminCookie },
+      body: JSON.stringify({
+        name: "Captain Mansour",
+        email: courierEmail,
+        phone: "0559876543",
+        password,
+        role: "COURIER",
+      }),
+    });
+    assert.strictEqual(createRes.status, 201);
+    const loginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: courierEmail, password }),
+    });
+    assert.strictEqual(loginRes.status, 200);
+    const data = await loginRes.json();
+    assert.strictEqual(data.user.role, "COURIER");
+    courierCookie = extractCookies(loginRes);
   });
 
   await step("5.2 Store/Admin advances Order #1: PLACED -> ACCEPTED -> PREPARING -> READY_FOR_PICKUP", async () => {

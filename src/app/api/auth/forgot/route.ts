@@ -1,6 +1,7 @@
-import { createPasswordReset } from "@/lib/records";
-import { mailConfigured } from "@/lib/mail";
 import { sendPasswordReset } from "@/lib/customer-mail";
+import { mailConfigured } from "@/lib/mail";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { createPasswordReset } from "@/lib/records";
 import { z } from "zod";
 
 const bodySchema = z.object({
@@ -9,6 +10,8 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, "auth:forgot", 8, 15 * 60_000);
+  if (limited) return limited;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   if (!mailConfigured()) return Response.json({ error: "mail" }, { status: 503 });

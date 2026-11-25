@@ -101,7 +101,7 @@ export default async function ReturnsPage({
               </p>
               <ol className="mt-2 list-inside list-decimal space-y-1 text-slate-600">
                 <li>افتح صفحة <Link href="/orders" className="font-bold text-accent-text underline">طلباتي</Link> وحدد الطلب المعني.</li>
-                <li>اضغط على "طلب مساعدة / إبلاغ عن مشكلة".</li>
+                <li>اضغط على &ldquo;طلب مساعدة / إبلاغ عن مشكلة&rdquo;.</li>
                 <li>أرفق صورة واضحة للمنتج المتضرر أو التالف ووصفاً مختصراً للمشكلة.</li>
                 <li>سيقوم فريق خدمة العملاء بالتواصل معك ومعالجة طلبك خلال أقل من ساعة.</li>
               </ol>
@@ -155,7 +155,7 @@ export default async function ReturnsPage({
               </p>
               <ol className="mt-2 list-inside list-decimal space-y-1 text-slate-600">
                 <li>Navigate to <Link href="/orders" className="font-bold text-accent-text underline">My Orders</Link> and select the relevant order.</li>
-                <li>Click "Need Help / Report an Issue".</li>
+                <li>Click &ldquo;Need Help / Report an Issue&rdquo;.</li>
                 <li>Attach a photo of the damaged or mismatched item with a brief description.</li>
                 <li>Our Riyadh support desk will resolve your claim within 60 minutes.</li>
               </ol>

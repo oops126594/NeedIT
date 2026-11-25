@@ -1,3 +1,4 @@
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createUser } from "@/lib/records";
 import { signSession, writeSessionCookie } from "@/lib/session";
 import { isSaudiMobile } from "@/lib/validate";
@@ -8,10 +9,12 @@ const bodySchema = z.object({
   email: z.string().trim().email(),
   phone: z.string().trim().refine(isSaudiMobile),
   password: z.string().min(8),
-  role: z.enum(["CUSTOMER", "COURIER", "MERCHANT"]).optional(),
+  role: z.literal("CUSTOMER").optional(),
 });
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, "auth:register", 10, 15 * 60_000);
+  if (limited) return limited;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   const user = await createUser(parsed.data);

@@ -56,7 +56,8 @@ export async function publishOrderAlert(order: SavedOrder): Promise<void> {
   const subscriptions = await listPushSubscriptions(order.customerId);
 
   const keys = await vapidKeys();
-  webpush.setVapidDetails("mailto:admin@needit.test", keys.publicKey, keys.privateKey);
+  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:support@needit.sa";
+  webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
 
   await Promise.all(
     subscriptions.map(async (subscription) => {

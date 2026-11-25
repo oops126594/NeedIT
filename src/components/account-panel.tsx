@@ -1,7 +1,6 @@
 "use client";
 
 import { Link, useRouter } from "@/i18n/navigation";
-import { PILOT_ADMIN, PILOT_COURIERS, PILOT_MERCHANT } from "@/lib/pilot-accounts";
 import { isSaudiMobile } from "@/lib/validate";
 import { LanguageChoices, LocationChoices } from "@/components/app-shell";
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/components/styles";
@@ -261,78 +260,6 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
               {t("signOut")}
             </button>
           </div>
-        </section>
-      ) : null}
-      {ready && !user ? (
-        <section className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              className={mode === "login" ? primaryButtonClass : secondaryButtonClass}
-              onClick={() => setMode("login")}
-            >
-              {t("signIn")}
-            </button>
-            <button
-              type="button"
-              className={mode === "register" ? primaryButtonClass : secondaryButtonClass}
-              onClick={() => setMode("register")}
-            >
-              {t("register")}
-            </button>
-          </div>
-          <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-3" noValidate>
-            {mode === "register" ? (
-              <>
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium">{t("name")}</span>
-                  <input className={fieldClass} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium">{t("phone")}</span>
-                  <input className={fieldClass} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-                </label>
-              </>
-            ) : null}
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">{t("email")}</span>
-              <input className={fieldClass} type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">{t("password")}</span>
-              <input className={fieldClass} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} />
-            </label>
-            {error ? <p className="text-sm text-danger">{error}</p> : null}
-            {mode === "login" ? (
-              <button type="button" className="self-start text-sm font-semibold text-accent-text" onClick={() => void sendReset()} disabled={resetting}>
-                {t("forgot")}
-              </button>
-            ) : null}
-            {resetNote ? <p className="text-sm text-muted">{resetNote}</p> : null}
-            <button type="submit" className={primaryButtonClass} disabled={pending}>
-              {pending ? (mode === "login" ? t("signingIn") : t("creating")) : mode === "login" ? t("signIn") : t("register")}
-            </button>
-          </form>
-          <section className="rounded-2xl border border-line px-4 py-3 text-sm">
-            <h2 className="font-semibold">{t("pilot")}</h2>
-            <p className="mt-2">
-              {t("roleAdmin")}: {PILOT_ADMIN.email}
-              <br />
-              {PILOT_ADMIN.password}
-            </p>
-            <p className="mt-2">
-              {t("roleMerchant")}: {PILOT_MERCHANT.email}
-              <br />
-              {PILOT_MERCHANT.password}
-            </p>
-            {PILOT_COURIERS.map((courier) => (
-              <p key={courier.id} className="mt-2">
-                {t("roleCourier")}: {courier.email}
-                <br />
-                {courier.password}
-              </p>
-            ))}
-          </section>
         </section>
       ) : null}
       <section className="flex flex-col gap-3">

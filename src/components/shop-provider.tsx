@@ -11,7 +11,6 @@ import type {
   DeliveryAddress,
   OrderStatus,
   PaymentMethod,
-  PaymentStatus,
   Product,
   Store,
   SupportIssue,
@@ -32,7 +31,7 @@ type AddResult = { ok: true } | AddFailure;
 
 type PlaceResult =
   | { ok: true; orderId: string }
-  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" };
+  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" | "payment-unverified" };
 
 type ShopContextValue = {
   ready: boolean;
@@ -54,7 +53,6 @@ type ShopContextValue = {
     address: DeliveryAddress;
     paymentMethod: PaymentMethod;
     paymentId?: string;
-    paymentStatus?: PaymentStatus;
     paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
     cardLast4?: string;
     ecoDelivery?: boolean;
@@ -312,7 +310,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       address,
       paymentMethod,
       paymentId,
-      paymentStatus,
       paymentCardBrand,
       cardLast4,
       ecoDelivery,
@@ -342,7 +339,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           address,
           paymentMethod,
           paymentId,
-          paymentStatus,
           paymentCardBrand,
           cardLast4,
           ecoDelivery,
@@ -359,7 +355,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       if (response.status === 401) return { ok: false, reason: "auth" };
       if (!response.ok || !data?.order) {
         const reason = data?.error;
-        if (reason === "empty" || reason === "closed" || reason === "unavailable" || reason === "mixed" || reason === "invalid") {
+        if (
+          reason === "empty" ||
+          reason === "closed" ||
+          reason === "unavailable" ||
+          reason === "mixed" ||
+          reason === "invalid" ||
+          reason === "payment-unverified"
+        ) {
           return { ok: false, reason };
         }
         return { ok: false, reason: "unavailable" };

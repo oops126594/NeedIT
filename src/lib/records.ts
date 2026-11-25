@@ -1,5 +1,6 @@
 import { PRODUCTS, STORES } from "@/lib/catalog";
 import { courierBase, haversineKm, storePoint } from "@/lib/geo";
+import { isMoyasarConfigured, verifyMoyasarPayment } from "@/lib/moyasar";
 import { PILOT_ADMIN, PILOT_COURIERS, PILOT_PASSWORD } from "@/lib/pilot-accounts";
 import { DELIVERY_FEE_HALALAS, lineTotal } from "@/lib/money";
 import { formatOrderId } from "@/lib/orders";
@@ -315,6 +316,19 @@ async function mode(): Promise<"mongo" | "file"> {
   return "file";
 }
 
+export async function checkDatabaseHealth(): Promise<{ ok: boolean; mode: "mongo" | "file" }> {
+  const active = await mode();
+  if (active === "mongo" && globalStore.mongo) {
+    try {
+      await globalStore.mongo.command({ ping: 1 });
+      return { ok: true, mode: "mongo" };
+    } catch {
+      return { ok: false, mode: "mongo" };
+    }
+  }
+  return { ok: true, mode: "file" };
+}
+
 async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
 }
@@ -375,6 +389,8 @@ async function seedMongo(db: Db): Promise<void> {
   const users = db.collection<UserRecord>("users");
   await users.createIndex({ email: 1 }, { unique: true });
   await db.collection("orders").createIndex({ id: 1 }, { unique: true });
+  await db.collection("payments").createIndex({ id: 1 }, { unique: true });
+  await db.collection("payments").createIndex({ orderId: 1 });
   await db.collection("searches").createIndex({ createdAt: -1 });
   if ((await stores.countDocuments()) === 0) {
     const imported = await importFileDatabase(db);
@@ -392,10 +408,20 @@ async function seedMongo(db: Db): Promise<void> {
   const missingProducts = PRODUCTS.filter((product) => !knownProductIds.has(product.id) && !deletedProductIds.has(product.id));
   if (missingStores.length) await stores.insertMany(missingStores);
   if (missingProducts.length) await products.insertMany(missingProducts);
-  await ensurePilotUsers([], async (user) => {
-    const existing = await users.findOne({ email: user.email });
-    if (!existing) await users.insertOne(user);
-  });
+  if (process.env.DISABLE_PILOT_SEED !== "true") {
+    if (
+      process.env.NODE_ENV === "production" &&
+      (PILOT_ADMIN.password === "Admin-needit-1" || PILOT_PASSWORD === "Store-merchant-1")
+    ) {
+      console.warn(
+        "SECURITY WARNING: Default pilot passwords are active in production. Set PILOT_ADMIN_PASSWORD, PILOT_PASSWORD, or DISABLE_PILOT_SEED=true.",
+      );
+    }
+    await ensurePilotUsers([], async (user) => {
+      const existing = await users.findOne({ email: user.email });
+      if (!existing) await users.insertOne(user);
+    });
+  }
 }
 
 async function ensurePilotUsers(
@@ -550,7 +576,6 @@ export async function createUser(input: {
   email: string;
   phone: string;
   password: string;
-  role?: UserRole;
 }): Promise<PublicUser | "exists"> {
   const email = input.email.toLowerCase();
   const user: UserRecord = {
@@ -559,7 +584,47 @@ export async function createUser(input: {
     passwordHash: await hashPassword(input.password),
     name: input.name.trim(),
     phone: input.phone.trim(),
-    role: input.role && ["CUSTOMER", "COURIER", "MERCHANT"].includes(input.role) ? input.role : "CUSTOMER",
+    role: "CUSTOMER",
+    createdAt: Date.now(),
+  };
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    try {
+      await globalStore.mongo.collection<UserRecord>("users").insertOne(user);
+      return publicUser(user);
+    } catch {
+      return "exists";
+    }
+  }
+  return withFile(async (data) => {
+    if (data.users.some((item) => item.email === email)) return "exists";
+    data.users.push(user);
+    return publicUser(user);
+  });
+}
+
+export async function createStaffUser(input: {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: UserRole;
+  storeId?: string;
+}): Promise<PublicUser | "exists" | "store-missing"> {
+  if (input.role === "MERCHANT") {
+    const catalog = await readCatalog();
+    if (!input.storeId || !catalog.stores.some((store) => store.id === input.storeId)) {
+      return "store-missing";
+    }
+  }
+  const email = input.email.toLowerCase();
+  const user: UserRecord = {
+    id: randomUUID(),
+    email,
+    passwordHash: await hashPassword(input.password),
+    name: input.name.trim(),
+    phone: input.phone.trim(),
+    role: input.role,
+    storeId: input.role === "MERCHANT" ? input.storeId : undefined,
     createdAt: Date.now(),
   };
   if ((await mode()) === "mongo" && globalStore.mongo) {
@@ -601,16 +666,44 @@ export async function findUserById(id: string): Promise<PublicUser | null> {
   return user ? publicUser(user) : null;
 }
 
+async function resolveVerifiedPayment(
+  paymentId: string | undefined,
+  customerId: string,
+  expectedAmountHalalas: number,
+): Promise<PaymentRecord | null> {
+  if (!paymentId) return null;
+  const payment = await getPaymentRecord(paymentId);
+  if (!payment || payment.customerId !== customerId) return null;
+  if (payment.orderId !== "PENDING" || payment.amountHalalas !== expectedAmountHalalas) return null;
+
+  if (payment.status === "PENDING" && payment.moyasarId) {
+    const verified = await verifyMoyasarPayment(payment.moyasarId);
+    const moyasarPaid = Boolean(
+      verified &&
+        verified.status === "paid" &&
+        verified.currency?.toUpperCase() === "SAR" &&
+        (!isMoyasarConfigured() || verified.amount === expectedAmountHalalas),
+    );
+    if (moyasarPaid && verified) {
+      const updated = await updatePaymentRecord(payment.id, {
+        status: "PAID",
+        paidAt: Date.now(),
+        feeHalalas: verified.fee,
+      });
+      if (updated) return updated;
+    }
+  }
+
+  return payment.status === "PAID" ? payment : null;
+}
+
 export async function createSavedOrder(input: {
   customer: PublicUser;
   lines: { productId: string; quantity: number }[];
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
-  paymentStatus?: PaymentStatus;
-  paymentGateway?: "MOYASAR" | "COD" | "MOCK";
   paymentId?: string;
   paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
-  paidAt?: number;
   cardLast4?: string;
   tipHalalas?: number;
   ecoDelivery?: boolean;
@@ -618,7 +711,10 @@ export async function createSavedOrder(input: {
   ecoPackaging?: boolean;
   digitalReceiptOnly?: boolean;
   carbonSavedGrams?: number;
-}): Promise<{ ok: true; order: SavedOrder } | { ok: false; reason: "empty" | "mixed" | "closed" | "unavailable" }> {
+}): Promise<
+  | { ok: true; order: SavedOrder }
+  | { ok: false; reason: "empty" | "mixed" | "closed" | "unavailable" | "payment-unverified" }
+> {
   const catalog = await readCatalog();
   const detailed = input.lines.flatMap((line) => {
     const product = catalog.products.find((item) => item.id === line.productId);
@@ -638,6 +734,15 @@ export async function createSavedOrder(input: {
     input.carbonSavedGrams ??
     ((input.ecoDelivery ? 350 : 0) + (input.noPlastic ? 50 : 0) + (input.ecoPackaging ? 40 : 0));
   const deliveryFee = input.ecoDelivery ? Math.max(0, DELIVERY_FEE_HALALAS - 200) : DELIVERY_FEE_HALALAS;
+  const expectedTotalHalalas = subtotal + deliveryFee + (input.tipHalalas ?? 0);
+
+  let verifiedPayment: PaymentRecord | null = null;
+  if (input.paymentMethod !== "COD") {
+    verifiedPayment = await resolveVerifiedPayment(input.paymentId, input.customer.id, expectedTotalHalalas);
+    if (!verifiedPayment) {
+      return { ok: false, reason: "payment-unverified" };
+    }
+  }
 
   const build = (sequence: number): SavedOrder => ({
     id: formatOrderId(sequence),
@@ -657,15 +762,15 @@ export async function createSavedOrder(input: {
     subtotalHalalas: subtotal,
     deliveryFeeHalalas: deliveryFee,
     tipHalalas: input.tipHalalas,
-    totalHalalas: subtotal + deliveryFee + (input.tipHalalas ?? 0),
+    totalHalalas: expectedTotalHalalas,
     address: input.address,
     paymentMethod: input.paymentMethod,
-    paymentStatus: input.paymentStatus ?? (input.paymentMethod === "COD" ? "PENDING" : "PAID"),
-    paymentGateway: input.paymentGateway ?? (input.paymentMethod === "COD" ? "COD" : "MOYASAR"),
-    paymentId: input.paymentId,
-    paymentCardBrand: input.paymentCardBrand,
-    paidAt: input.paidAt ?? (input.paymentMethod !== "COD" ? now : undefined),
-    cardLast4: input.cardLast4,
+    paymentStatus: input.paymentMethod === "COD" ? "PENDING" : "PAID",
+    paymentGateway: input.paymentMethod === "COD" ? "COD" : (verifiedPayment?.gateway ?? "MOYASAR"),
+    paymentId: input.paymentMethod === "COD" ? undefined : verifiedPayment?.id,
+    paymentCardBrand: verifiedPayment?.cardBrand ?? input.paymentCardBrand,
+    paidAt: input.paymentMethod === "COD" ? undefined : (verifiedPayment?.paidAt ?? now),
+    cardLast4: verifiedPayment?.cardLast4 ?? input.cardLast4,
     etaMinMinutes: input.ecoDelivery ? store.deliveryMinMinutes + 10 : store.deliveryMinMinutes,
     etaMaxMinutes: input.ecoDelivery ? store.deliveryMaxMinutes + 15 : store.deliveryMaxMinutes,
     status: "PLACED",
@@ -677,7 +782,17 @@ export async function createSavedOrder(input: {
   });
 
   if ((await mode()) === "mongo" && globalStore.mongo) {
-    const counters = globalStore.mongo.collection<{ name: string; seq: number }>("counters");
+    const db = globalStore.mongo;
+    if (verifiedPayment) {
+      const claimed = await db.collection<PaymentRecord>("payments").findOneAndUpdate(
+        { id: verifiedPayment.id, customerId: input.customer.id, orderId: "PENDING", status: "PAID" },
+        { $set: { orderId: "CLAIMING" } },
+        { returnDocument: "after" },
+      );
+      if (!claimed) return { ok: false, reason: "payment-unverified" };
+    }
+
+    const counters = db.collection<{ name: string; seq: number }>("counters");
     if (!(await counters.findOne({ name: "order" }))) {
       await counters.insertOne({ name: "order", seq: 122 });
     }
@@ -687,18 +802,46 @@ export async function createSavedOrder(input: {
       { returnDocument: "after" },
     );
     const order = build(counter?.seq ?? 123);
-    await globalStore.mongo.collection<SavedOrder>("orders").insertOne(order);
+    try {
+      await db.collection<SavedOrder>("orders").insertOne(order);
+      if (verifiedPayment) {
+        await db.collection<PaymentRecord>("payments").updateOne(
+          { id: verifiedPayment.id },
+          { $set: { orderId: order.id } },
+        );
+      }
+    } catch (err) {
+      if (verifiedPayment) {
+        await db.collection<PaymentRecord>("payments").updateOne(
+          { id: verifiedPayment.id, orderId: "CLAIMING" },
+          { $set: { orderId: "PENDING" } },
+        );
+      }
+      throw err;
+    }
     scheduleAlert(order);
     scheduleReceipt(order);
     return { ok: true, order };
   }
 
   const order = await withFile(async (data) => {
+    if (verifiedPayment) {
+      const payment = data.payments?.find(
+        (p) => p.id === verifiedPayment.id && p.customerId === input.customer.id && p.orderId === "PENDING" && p.status === "PAID",
+      );
+      if (!payment) return null;
+      data.orderSeq += 1;
+      const saved = build(data.orderSeq);
+      payment.orderId = saved.id;
+      data.orders.unshift(saved);
+      return saved;
+    }
     data.orderSeq += 1;
     const saved = build(data.orderSeq);
     data.orders.unshift(saved);
     return saved;
   });
+  if (!order) return { ok: false, reason: "payment-unverified" };
   scheduleAlert(order);
   scheduleReceipt(order);
   return { ok: true, order };
@@ -1471,20 +1614,22 @@ export async function updateOrderPayment(
   },
 ): Promise<SavedOrder | null> {
   if ((await mode()) === "mongo" && globalStore.mongo) {
-    const result = await globalStore.mongo
-      .collection<SavedOrder>("orders")
-      .findOneAndUpdate(
-        { id: orderId },
-        {
-          $set: {
-            ...update,
-            updatedAt: Date.now(),
-            ...(update.paymentStatus === "PAID" ? { status: "ACCEPTED" } : {}),
-          },
-        },
+    const orders = globalStore.mongo.collection<SavedOrder>("orders");
+    const result = await orders.findOneAndUpdate(
+      { id: orderId },
+      { $set: { ...update, updatedAt: Date.now() } },
+      { returnDocument: "after" },
+    );
+    if (!result) return null;
+    if (update.paymentStatus === "PAID" && result.status === "PLACED") {
+      const advanced = await orders.findOneAndUpdate(
+        { id: orderId, status: "PLACED" },
+        { $set: { status: "ACCEPTED", updatedAt: Date.now() } },
         { returnDocument: "after" },
       );
-    return result ? (stripId(result) as SavedOrder) : null;
+      return advanced ? (stripId(advanced) as SavedOrder) : (stripId(result) as SavedOrder);
+    }
+    return stripId(result) as SavedOrder;
   }
   return withFile(async (data) => {
     const order = data.orders.find((o) => o.id === orderId);

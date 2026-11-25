@@ -71,6 +71,7 @@ export function CheckoutForm() {
   // 3D Secure / SAMA Bank Verification Modal
   const [show3DsModal, setShow3DsModal] = useState(false);
   const [threeDsOtp, setThreeDsOtp] = useState("1234");
+  const [threeDsUrl, setThreeDsUrl] = useState<string | null>(null);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [activePaymentId, setActivePaymentId] = useState<string | null>(null);
 
@@ -132,7 +133,6 @@ export function CheckoutForm() {
       },
       paymentMethod: paymentDetails.method,
       paymentId: paymentDetails.paymentId,
-      paymentStatus: paymentDetails.method === "COD" ? "PENDING" : "PAID",
       paymentCardBrand: paymentDetails.cardBrand,
       cardLast4: paymentDetails.cardLast4,
       ecoDelivery,
@@ -234,12 +234,19 @@ export function CheckoutForm() {
       // If bank requires 3D Secure Verification
       if (chargeData.transactionUrl || chargeData.payment?.status === "PENDING") {
         setActivePaymentId(chargeData.payment.id);
+        setThreeDsUrl(chargeData.transactionUrl || null);
         setShow3DsModal(true);
         setPending(false);
         return;
       }
 
-      // Instant SAMA approval (Mock/Direct Capture)
+      if (chargeData.payment?.status !== "PAID") {
+        setPending(false);
+        setFormError(isAr ? "لم يتم تأكيد الدفع من البنك." : "Payment was not confirmed by the bank.");
+        return;
+      }
+
+      // Instant SAMA approval (Direct Capture)
       const last4 = cardLast4(cardNumber) || "0001";
       await finalizeOrder({
         method: payment,
@@ -257,24 +264,42 @@ export function CheckoutForm() {
 
   // Handle 3D Secure Bank OTP Confirmation
   async function handleVerify3Ds() {
-    if (!threeDsOtp.trim()) return;
+    if (!activePaymentId || (!threeDsUrl && !threeDsOtp.trim())) return;
     setVerifyingOtp(true);
     setFormError(null);
 
     try {
-      // Confirm payment in backend
+      // Confirm real payment status directly from backend (which verifies with Moyasar)
       const res = await fetch(`/api/payments/${activePaymentId}`);
-      if (res.ok) {
+      const data = (await res.json().catch(() => null)) as {
+        payment?: {
+          status?: string;
+          failReason?: string;
+          cardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
+        };
+      } | null;
+
+      if (res.ok && data?.payment?.status === "PAID") {
         setShow3DsModal(false);
         const last4 = cardLast4(cardNumber) || "0001";
         await finalizeOrder({
           method: payment,
-          paymentId: activePaymentId || "pay_verified",
+          paymentId: activePaymentId,
           cardLast4: last4,
-          cardBrand: payment === "MADA" ? "mada" : "visa",
+          cardBrand: data.payment.cardBrand || (payment === "MADA" ? "mada" : "visa"),
         });
+      } else if (data?.payment?.status === "FAILED") {
+        setShow3DsModal(false);
+        setFormError(
+          data.payment.failReason ||
+            (isAr ? "تم رفض العملية من البنك المصدر للبطاقة" : "Transaction declined by the issuing bank."),
+        );
       } else {
-        setFormError(isAr ? "رمز التحقق غير صحيح، يرجى المحاولة ثانية" : "Invalid OTP code. Please retry.");
+        setFormError(
+          isAr
+            ? "لم يكتمل التحقق البنكي بعد. يرجى إتمام التحقق ثم إعادة المحاولة."
+            : "Bank verification is still pending. Complete the 3DS challenge first.",
+        );
       }
     } catch {
       setFormError(isAr ? "فشل التحقق من البنك" : "Bank verification failed.");
@@ -758,27 +783,45 @@ export function CheckoutForm() {
                 <span className="font-black text-slate-900">{formatSar(finalTotal, locale)}</span>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {isAr ? "رمز التحقق (SMS OTP)" : "Verification Code (SMS OTP)"}
-                </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={threeDsOtp}
-                  onChange={(e) => setThreeDsOtp(e.target.value)}
-                  className="h-12 w-full text-center text-2xl font-mono tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
-                  placeholder="1234"
-                  autoFocus
-                />
-                <p className="text-[10px] text-slate-400 mt-1 text-center">
-                  {isAr ? "للتجربة في بيئة التطوير: الرمز الافتراضي 1234" : "Sandbox Test Default Code: 1234"}
-                </p>
-              </div>
+              {threeDsUrl ? (
+                <div className="space-y-3">
+                  <a
+                    href={threeDsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 w-full items-center justify-center rounded-xl border border-emerald-600 bg-emerald-50 text-sm font-bold text-emerald-800 hover:bg-emerald-100 transition"
+                  >
+                    {isAr ? "فتح صفحة التحقق البنكي (3D Secure)" : "Open Bank 3D-Secure Verification ↗"}
+                  </a>
+                  <p className="text-[11px] text-slate-500 text-center">
+                    {isAr
+                      ? "بعد إتمام التحقق في نافذة البنك، اضغط الزر أدناه لتأكيد الطلب."
+                      : "After completing verification in your bank window, click below to confirm."}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isAr ? "رمز التحقق (SMS OTP)" : "Verification Code (SMS OTP)"}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={threeDsOtp}
+                    onChange={(e) => setThreeDsOtp(e.target.value)}
+                    className="h-12 w-full text-center text-2xl font-mono tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold"
+                    placeholder="1234"
+                    autoFocus
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1 text-center">
+                    {isAr ? "للتجربة في بيئة التطوير: الرمز الافتراضي 1234" : "Sandbox Test Default Code: 1234"}
+                  </p>
+                </div>
+              )}
 
               <button
                 type="button"
-                disabled={verifyingOtp || !threeDsOtp}
+                disabled={verifyingOtp || (!threeDsUrl && !threeDsOtp)}
                 onClick={handleVerify3Ds}
                 className="mt-2 h-11 w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2"
               >

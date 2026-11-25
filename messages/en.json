@@ -261,7 +261,8 @@
       "unavailable": "An item in the cart is no longer available.",
       "mixed": "The cart has items from more than one store.",
       "auth": "Sign in with a customer account to place the order.",
-      "invalid": "Check the address and payment, then try again."
+      "invalid": "Check the address and payment, then try again.",
+      "payment-unverified": "Payment could not be verified. Please complete payment again."
     }
   },
   "Order": {

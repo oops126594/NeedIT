@@ -5,6 +5,7 @@ import {
   isMoyasarConfigured,
   processMoyasarPayment,
 } from "@/lib/moyasar";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { createPaymentRecord, listPayments, updateOrderPayment } from "@/lib/records";
 import type { PaymentRecord } from "@/lib/types";
 import { randomUUID } from "crypto";
@@ -44,8 +45,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, "payments:charge", 25, 5 * 60_000);
+  if (limited) return limited;
   const user = await currentUser();
-  if (!user) return Response.json({ error: "auth" }, { status: 401 });
+  if (!user || user.role !== "CUSTOMER") return Response.json({ error: "auth" }, { status: 401 });
 
   const parsed = chargeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {

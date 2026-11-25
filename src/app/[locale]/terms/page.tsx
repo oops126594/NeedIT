@@ -99,7 +99,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">٦. الإلغاء وحقوق المستهلك</h2>
               <p className="text-slate-600">
-                يحق للعميل إلغاء الطلب مجاناً طالما أن الطلب في مرحلة "قيد التجهيز" ولم يتم استلامه من قبل مندوب التوصيل بعد. بعد استلام المندوب للطلب وبدء التوصيل، تخضع عمليات الإلغاء لـ <Link href="/returns" className="font-bold text-accent-text underline">سياسة الاسترجاع والاسترداد</Link>.
+                يحق للعميل إلغاء الطلب مجاناً طالما أن الطلب في مرحلة &ldquo;قيد التجهيز&rdquo; ولم يتم استلامه من قبل مندوب التوصيل بعد. بعد استلام المندوب للطلب وبدء التوصيل، تخضع عمليات الإلغاء لـ <Link href="/returns" className="font-bold text-accent-text underline">سياسة الاسترجاع والاسترداد</Link>.
               </p>
             </section>
 
@@ -156,7 +156,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">6. Order Cancellation</h2>
               <p className="text-slate-600">
-                Orders can be cancelled free of charge while in the "Preparing" phase before a courier has picked up the goods. Once a courier is in transit, requests are governed by our <Link href="/returns" className="font-bold text-accent-text underline">Return & Refund Policy</Link>.
+                Orders can be cancelled free of charge while in the &ldquo;Preparing&rdquo; phase before a courier has picked up the goods. Once a courier is in transit, requests are governed by our <Link href="/returns" className="font-bold text-accent-text underline">Return & Refund Policy</Link>.
               </p>
             </section>
 

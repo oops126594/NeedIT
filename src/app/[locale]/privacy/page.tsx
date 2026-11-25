@@ -98,7 +98,7 @@ export default async function PrivacyPage({
               <h2 className="mb-3 text-lg font-black text-slate-900">٥. حقوق المستخدم بموجب نظام حماية البيانات</h2>
               <ul className="list-inside list-disc space-y-2 text-slate-600">
                 <li><strong>حق الوصول:</strong> حقك في معرفة كافة البيانات المسجلة عنك واستخراج نسخة منها.</li>
-                <li><strong>حق التصحيح:</strong> حقك في تحديث أو تعديل أي بيانات غير دقيقة من خلال صفحة "حسابي".</li>
+                <li><strong>حق التصحيح:</strong> حقك في تحديث أو تعديل أي بيانات غير دقيقة من خلال صفحة &ldquo;حسابي&rdquo;.</li>
                 <li><strong>حق الإتلاف والمحو:</strong> حقك في طلب حذف حسابك وبياناتك الشخصية بشكل نهائي عند انتهاء حاجتك للخدمة.</li>
               </ul>
             </section>
