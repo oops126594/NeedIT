@@ -23,6 +23,7 @@ import {
   type ReactElement,
 } from "react";
 import { useShop } from "./shop-provider";
+import { CheckIcon, ClockIcon, ShieldCheckIcon } from "@/components/icons";
 
 type FieldErrors = Partial<Record<"recipient" | "phone" | "district" | "line", string>>;
 
@@ -150,25 +151,28 @@ export function CheckoutForm() {
       <BackButton />
 
       {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-2xs backdrop-blur-sm sm:px-6">
+      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(11,59,54,0.03)]">
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-full bg-emerald-500 text-xs font-black text-white">
-            ✓
+          <span className="flex size-6 items-center justify-center rounded-full bg-[#16A34A] text-xs font-bold text-white">
+            <CheckIcon className="size-3.5" />
           </span>
-          <span className="text-xs font-semibold text-slate-700">{tCart("title")}</span>
+          <span className="text-xs font-semibold text-[#0F2320]">{tCart("title")}</span>
         </div>
-        <span className="h-0.5 w-8 bg-emerald-500" />
+        <span className="h-px w-8 bg-[#16A34A]" />
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-full bg-rose-500 text-xs font-black text-white shadow-xs shadow-rose-500/30">
+          <span className="flex size-6 items-center justify-center rounded-full bg-[#0B3B36] text-xs font-extrabold text-[#A5E838]">
             2
           </span>
-          <span className="text-xs font-bold text-slate-900">
-            {t("title")} · ⚡ {range} {isAr ? "دقيقة" : "min"}
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F2320]">
+            <span>{t("title")}</span>
+            <span className="text-[#CBD5E1]">·</span>
+            <ClockIcon className="size-3.5 text-[#14532D]" />
+            <span>{range} {isAr ? "دقيقة" : "min"}</span>
           </span>
         </div>
-        <span className="h-0.5 w-8 bg-slate-200" />
-        <div className="flex items-center gap-2 text-slate-400">
-          <span className="flex size-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-xs font-bold">
+        <span className="h-px w-8 bg-[#E5E7EB]" />
+        <div className="flex items-center gap-2 text-[#5C6B67]">
+          <span className="flex size-6 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] text-xs font-bold">
             3
           </span>
           <span className="text-xs">{isAr ? "التتبع" : "Track"}</span>
@@ -176,8 +180,8 @@ export function CheckoutForm() {
       </div>
 
       {/* Delivery Address Fieldset */}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-bold text-slate-900">{t("address")}</legend>
+      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
+        <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("address")}</legend>
         <Field label={t("recipient")} error={errors.recipient}>
           <input
             className={fieldClass}
@@ -222,79 +226,79 @@ export function CheckoutForm() {
       </fieldset>
 
       {/* Eco Delivery Options */}
-      <fieldset className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-        <legend className="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
-          <span>🌱</span>
-          <span>{isAr ? "خيارات التوصيل المستدام والصديق للبيئة" : "Eco-Friendly Delivery Options"}</span>
+      <fieldset className="rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
+        <legend className="px-1 text-sm font-extrabold text-[#0F2320] flex items-center gap-1.5">
+          <ShieldCheckIcon className="size-4 text-[#14532D]" />
+          <span>{isAr ? "خيارات التوصيل المستدام" : "Fulfillment & Sustainability Preferences"}</span>
         </legend>
-        <div className="mt-3 flex flex-col gap-2.5 text-xs text-emerald-900 font-medium">
-          <label className="flex items-center gap-2 cursor-pointer">
+        <div className="mt-2.5 flex flex-col gap-2.5 text-xs text-[#0F2320] font-medium">
+          <label className="flex items-center gap-2.5 cursor-pointer">
             <input
               type="checkbox"
               checked={ecoDelivery}
               onChange={(e) => setEcoDelivery(e.target.checked)}
-              className="size-4 rounded accent-emerald-600"
+              className="size-4 rounded accent-[#0B3B36]"
             />
-            <span>⚡ {isAr ? "توصيل بالمركبات الكهربائية / الدراجات (خصم 2 ريال)" : "EV / Bicycle Dispatch (Save 2 SAR)"}</span>
+            <span>{isAr ? "توصيل بالمركبات الكهربائية / الدراجات (خصم 2 ريال)" : "EV / Bicycle Dispatch (Save 2 SAR)"}</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2.5 cursor-pointer">
             <input
               type="checkbox"
               checked={noPlastic}
               onChange={(e) => setNoPlastic(e.target.checked)}
-              className="size-4 rounded accent-emerald-600"
+              className="size-4 rounded accent-[#0B3B36]"
             />
-            <span>🛍️ {isAr ? "أكياس ورقية قابلة للتحلل بدون بلاستيك" : "100% Biodegradable bags, no plastic"}</span>
+            <span>{isAr ? "أكياس ورقية قابلة للتحلل بدون بلاستيك" : "Biodegradable paper packaging, no plastic"}</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2.5 cursor-pointer">
             <input
               type="checkbox"
               checked={ecoPackaging}
               onChange={(e) => setEcoPackaging(e.target.checked)}
-              className="size-4 rounded accent-emerald-600"
+              className="size-4 rounded accent-[#0B3B36]"
             />
-            <span>📦 {isAr ? "تغليف كرتوني صديق للبيئة وقابل لإعادة التدوير" : "Recycled eco cardboard packaging"}</span>
+            <span>{isAr ? "تغليف كرتوني قابل لإعادة التدوير" : "Recycled cardboard packaging"}</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2.5 cursor-pointer">
             <input
               type="checkbox"
               checked={digitalReceiptOnly}
               onChange={(e) => setDigitalReceiptOnly(e.target.checked)}
-              className="size-4 rounded accent-emerald-600"
+              className="size-4 rounded accent-[#0B3B36]"
             />
-            <span>📱 {isAr ? "فاتورة إلكترونية رقمية فقط بدون ورق" : "Digital e-receipt only (Tree friendly)"}</span>
+            <span>{isAr ? "فاتورة إلكترونية رقمية فقط بدون ورق" : "Digital e-receipt only"}</span>
           </label>
         </div>
       </fieldset>
 
       {/* Payment on Delivery Section */}
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-bold text-slate-900">{t("payment")}</legend>
-        <div className="flex items-start gap-3.5 rounded-2xl border border-rose-500 bg-rose-50/60 p-4 shadow-xs ring-2 ring-rose-500/20">
+      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
+        <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("payment")}</legend>
+        <div className="flex items-start gap-3.5 rounded-2xl border-2 border-[#0B3B36] bg-[#ECFDF3] p-4">
           <input
             type="radio"
             name="payment"
             checked
             readOnly
-            className="mt-1 size-4 accent-rose-500"
+            className="mt-1 size-4 accent-[#0B3B36]"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-slate-900">{t("cod")}</span>
-              <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black text-[10px] shadow-xs">
-                💵 COD
+              <span className="text-sm font-extrabold text-[#0F2320]">{t("cod")}</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#0B3B36] text-[#A5E838] font-extrabold text-[10px]">
+                COD / MADA
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-600">{t("codHelp")}</p>
+            <p className="mt-0.5 text-xs text-[#14532D]">{t("codHelp")}</p>
           </div>
         </div>
       </fieldset>
 
       {/* Order Summary & Pricing Breakdown */}
-      <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-[#EAEFEA] bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">{tCart("summary")}</h2>
-          <span className="text-xs font-semibold text-muted">
+          <h2 className="text-sm font-extrabold text-[#0F2320]">{tCart("summary")}</h2>
+          <span className="text-xs font-semibold text-[#5C6B67]">
             {summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0)} {isAr ? "منتجات" : "items"}
           </span>
         </div>
@@ -304,15 +308,15 @@ export function CheckoutForm() {
           {summary.detailed.map((item) => (
             <div
               key={item.product.id}
-              className="relative size-14 shrink-0 rounded-xl img-stage p-1.5 product-shadow border border-slate-100/80"
+              className="relative size-14 shrink-0 rounded-xl border border-[#EAEFEA] bg-[#F8FAF8] p-1"
               title={textOf(item.product.name, locale)}
             >
               <img
                 src={productImage(item.product.id, item.product.categoryId)}
                 alt=""
-                className="size-full object-contain"
+                className="size-full rounded-lg object-cover"
               />
-              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-slate-900 text-[10px] font-black text-white shadow-xs">
+              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-[#0B3B36] text-[10px] font-extrabold text-[#A5E838]">
                 {item.line.quantity}
               </span>
             </div>
@@ -320,31 +324,31 @@ export function CheckoutForm() {
         </div>
 
         <dl className="flex flex-col gap-2.5 text-sm">
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-[#5C6B67]">
             <dt>{tCart("subtotal")}</dt>
-            <dd className="font-semibold tabular-nums text-slate-900">{formatSar(summary.subtotal, locale)}</dd>
+            <dd className="font-bold tabular-nums text-[#0F2320]">{formatSar(summary.subtotal, locale)}</dd>
           </div>
-          <div className="flex justify-between text-slate-600 items-center">
+          <div className="flex justify-between text-[#5C6B67] items-center">
             <dt className="flex items-center gap-1.5">
               <span>{tCart("delivery")}</span>
               {ecoDelivery && (
-                <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700">
-                  🌱 {isAr ? "خصم بيئي" : "Eco Save"}
+                <span className="rounded-full bg-[#ECFDF3] border border-[#BBF7D0] px-2 py-0.5 text-[10px] font-bold text-[#14532D]">
+                  {isAr ? "خصم التوصيل" : "Eco Save"}
                 </span>
               )}
             </dt>
-            <dd className="font-semibold tabular-nums text-slate-900">{formatSar(finalDelivery, locale)}</dd>
+            <dd className="font-bold tabular-nums text-[#0F2320]">{formatSar(finalDelivery, locale)}</dd>
           </div>
-          <div className="border-t border-slate-100 pt-2.5 flex justify-between font-bold text-base text-slate-950">
+          <div className="border-t border-[#F0F2F0] pt-2.5 flex justify-between font-extrabold text-base text-[#0F2320]">
             <dt>{tCart("total")}</dt>
-            <dd className="tabular-nums text-rose-600">{formatSar(finalTotal, locale)}</dd>
+            <dd className="tabular-nums text-[#14532D]">{formatSar(finalTotal, locale)}</dd>
           </div>
         </dl>
       </div>
 
       {formError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
-          ⚠️ {formError}
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+          {formError}
         </div>
       )}
 
@@ -352,7 +356,7 @@ export function CheckoutForm() {
       <button
         type="submit"
         disabled={pending}
-        className={`${primaryButtonClass} h-13 rounded-2xl text-base shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2`}
+        className={`${primaryButtonClass} h-12 rounded-full text-sm flex items-center justify-center gap-2`}
       >
         {pending ? (
           <span className="size-5 rounded-full border-2 border-white border-t-transparent animate-spin" />

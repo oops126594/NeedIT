@@ -1,6 +1,12 @@
 "use client";
 
 import type { LatLng } from "@/lib/geo";
+import {
+  attachMapResilience,
+  isWebGLSupported,
+  loadMapLibre,
+  MAP_STYLE_PRIMARY,
+} from "@/lib/maplibre-client";
 import type { GeoJSONSource, Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
@@ -11,9 +17,6 @@ type RouteInfo = {
   distanceKm?: number;
   durationMin?: number;
 };
-
-// OpenFreeMap vector tile style (Free, Open-Source, Commercial use allowed, zero API keys needed)
-const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
 /**
  * Fetch real driving road route geometry & turn-by-turn ETA
@@ -93,19 +96,6 @@ function layoutSvg(pins: Pin[]) {
   }));
 }
 
-function isWebGLSupported(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")),
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function TrackMap({
   store,
   drop,
@@ -129,18 +119,29 @@ export function TrackMap({
   const maplibreglRef = useRef<typeof import("maplibre-gl") | null>(null);
 
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [useFallback, setUseFallback] = useState(false);
+  const [useFallback, setUseFallback] = useState(!interactive);
   const [routeInfo, setRouteInfo] = useState<RouteInfo | null>(null);
+  const courierRef = useRef(courier);
+  const labelsRef = useRef({ storeLabel, dropLabel, courierLabel });
 
-  // 1. Initialize MapLibre GL JS with OpenFreeMap vector tiles
+  useEffect(() => {
+    courierRef.current = courier;
+    labelsRef.current = { storeLabel, dropLabel, courierLabel };
+  }, [courier, storeLabel, dropLabel, courierLabel]);
+
+  // 1. Initialize MapLibre GL JS with OpenFreeMap vector tiles & automatic OSM fallback
   useEffect(() => {
     if (!containerRef.current || mapRef.current || !interactive) return;
 
     let alive = true;
+    let localMap: MapLibreMap | null = null;
+    let cleanupResilience: (() => void) | null = null;
+    const storePt: LatLng = { lat: store.lat, lng: store.lng };
+    const dropPt: LatLng = { lat: drop.lat, lng: drop.lng };
 
     async function initMap() {
       try {
-        const maplibregl = await import("maplibre-gl");
+        const maplibregl = await loadMapLibre();
         if (!alive || !containerRef.current) return;
         maplibreglRef.current = maplibregl;
 
@@ -150,17 +151,23 @@ export function TrackMap({
           return;
         }
 
-        const centerLng = courier ? courier.lng : (store.lng + drop.lng) / 2;
-        const centerLat = courier ? courier.lat : (store.lat + drop.lat) / 2;
+        containerRef.current.innerHTML = "";
+
+        const activeCourier = courierRef.current;
+        const centerLng = activeCourier ? activeCourier.lng : (storePt.lng + dropPt.lng) / 2;
+        const centerLat = activeCourier ? activeCourier.lat : (storePt.lat + dropPt.lat) / 2;
 
         const map = new maplibregl.Map({
           container: containerRef.current,
-          style: OPENFREEMAP_LIBERTY_STYLE,
+          style: MAP_STYLE_PRIMARY,
           center: [centerLng, centerLat],
           zoom: 13.5,
           pitch: 30,
           attributionControl: false,
         });
+
+        localMap = map;
+        mapRef.current = map;
 
         map.addControl(
           new maplibregl.AttributionControl({
@@ -170,119 +177,129 @@ export function TrackMap({
           "bottom-left",
         );
 
-        map.on("load", async () => {
-          if (!alive) return;
-          mapRef.current = map;
-          setMapLoaded(true);
+        cleanupResilience = attachMapResilience(map, {
+          isAlive: () => alive,
+          onReady: async () => {
+            if (!alive) return;
+            setMapLoaded(true);
+            const labels = labelsRef.current;
+            const currentCourier = courierRef.current;
 
-          // A. Store Marker (Dark store / fulfillment hub)
-          const storeEl = document.createElement("div");
-          storeEl.className = "store-marker group cursor-pointer";
-          storeEl.innerHTML = `
-            <div class="relative flex items-center justify-center">
-              <div class="size-8 rounded-xl bg-rose-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
-                🏪
+            // A. Store Marker (Dark store / fulfillment hub)
+            const storeEl = document.createElement("div");
+            storeEl.className = "store-marker group cursor-pointer";
+            storeEl.innerHTML = `
+              <div class="relative flex items-center justify-center">
+                <div class="size-8 rounded-xl bg-rose-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
+                  🏪
+                </div>
+                <div data-pin-label class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10"></div>
               </div>
-              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10">
-                ${storeLabel}
+            `;
+            const storeText = storeEl.querySelector("[data-pin-label]");
+            if (storeText) storeText.textContent = labels.storeLabel;
+            new maplibregl.Marker({ element: storeEl, anchor: "center" })
+              .setLngLat([storePt.lng, storePt.lat])
+              .addTo(map);
+
+            // B. Customer Drop Marker
+            const dropEl = document.createElement("div");
+            dropEl.className = "drop-marker group cursor-pointer";
+            dropEl.innerHTML = `
+              <div class="relative flex items-center justify-center">
+                <div class="size-8 rounded-xl bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
+                  📍
+                </div>
+                <div data-pin-label class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10"></div>
               </div>
-            </div>
-          `;
-          new maplibregl.Marker({ element: storeEl, anchor: "center" })
-            .setLngLat([store.lng, store.lat])
-            .addTo(map);
+            `;
+            const dropText = dropEl.querySelector("[data-pin-label]");
+            if (dropText) dropText.textContent = labels.dropLabel;
+            new maplibregl.Marker({ element: dropEl, anchor: "center" })
+              .setLngLat([dropPt.lng, dropPt.lat])
+              .addTo(map);
 
-          // B. Customer Drop Marker
-          const dropEl = document.createElement("div");
-          dropEl.className = "drop-marker group cursor-pointer";
-          dropEl.innerHTML = `
-            <div class="relative flex items-center justify-center">
-              <div class="size-8 rounded-xl bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center text-sm transform transition group-hover:scale-110">
-                📍
+            // C. Live Courier Marker
+            const courierEl = document.createElement("div");
+            courierEl.className = "courier-marker relative flex items-center justify-center";
+            courierEl.innerHTML = `
+              <div class="relative flex items-center justify-center">
+                <span class="absolute size-10 rounded-full bg-emerald-400 opacity-60 animate-ping"></span>
+                <div class="relative size-10 rounded-full bg-slate-950 border-2 border-emerald-400 shadow-2xl flex items-center justify-center text-lg transform hover:scale-110 transition duration-300">
+                  🛵
+                </div>
+                <div class="absolute -top-6 px-2 py-0.5 rounded-full bg-slate-900 border border-emerald-400/50 text-emerald-400 text-[10px] font-black whitespace-nowrap shadow-lg flex items-center gap-1">
+                  <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span data-pin-label></span>
+                </div>
               </div>
-              <div class="absolute -bottom-5 px-1.5 py-0.5 rounded bg-slate-900/90 text-white text-[9px] font-bold whitespace-nowrap shadow border border-white/10">
-                ${dropLabel}
-              </div>
-            </div>
-          `;
-          new maplibregl.Marker({ element: dropEl, anchor: "center" })
-            .setLngLat([drop.lng, drop.lat])
-            .addTo(map);
+            `;
+            const courierText = courierEl.querySelector("[data-pin-label]");
+            if (courierText) courierText.textContent = labels.courierLabel;
 
-          // C. Live Courier Marker
-          const courierEl = document.createElement("div");
-          courierEl.className = "courier-marker relative flex items-center justify-center";
-          courierEl.innerHTML = `
-            <div class="relative flex items-center justify-center">
-              <span class="absolute size-10 rounded-full bg-emerald-400 opacity-60 animate-ping"></span>
-              <div class="relative size-10 rounded-full bg-slate-950 border-2 border-emerald-400 shadow-2xl flex items-center justify-center text-lg transform hover:scale-110 transition duration-300">
-                🛵
-              </div>
-              <div class="absolute -top-6 px-2 py-0.5 rounded-full bg-slate-900 border border-emerald-400/50 text-emerald-400 text-[10px] font-black whitespace-nowrap shadow-lg flex items-center gap-1">
-                <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>${courierLabel}</span>
-              </div>
-            </div>
-          `;
+            const courierPos = currentCourier || storePt;
+            const marker = new maplibregl.Marker({ element: courierEl, anchor: "center" })
+              .setLngLat([courierPos.lng, courierPos.lat])
+              .addTo(map);
+            courierMarkerRef.current = marker;
 
-          const courierPos = courier || store;
-          const marker = new maplibregl.Marker({ element: courierEl, anchor: "center" })
-            .setLngLat([courierPos.lng, courierPos.lat])
-            .addTo(map);
-          courierMarkerRef.current = marker;
+            // D. Fetch turn-by-turn road route
+            const startPt = currentCourier || storePt;
+            const road = await fetchRoadRoute(startPt, dropPt);
+            if (!alive) return;
+            setRouteInfo(road);
 
-          // D. Fetch turn-by-turn road route
-          const startPt = courier || store;
-          const road = await fetchRoadRoute(startPt, drop);
-          if (!alive) return;
-          setRouteInfo(road);
+            // E. Draw neon glow route line on MapLibre
+            if (!map.getSource("delivery-route")) {
+              map.addSource("delivery-route", {
+                type: "geojson",
+                data: {
+                  type: "Feature",
+                  properties: {},
+                  geometry: {
+                    type: "LineString",
+                    coordinates: road.coordinates,
+                  },
+                },
+              });
 
-          // E. Draw neon glow route line on MapLibre
-          map.addSource("delivery-route", {
-            type: "geojson",
-            data: {
-              type: "Feature",
-              properties: {},
-              geometry: {
-                type: "LineString",
-                coordinates: road.coordinates,
-              },
-            },
-          });
+              map.addLayer({
+                id: "route-glow",
+                type: "line",
+                source: "delivery-route",
+                layout: { "line-join": "round", "line-cap": "round" },
+                paint: {
+                  "line-color": "#10b981",
+                  "line-width": 8,
+                  "line-opacity": 0.28,
+                  "line-blur": 3,
+                },
+              });
 
-          // Route outer glow
-          map.addLayer({
-            id: "route-glow",
-            type: "line",
-            source: "delivery-route",
-            layout: { "line-join": "round", "line-cap": "round" },
-            paint: {
-              "line-color": "#10b981",
-              "line-width": 8,
-              "line-opacity": 0.28,
-              "line-blur": 3,
-            },
-          });
+              map.addLayer({
+                id: "route-line",
+                type: "line",
+                source: "delivery-route",
+                layout: { "line-join": "round", "line-cap": "round" },
+                paint: {
+                  "line-color": "#059669",
+                  "line-width": 4.5,
+                  "line-opacity": 0.95,
+                },
+              });
+            }
 
-          // Route crisp line
-          map.addLayer({
-            id: "route-line",
-            type: "line",
-            source: "delivery-route",
-            layout: { "line-join": "round", "line-cap": "round" },
-            paint: {
-              "line-color": "#059669",
-              "line-width": 4.5,
-              "line-opacity": 0.95,
-            },
-          });
-
-          // Auto fit camera bounds around route
-          const bounds = new maplibregl.LngLatBounds();
-          bounds.extend([store.lng, store.lat]);
-          bounds.extend([drop.lng, drop.lat]);
-          if (courier) bounds.extend([courier.lng, courier.lat]);
-          map.fitBounds(bounds, { padding: 45, duration: 1200 });
+            // Auto fit camera bounds around route
+            const bounds = new maplibregl.LngLatBounds();
+            bounds.extend([storePt.lng, storePt.lat]);
+            bounds.extend([dropPt.lng, dropPt.lat]);
+            if (currentCourier) bounds.extend([currentCourier.lng, currentCourier.lat]);
+            map.fitBounds(bounds, { padding: 45, duration: 1200 });
+          },
+          onFailed: () => {
+            if (alive) setUseFallback(true);
+          },
+          timeoutMs: 6000,
         });
       } catch (err) {
         console.warn("MapLibre GL failed to initialize:", err);
@@ -294,25 +311,34 @@ export function TrackMap({
 
     return () => {
       alive = false;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
+      cleanupResilience?.();
+      courierMarkerRef.current = null;
+      const target = mapRef.current ?? localMap;
+      if (target) {
+        target.remove();
+        if (mapRef.current === target) mapRef.current = null;
       }
     };
   }, [store.lat, store.lng, drop.lat, drop.lng, interactive]);
 
   // 2. Smoothly update Courier Marker & Route when coordinates change in real time
+  const courierLat = courier?.lat;
+  const courierLng = courier?.lng;
+
   useEffect(() => {
-    if (!mapRef.current || !courier || !mapLoaded) return;
+    if (!mapRef.current || !mapLoaded || courierLat == null || courierLng == null) return;
+
+    const currentCourierPt: LatLng = { lat: courierLat, lng: courierLng };
+    const dropPt: LatLng = { lat: drop.lat, lng: drop.lng };
 
     if (courierMarkerRef.current) {
-      courierMarkerRef.current.setLngLat([courier.lng, courier.lat]);
+      courierMarkerRef.current.setLngLat([currentCourierPt.lng, currentCourierPt.lat]);
     }
 
     // Refresh route line geometry smoothly
     const source = mapRef.current.getSource("delivery-route") as GeoJSONSource | undefined;
     if (source) {
-      void fetchRoadRoute(courier, drop).then((road) => {
+      void fetchRoadRoute(currentCourierPt, dropPt).then((road) => {
         setRouteInfo(road);
         source.setData({
           type: "Feature",
@@ -324,7 +350,7 @@ export function TrackMap({
         });
       });
     }
-  }, [courier?.lat, courier?.lng, mapLoaded, drop]);
+  }, [courierLat, courierLng, mapLoaded, drop.lat, drop.lng]);
 
   // Center on Driver Action
   function centerOnDriver() {
@@ -366,7 +392,7 @@ export function TrackMap({
         <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-slate-900">
           <div ref={containerRef} className="h-full w-full" />
           {!mapLoaded && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-white backdrop-blur-sm">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 text-white backdrop-blur-sm">
               <span className="size-5 animate-ping rounded-full bg-emerald-400" />
               <p className="mt-3 text-xs font-bold text-slate-300">Connecting to MapLibre & OpenStreetMap...</p>
             </div>

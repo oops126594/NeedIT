@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, LightningIcon } from "@/components/icons";
 
 export function AnnouncementBar() {
   const t = useTranslations("Home");
@@ -13,21 +13,16 @@ export function AnnouncementBar() {
   return (
     <aside
       aria-label="Announcement"
-      className="relative z-50 flex items-center justify-center overflow-hidden bg-gradient-to-r from-[#ff4742] via-[#ff5d4f] to-[#f97316] px-4 py-1.5 text-center text-xs font-bold text-white shadow-xs"
+      className="relative z-50 hidden md:flex items-center justify-center bg-[#072B27] px-4 py-1 text-center text-[11px] font-medium text-[#CBE3DF] border-b border-white/10"
     >
-      <div className="flex items-center justify-center gap-2">
-        <span className="relative flex size-2 shrink-0 items-center justify-center">
-          <span className="animate-ping absolute size-full rounded-full bg-white opacity-75" />
-          <span className="relative size-1.5 rounded-full bg-white" />
-        </span>
-        <span className="truncate sm:overflow-visible">
-          {t("announcement")}
-        </span>
+      <div className="flex items-center justify-center gap-1.5">
+        <LightningIcon className="size-3 text-[#FDE047] shrink-0" />
+        <span className="truncate">{t("announcement")}</span>
       </div>
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-white/80 transition hover:bg-white/20 hover:text-white"
+        className="absolute end-2 top-1/2 -translate-y-1/2 rounded p-1 text-white/60 transition hover:bg-white/10 hover:text-white"
         aria-label="Dismiss banner"
       >
         <CloseIcon className="size-3" />

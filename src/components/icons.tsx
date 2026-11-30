@@ -486,3 +486,48 @@ export function CategoryMark({
     </span>
   );
 }
+
+export function MenuIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Glyph>
+  );
+}
+
+export function HeartIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M12 20.5s-7-4.4-9-8.8C1.4 8.2 3.8 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5 3.6 0 6 3.7 4.4 7.2-2 4.4-9 8.8-9 8.8Z" />
+    </Glyph>
+  );
+}
+
+export function StoreIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M3 9l1.5-4.5h15L21 9" />
+      <path d="M4 9v10h16V9" />
+      <path d="M3 9c0 1.4 1.3 2.5 3 2.5S9 10.4 9 9c0 1.4 1.3 2.5 3 2.5s3-1.1 3-2.5c0 1.4 1.3 2.5 3 2.5s3-1.1 3-2.5" />
+    </Glyph>
+  );
+}
+
+export function GridIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+    </Glyph>
+  );
+}
+
+export function TrashIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </Glyph>
+  );
+}

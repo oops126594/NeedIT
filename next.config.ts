@@ -79,6 +79,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/maplibre-gl-worker.mjs",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
     ];
   },
 };

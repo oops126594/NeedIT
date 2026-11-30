@@ -79,29 +79,30 @@ export function StorefrontShelf({
       {/* Shelf Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          {/* Section Header */}
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-black tracking-tight text-slate-900">
+            <h2 className="text-xl font-extrabold tracking-tight text-[#0F2320] sm:text-2xl">
               {t("bestsellers")}
             </h2>
-            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent-text">
+            <span className="rounded-full bg-[#ECFDF3] px-2.5 py-0.5 text-xs font-bold text-[#14532D]">
               {filteredAndSorted.length}
             </span>
           </div>
-          <p className="mt-0.5 text-xs font-semibold text-muted">
+          <p className="mt-0.5 text-xs font-medium text-[#5C6B67]">
             {t("showingCount", { count: filteredAndSorted.length })}
           </p>
         </div>
 
         {/* Sort Controls */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-xs font-bold text-muted flex items-center gap-1">
+          <span className="text-xs font-bold text-[#5C6B67] flex items-center gap-1">
             <FilterIcon className="size-3.5" />
             <span>{t("sortBy")}:</span>
           </span>
           <select
             value={sortMode}
             onChange={(e) => setSortMode(e.target.value as SortMode)}
-            className="rounded-xl border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-2xs focus:border-accent focus:outline-hidden"
+            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F2320] shadow-2xs focus:border-[#0B3B36] focus:outline-hidden"
           >
             <option value="recommended">{t("bestsellers")}</option>
             <option value="fastest">{t("sortFastest")}</option>
@@ -112,35 +113,33 @@ export function StorefrontShelf({
         </div>
       </div>
 
-      {/* Category Filter Pills (Horizontal Scroll) */}
+      {/* Category Filter Pills */}
       <div className="relative">
         <div className="flex gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar">
-          {/* "All" Pill */}
           <button
             type="button"
             onClick={() => {
               setActiveCategory("all");
               setDisplayLimit(20);
             }}
-            className={`group inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition-all duration-200 active:scale-95 ${
+            className={`group inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
               activeCategory === "all"
-                ? "bg-gradient-to-r from-[#ff4742] to-[#ff6b57] text-white shadow-md shadow-accent/25 ring-2 ring-accent/30"
-                : "border border-slate-200/90 bg-white text-slate-700 hover:border-accent/40 hover:bg-slate-50 shadow-2xs"
+                ? "bg-[#0B3B36] text-white shadow-xs"
+                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36]/40 hover:bg-[#F5F7F5]"
             }`}
           >
             <span>{t("allCategories")}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeCategory === "all"
-                  ? "bg-white/25 text-white"
-                  : "bg-slate-100 text-slate-600 group-hover:bg-accent-soft group-hover:text-accent-text"
+                  ? "bg-[#A5E838] text-[#0B3B36]"
+                  : "bg-[#F5F7F5] text-[#5C6B67]"
               }`}
             >
               {items.length}
             </span>
           </button>
 
-          {/* Individual Category Pills */}
           {availableCategories.map((id) => {
             const isSelected = activeCategory === id;
             const count = categoryCounts.get(id) ?? 0;
@@ -152,22 +151,22 @@ export function StorefrontShelf({
                   setActiveCategory(id);
                   setDisplayLimit(20);
                 }}
-                className={`group inline-flex shrink-0 items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-extrabold transition-all duration-200 active:scale-95 ${
+                className={`group inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
                   isSelected
-                    ? "bg-gradient-to-r from-[#ff4742] to-[#ff6b57] text-white shadow-md shadow-accent/25 ring-2 ring-accent/30"
-                    : "border border-slate-200/90 bg-white text-slate-700 hover:border-accent/40 hover:bg-slate-50 shadow-2xs"
+                    ? "bg-[#0B3B36] text-white shadow-xs"
+                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36]/40 hover:bg-[#F5F7F5]"
                 }`}
               >
                 <CategoryIcon
                   id={id}
-                  className={`size-3.5 ${isSelected ? "text-white" : "text-slate-500 group-hover:text-accent-text"}`}
+                  className={`size-3.5 ${isSelected ? "text-[#A5E838]" : "text-[#5C6B67] group-hover:text-[#0B3B36]"}`}
                 />
                 <span>{catT(id)}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
                     isSelected
-                      ? "bg-white/25 text-white"
-                      : "bg-slate-100 text-slate-500 group-hover:bg-accent-soft group-hover:text-accent-text"
+                      ? "bg-white/20 text-white"
+                      : "bg-[#F5F7F5] text-[#5C6B67]"
                   }`}
                 >
                   {count}
@@ -193,10 +192,9 @@ export function StorefrontShelf({
           <button
             type="button"
             onClick={() => setDisplayLimit((prev) => prev + 20)}
-            className="group inline-flex h-11 items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-7 text-xs font-black text-slate-800 shadow-xs transition-all hover:border-accent/40 hover:bg-slate-50 hover:shadow-md active:scale-95"
+            className="group inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-6 text-xs font-bold text-[#0B3B36] shadow-2xs transition-all hover:bg-[#A5E838] active:scale-95"
           >
             <span>Show more items (+{filteredAndSorted.length - displayLimit})</span>
-            <span className="text-accent-text transition-transform group-hover:translate-y-0.5">↓</span>
           </button>
         </div>
       )}

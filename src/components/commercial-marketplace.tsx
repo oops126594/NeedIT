@@ -10,6 +10,14 @@ import { useShop } from "@/components/shop-provider";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useRouter, Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
+import {
+  CartIcon,
+  ClockIcon,
+  LightningIcon,
+  PinIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+} from "@/components/icons";
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "rating" | "fastest";
 
@@ -227,21 +235,22 @@ export function CommercialMarketplace() {
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#FAF9F6] text-slate-900 font-sans antialiased selection:bg-emerald-500 selection:text-white"
+      className="min-h-screen bg-[#F5F7F5] text-[#0F2320] font-sans antialiased selection:bg-[#A5E838]/40 selection:text-[#0B3B36]"
     >
       {/* 1. TOP ANNOUNCEMENT & LOCATION BAR */}
-      <div className="bg-slate-950 text-slate-100 text-xs py-2 px-4 sm:px-6 sticky top-0 z-40 border-b border-slate-800 backdrop-blur-md bg-opacity-95">
+      <div className="bg-[#072B27] text-slate-100 text-xs py-2 px-4 sm:px-6 sticky top-0 z-40 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span className="inline-flex items-center justify-center size-5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
-              ⚡
+            <span className="inline-flex items-center justify-center size-5 rounded-full bg-[#A5E838]/20 text-[#A5E838]">
+              <LightningIcon className="size-3" />
             </span>
-            <span className="font-bold text-emerald-400">
+            <span className="font-bold text-[#FDE047]">
               {isAr ? "توصيل خلال 10-15 دقيقة" : "10-15 min Instant Delivery"}
             </span>
-            <span className="text-slate-600">|</span>
-            <span className="text-slate-300 truncate">
-              {isAr ? "الرياض، حي العليا — شارع التحلية 📍" : "Riyadh, Al Olaya — Tahlia St 📍"}
+            <span className="text-white/25">|</span>
+            <span className="inline-flex items-center gap-1 text-white/85 truncate">
+              <PinIcon className="size-3 text-[#FDE047]" />
+              <span>{isAr ? "الرياض، حي العليا — شارع التحلية" : "Riyadh, Al Olaya — Tahlia St"}</span>
             </span>
           </div>
 
@@ -249,7 +258,7 @@ export function CommercialMarketplace() {
             {/* Bilingual Switcher */}
             <button
               onClick={() => setLocale(isAr ? "en" : "ar")}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold transition-all border border-slate-700 active:scale-95 cursor-pointer"
+              className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all border border-white/15 active:scale-95 cursor-pointer"
               title={isAr ? "Switch to English" : "التبديل إلى العربية"}
             >
               {isAr ? "English" : "عربي"}
@@ -259,24 +268,24 @@ export function CommercialMarketplace() {
       </div>
 
       {/* 2. MAIN APP HEADER */}
-      <header className="bg-white border-b border-[#EFECE6] px-4 sm:px-6 py-3.5 sticky top-8 z-30 shadow-xs">
+      <header className="bg-[#0B3B36] text-white border-b border-white/10 px-4 sm:px-6 py-3 sticky top-8 z-30">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           
           {/* Logo & Slogan */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white font-black text-xl shadow-md shadow-emerald-500/20">
+              <div className="size-9 rounded-xl bg-white flex items-center justify-center text-[#0B3B36] font-extrabold text-base">
                 N
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xl font-black tracking-tight text-slate-900">NEEDIT</span>
-                  <span className="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[10px] uppercase tracking-wider">
-                    {isAr ? "ماركت فوري" : "Instant Mart"}
+                  <span className="text-lg font-extrabold tracking-tight text-white">NEEDIT</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#A5E838] text-[#0B3B36] font-extrabold text-[10px] uppercase tracking-wider">
+                    {isAr ? "الماركت الفوري" : "Express Hub"}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  {isAr ? "مقاضيك اليومية ومنتجاتك المختارة في دقائق" : "Your daily essentials & premium curated picks in minutes"}
+                <p className="text-[11px] text-white/70 font-medium">
+                  {isAr ? "مقاضيك اليومية ومنتجاتك المختارة في دقائق" : "Daily essentials & curated merchandise in minutes"}
                 </p>
               </div>
             </div>
@@ -284,9 +293,9 @@ export function CommercialMarketplace() {
             {/* Mobile Cart Trigger */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="md:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md shadow-emerald-600/30 active:scale-95 transition-all"
+              className="md:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A5E838] text-[#0B3B36] font-extrabold text-xs active:scale-95 transition-all"
             >
-              <span>🛒</span>
+              <CartIcon className="size-4" />
               <span>{totalItemCount}</span>
             </button>
           </div>
@@ -294,8 +303,8 @@ export function CommercialMarketplace() {
           {/* Search Bar */}
           <div className="flex-1 max-w-xl relative">
             <div className="relative flex items-center">
-              <span className={`absolute ${isAr ? "right-3.5" : "left-3.5"} text-slate-400 pointer-events-none text-sm`}>
-                🔍
+              <span className={`absolute ${isAr ? "right-3.5" : "left-3.5"} text-[#5C6B67] pointer-events-none`}>
+                <SearchIcon className="size-4" />
               </span>
               <input
                 type="text"
@@ -306,16 +315,16 @@ export function CommercialMarketplace() {
                     ? "ابحث عن أكثر من 100 صنف (أفوكادو، حليب، شاحن، قهوة، شوكولاتة...)"
                     : "Search 100+ items (avocado, milk, charger, coffee, matcha...)"
                 }
-                className={`w-full py-2.5 ${
+                className={`w-full py-2 ${
                   isAr ? "pr-10 pl-8" : "pl-10 pr-8"
-                } rounded-2xl bg-[#FAF9F6] border border-[#E5E2DA] focus:border-emerald-500 focus:bg-white focus:outline-hidden text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all`}
+                } rounded-full bg-white border border-transparent focus:border-[#A5E838] focus:outline-hidden text-xs sm:text-sm text-[#0F2320] placeholder-[#5C6B67] transition-all`}
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className={`absolute ${isAr ? "left-3" : "right-3"} text-slate-400 hover:text-slate-600 text-xs font-bold size-4 flex items-center justify-center rounded-full bg-slate-200`}
+                  className={`absolute ${isAr ? "left-3" : "right-3"} text-[#5C6B67] hover:text-[#0F2320] text-xs font-bold size-5 flex items-center justify-center rounded-full bg-[#F2F4F3]`}
                 >
-                  ✕
+                  ×
                 </button>
               )}
             </div>
@@ -325,17 +334,15 @@ export function CommercialMarketplace() {
           <div className="hidden md:flex items-center gap-3">
             <button
               onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-3 px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-emerald-600 text-white font-bold text-sm shadow-md transition-all active:scale-95 group cursor-pointer"
+              className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white hover:bg-[#F2F4F3] text-[#0B3B36] font-extrabold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
-              <div className="flex items-center gap-1.5">
-                <span className="text-base group-hover:scale-110 transition-transform">🛒</span>
-                <span>{isAr ? "السلة" : "My Cart"}</span>
-              </div>
-              <span className="size-5 rounded-full bg-emerald-500 text-white text-xs flex items-center justify-center font-bold">
+              <CartIcon className="size-4" />
+              <span>{isAr ? "السلة" : "Cart"}</span>
+              <span className="size-5 rounded-full bg-[#A5E838] text-[#0B3B36] text-xs flex items-center justify-center font-extrabold">
                 {totalItemCount}
               </span>
-              <span className="text-slate-300 font-normal">|</span>
-              <span className="font-extrabold text-emerald-300">
+              <span className="text-[#CBD5E1] font-normal">·</span>
+              <span className="font-extrabold text-[#0B3B36] tabular-nums">
                 {itemsSubtotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}
               </span>
             </button>
@@ -346,53 +353,49 @@ export function CommercialMarketplace() {
 
       {/* 3. HERO QUICK COMMERCE PROMO BANNER */}
       <section className="px-4 sm:px-6 pt-5 pb-2 max-w-7xl mx-auto">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 text-white p-5 sm:p-7 border border-emerald-900/60 shadow-xl">
-          <div className="absolute -right-16 -top-16 size-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -left-16 -bottom-16 size-64 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
+        <div className="relative overflow-hidden rounded-3xl bg-[#0B3B36] text-white p-6 sm:p-8 shadow-sm">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-                <span>⚡</span>
-                <span>{isAr ? "أسرع بقالة فورية في الرياض" : "Riyadh's Fastest Instant Mart"}</span>
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#A5E838] text-[#0B3B36] text-xs font-extrabold">
+                <LightningIcon className="size-3.5" />
+                <span>{isAr ? "أسرع مركز توصيل في الرياض" : "Riyadh Express Fulfillment Hub"}</span>
               </div>
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">
                 {isAr ? "كل ما تحتاجه، واصل لبابك في 15 دقيقة" : "Everything You Need, Delivered in 15 Minutes"}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+              <p className="text-xs sm:text-sm text-white/75 max-w-2xl">
                 {isAr
-                  ? "تسوق من 20 قسماً متكاملاً: الخضار الطازجة، الألبان، القهوة المختصة، والتقنية الأصلية مع ضمان الجودة 100%."
-                  : "Shop across 20 curated aisles: fresh organic produce, dairy, artisanal coffee, and authentic tech accessories with 100% freshness guarantee."}
+                  ? "تسوق من 20 قسماً متكاملاً: الخضار الطازجة، الألبان، القهوة المختصة، والتقنية الأصلية مع الدفع عند الاستلام."
+                  : "Shop across 20 aisles: fresh pantry, specialty coffee, electronics & everyday care with Pay on Delivery."}
               </p>
             </div>
 
-            {/* Quick stats badges */}
             <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-              <div className="px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center">
-                <span className="block text-lg font-black text-emerald-400">20</span>
-                <span className="text-[10px] text-slate-300 uppercase tracking-wider">{isAr ? "أقسام" : "Aisles"}</span>
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
+                <span className="block text-lg font-extrabold text-white">20</span>
+                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أقسام" : "Aisles"}</span>
               </div>
-              <div className="px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center">
-                <span className="block text-lg font-black text-amber-400">100+</span>
-                <span className="text-[10px] text-slate-300 uppercase tracking-wider">{isAr ? "أصناف" : "Items"}</span>
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
+                <span className="block text-lg font-extrabold text-[#A5E838]">100+</span>
+                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أصناف" : "Items"}</span>
               </div>
-              <div className="px-3.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-center">
-                <span className="block text-lg font-black text-sky-400">⚡ 15m</span>
-                <span className="text-[10px] text-slate-300 uppercase tracking-wider">{isAr ? "توصيل" : "Speed"}</span>
+              <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
+                <span className="block text-lg font-extrabold text-[#FDE047]">15m</span>
+                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "توصيل" : "Speed"}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. SOFT TINTED CATEGORY PILLS (20 CATEGORIES) */}
+      {/* 4. CATEGORY PILLS (20 CATEGORIES) */}
       <section className="px-4 sm:px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#0F2320] tracking-tight">
               {isAr ? "تصفح حسب القسم" : "Explore by Category"}
             </h2>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+            <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#ECFDF3] text-[#14532D] border border-[#BBF7D0]">
               {MARKETPLACE_CATEGORIES.length}
             </span>
           </div>
@@ -400,53 +403,44 @@ export function CommercialMarketplace() {
           {selectedCategory !== "all" && (
             <button
               onClick={() => setSelectedCategory("all")}
-              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#C2410C] hover:underline cursor-pointer"
             >
-              {isAr ? "عرض جميع الأقسام ↺" : "View All Categories ↺"}
+              {isAr ? "عرض جميع الأقسام" : "View All Categories"}
             </button>
           )}
         </div>
 
-        {/* Horizontal Category Scroller with subtle active scaling */}
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none no-scrollbar snap-x">
-          {/* "All Categories" Pill */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none no-scrollbar snap-x">
           <button
             onClick={() => setSelectedCategory("all")}
-            className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition-all duration-200 snap-start cursor-pointer ${
+            className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all duration-150 snap-start cursor-pointer ${
               selectedCategory === "all"
-                ? "bg-slate-900 text-white shadow-md scale-105 ring-2 ring-slate-900/20"
-                : "bg-white text-slate-700 border border-[#E5E2DA] hover:bg-slate-100 hover:scale-102 active:scale-95"
+                ? "bg-[#0B3B36] text-[#A5E838]"
+                : "bg-white text-[#0F2320] border border-[#E5E7EB] hover:bg-[#F5F7F5]"
             }`}
           >
-            <span className="text-sm">🌟</span>
             <span>{isAr ? "جميع الأقسام" : "All Aisles"}</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${selectedCategory === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${selectedCategory === "all" ? "bg-white/15 text-white" : "bg-[#F2F4F3] text-[#5C6B67]"}`}>
               {MARKETPLACE_PRODUCTS.length}
             </span>
           </button>
 
-          {/* 20 Specific Categories */}
           {MARKETPLACE_CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                style={{
-                  backgroundColor: isSelected ? undefined : cat.bgTint,
-                  borderColor: isSelected ? undefined : cat.borderTint,
-                }}
-                className={`shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all duration-200 snap-start cursor-pointer ${
+                className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-150 snap-start cursor-pointer ${
                   isSelected
-                    ? "bg-emerald-700 text-white shadow-md scale-105 ring-2 ring-emerald-600/30"
-                    : "border hover:shadow-xs hover:scale-103 active:scale-95 text-slate-800"
+                    ? "bg-[#0B3B36] text-[#A5E838]"
+                    : "bg-white border border-[#E5E7EB] hover:border-[#0B3B36] text-[#0F2320]"
                 }`}
               >
-                <span className="text-base">{cat.icon}</span>
                 <span>{isAr ? cat.name_ar : cat.name_en}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isSelected ? "bg-white/20 text-white" : "bg-white/80 text-slate-600"
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    isSelected ? "bg-white/15 text-white" : "bg-[#F2F4F3] text-[#5C6B67]"
                   }`}
                 >
                   {cat.itemCount}
@@ -459,59 +453,55 @@ export function CommercialMarketplace() {
 
       {/* 5. TIER SELECTOR & SORT CONTROLS BAR */}
       <section className="px-4 sm:px-6 py-2 max-w-7xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-[#EFECE6] shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-[#EAEFEA]">
           
-          {/* Tier Filter Pills (Everyday vs Plus) */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mx-1">
+            <span className="text-[11px] font-bold text-[#5C6B67] uppercase tracking-wider mx-1">
               {isAr ? "الفئة:" : "Tier:"}
             </span>
             <button
               onClick={() => setSelectedTier("all")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "all"
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
               {isAr ? "الكل" : "All"}
             </button>
             <button
               onClick={() => setSelectedTier("Everyday")}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "Everyday"
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
-              <span>⚡</span>
-              <span>{isAr ? "المقاضي اليومية (Everyday)" : "Everyday Essentials"}</span>
+              <span>{isAr ? "المقاضي اليومية" : "Everyday"}</span>
             </button>
             <button
               onClick={() => setSelectedTier("Plus")}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "Plus"
-                  ? "bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
-              <span>⭐</span>
-              <span>{isAr ? "المختارات الفاخرة (Plus)" : "Plus Curated"}</span>
+              <span>{isAr ? "المختارات الفاخرة" : "Plus Curated"}</span>
             </button>
           </div>
 
-          {/* Sort Selector & Count */}
           <div className="flex items-center justify-between sm:justify-end gap-3">
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-xs font-bold text-[#5C6B67]">
               {isAr ? `${filteredProducts.length} صنف` : `${filteredProducts.length} items`}
             </span>
 
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-slate-400 font-medium">{isAr ? "ترتيب:" : "Sort:"}</span>
+              <span className="text-[#5C6B67] font-semibold">{isAr ? "ترتيب:" : "Sort:"}</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="bg-[#FAF9F6] border border-[#E5E2DA] rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+                className="bg-white border border-[#E5E7EB] rounded-full px-3 py-1.5 text-xs font-bold text-[#0F2320] focus:outline-hidden focus:border-[#0B3B36] cursor-pointer"
               >
                 <option value="recommended">{isAr ? "المقترح (المميز أولاً)" : "Recommended"}</option>
                 <option value="fastest">{isAr ? "الأسرع توصيلاً" : "Fastest Delivery"}</option>
@@ -678,121 +668,117 @@ export function CommercialMarketplace() {
                       </div>
 
                       {/* Interactive Stepper Button */}
-                      <div className="shrink-0">
-                        {qty === 0 ? (
+                    <div className="shrink-0">
+                      {qty === 0 ? (
+                        <button
+                          onClick={() => addToCart(product)}
+                          className="px-4 py-1.5 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>{isAr ? "أضف للسلة" : "+ Add"}</span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5 px-1 py-0.5 rounded-full bg-[#F2F4F3] text-[#0F2320] font-bold text-xs">
+                          <button
+                            onClick={() => decrementCart(product.id)}
+                            aria-label="Decrease quantity"
+                            className="size-6 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] flex items-center justify-center font-extrabold text-sm cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <span className="min-w-[18px] text-center font-extrabold text-xs">
+                            {qty}
+                          </span>
                           <button
                             onClick={() => addToCart(product)}
-                            className="px-3 py-1.5 rounded-xl border border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white font-extrabold text-xs transition-all duration-150 active:scale-95 shadow-2xs flex items-center gap-1 cursor-pointer"
+                            aria-label="Increase quantity"
+                            className="size-6 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] flex items-center justify-center font-extrabold text-sm cursor-pointer"
                           >
-                            <span>{isAr ? "أضف" : "ADD"}</span>
-                            <span className="text-sm font-black">+</span>
+                            +
                           </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5 px-1 py-1 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md">
-                            <button
-                              onClick={() => decrementCart(product.id)}
-                              aria-label="Decrease quantity"
-                              className="size-6 rounded-lg bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center font-black text-sm active:scale-90 transition-transform cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="min-w-[18px] text-center font-black text-xs">
-                              {qty}
-                            </span>
-                            <button
-                              onClick={() => addToCart(product)}
-                              aria-label="Increase quantity"
-                              className="size-6 rounded-lg bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center font-black text-sm active:scale-90 transition-transform cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
-                      </div>
-
+                        </div>
+                      )}
                     </div>
 
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </main>
 
-      {/* 8. STICKY BOTTOM CART BAR (Triggers when items in cart) */}
-      {totalItemCount > 0 && !isCartOpen && (
-        <aside
-          aria-label={isAr ? "شريط سلة التسوق السريع" : "Quick Cart Bar"}
-          className="fixed bottom-4 inset-x-4 max-w-lg mx-auto z-40 animate-bounce-in"
-        >
-          <div className="bg-slate-950 text-white rounded-2xl p-3.5 shadow-2xl border border-slate-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="size-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black text-sm shadow-md">
-                🛒
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </main>
+
+    {/* 8. STICKY BOTTOM CART BAR (Triggers when items in cart) */}
+    {totalItemCount > 0 && !isCartOpen && (
+      <aside
+        aria-label={isAr ? "شريط سلة التسوق السريع" : "Quick Cart Bar"}
+        className="fixed bottom-4 inset-x-4 max-w-lg mx-auto z-40"
+      >
+        <div className="bg-[#0B3B36] text-white rounded-2xl p-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="size-9 rounded-xl bg-[#A5E838] text-[#0B3B36] flex items-center justify-center">
+              <CartIcon className="size-4" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-white/75">
+                {totalItemCount} {isAr ? "أصناف في السلة" : "items in cart"}
+              </p>
+              <p className="text-sm font-extrabold text-white tabular-nums">
+                {itemsSubtotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs transition-all active:scale-95 cursor-pointer"
+          >
+            <span>{isAr ? "عرض السلة والدفع" : "View Cart & Checkout"}</span>
+          </button>
+        </div>
+      </aside>
+    )}
+
+    {/* 9. SLIDE-OVER CART DRAWER */}
+    {isCartOpen && (
+      <div className="fixed inset-0 z-50 overflow-hidden">
+        {/* Backdrop */}
+        <div
+          onClick={() => setIsCartOpen(false)}
+          className="absolute inset-0 bg-[#0B3B36]/60 backdrop-blur-xs transition-opacity"
+        />
+
+        <div className={`fixed inset-y-0 ${isAr ? "left-0" : "right-0"} max-w-full flex`}>
+          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
+            
+            {/* Drawer Header */}
+            <div className="px-5 py-4 border-b border-white/10 bg-[#0B3B36] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <CartIcon className="size-4 text-[#A5E838]" />
+                <h2 className="font-extrabold text-base">
+                  {isAr ? "سلة التسوق" : "My Shopping Cart"}
+                </h2>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#A5E838] text-[#0B3B36]">
+                  {totalItemCount}
+                </span>
               </div>
-              <div>
-                <p className="text-xs font-bold text-slate-200">
-                  {totalItemCount} {isAr ? "أصناف في السلة" : "items in cart"}
-                </p>
-                <p className="text-sm font-black text-emerald-400">
-                  {itemsSubtotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}
-                </p>
-              </div>
+              <button
+                onClick={() => setIsCartOpen(false)}
+                className="size-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm font-bold transition-all cursor-pointer"
+              >
+                ×
+              </button>
             </div>
 
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs tracking-tight shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <span>{isAr ? "عرض السلة والدفع" : "View Cart & Checkout"}</span>
-              <span>{isAr ? "←" : "→"}</span>
-            </button>
-          </div>
-        </aside>
-      )}
-
-      {/* 9. SLIDE-OVER CART DRAWER */}
-      {isCartOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
-          {/* Backdrop */}
-          <div
-            onClick={() => setIsCartOpen(false)}
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
-          />
-
-          <div className={`fixed inset-y-0 ${isAr ? "left-0" : "right-0"} max-w-full flex`}>
-            <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
-              
-              {/* Drawer Header */}
-              <div className="px-5 py-4 border-b border-[#EFECE6] bg-[#FAF9F6] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="size-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
-                    🛒
-                  </div>
-                  <h2 className="font-extrabold text-base text-slate-900">
-                    {isAr ? "سلة التسوق" : "My Shopping Cart"}
-                  </h2>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {totalItemCount}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setIsCartOpen(false)}
-                  className="size-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold transition-all cursor-pointer"
-                >
-                  ✕
-                </button>
+            {/* Delivery ETA Pill inside drawer */}
+            <div className="px-5 py-2.5 bg-[#ECFDF3] border-b border-[#BBF7D0] flex items-center justify-between text-xs text-[#14532D]">
+              <div className="flex items-center gap-1.5 font-bold">
+                <ClockIcon className="size-3.5 text-[#14532D]" />
+                <span>{isAr ? "التوصيل إلى العليا، الرياض" : "Delivering to Al Olaya, Riyadh"}</span>
               </div>
-
-              {/* Delivery ETA Pill inside drawer */}
-              <div className="px-5 py-2.5 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between text-xs text-emerald-900">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <span>⚡</span>
-                  <span>{isAr ? "التوصيل إلى العليا، الرياض" : "Delivering to Al Olaya, Riyadh"}</span>
-                </div>
-                <span className="font-black text-emerald-700">10-15 min</span>
-              </div>
+              <span className="font-extrabold text-[#0B3B36]">10-15 min</span>
+            </div>
 
               {/* Items List */}
               <div className="flex-1 overflow-y-auto p-5 space-y-3.5 divide-y divide-slate-100">
@@ -854,14 +840,14 @@ export function CommercialMarketplace() {
                 <div className="p-5 border-t border-[#EFECE6] bg-[#FAF9F6] space-y-4">
                   
                   {/* Eco-Friendly Packaging Toggle */}
-                  <label className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 cursor-pointer text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">🌱</span>
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#ECFDF3] border border-[#BBF7D0] cursor-pointer text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheckIcon className="size-4 text-[#14532D] shrink-0" />
                       <div>
-                        <p className="font-bold text-emerald-950">
+                        <p className="font-bold text-[#0F2320]">
                           {isAr ? "تغليف صديق للبيئة (خالي من البلاستيك)" : "100% Eco Recyclable Packaging"}
                         </p>
-                        <p className="text-[10px] text-emerald-700">
+                        <p className="text-[10px] text-[#14532D]">
                           {isAr ? "أكياس ورقية قابلة للتحلل بدون رسوم إضافية" : "Biodegradable paper bags at zero extra charge"}
                         </p>
                       </div>
@@ -870,7 +856,7 @@ export function CommercialMarketplace() {
                       type="checkbox"
                       checked={ecoPackaging}
                       onChange={(e) => setEcoPackaging(e.target.checked)}
-                      className="size-4 accent-emerald-600 rounded cursor-pointer"
+                      className="size-4 accent-[#0B3B36] rounded cursor-pointer"
                     />
                   </label>
 
@@ -929,8 +915,8 @@ export function CommercialMarketplace() {
                   <button
                     onClick={handleCheckout}
                     disabled={isPlacingOrder}
-                    className={`w-full py-3.5 rounded-2xl text-white font-black text-sm tracking-tight shadow-lg shadow-emerald-600/30 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      isPlacingOrder ? "bg-emerald-800 cursor-not-allowed opacity-80" : "bg-emerald-600 hover:bg-emerald-500"
+                    className={`w-full py-3 rounded-full text-[#0B3B36] font-extrabold text-sm active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isPlacingOrder ? "bg-[#A5E838]/70 cursor-not-allowed" : "bg-[#A5E838] hover:bg-[#97DC28]"
                     }`}
                   >
                     <span>
@@ -938,7 +924,7 @@ export function CommercialMarketplace() {
                         ? (isAr ? "جاري تأكيد وتوجيه الطلب..." : "Confirming & Dispatching...")
                         : (isAr ? "تأكيد الطلب الفوري" : "Place Instant Order")}
                     </span>
-                    {!isPlacingOrder && <span className="size-2 rounded-full bg-white animate-ping"></span>}
+                    {!isPlacingOrder && <span className="size-2 rounded-full bg-[#0B3B36] animate-ping"></span>}
                     <span>({finalTotal.toFixed(2)} {isAr ? "ر.س" : "SAR"})</span>
                   </button>
 
@@ -1027,22 +1013,22 @@ export function CommercialMarketplace() {
                   {getProductQty(quickViewProduct.id) === 0 ? (
                     <button
                       onClick={() => addToCart(quickViewProduct)}
-                      className="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-md active:scale-95 transition-all cursor-pointer"
+                      className="px-6 py-2.5 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-sm active:scale-95 transition-all cursor-pointer"
                     >
-                      {isAr ? "أضف للسلة 🛒" : "Add to Cart 🛒"}
+                      {isAr ? "أضف للسلة" : "Add to Cart"}
                     </button>
                   ) : (
-                    <div className="flex items-center gap-3 px-3 py-1.5 rounded-2xl bg-emerald-600 text-white font-bold text-sm shadow-md">
+                    <div className="flex items-center gap-3 px-2 py-1 rounded-full bg-[#F2F4F3] text-[#0F2320] font-bold text-sm">
                       <button
                         onClick={() => decrementCart(quickViewProduct.id)}
-                        className="size-7 rounded-xl bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center font-black text-base cursor-pointer"
+                        className="size-7 rounded-full bg-[#A5E838] text-[#0B3B36] flex items-center justify-center font-extrabold text-base cursor-pointer"
                       >
                         -
                       </button>
-                      <span className="font-black text-base">{getProductQty(quickViewProduct.id)}</span>
+                      <span className="font-extrabold text-base">{getProductQty(quickViewProduct.id)}</span>
                       <button
                         onClick={() => addToCart(quickViewProduct)}
-                        className="size-7 rounded-xl bg-emerald-700 hover:bg-emerald-800 flex items-center justify-center font-black text-base cursor-pointer"
+                        className="size-7 rounded-full bg-[#A5E838] text-[#0B3B36] flex items-center justify-center font-extrabold text-base cursor-pointer"
                       >
                         +
                       </button>
@@ -1101,10 +1087,10 @@ export function CommercialMarketplace() {
             <div className="flex flex-col gap-2 pt-1">
               <Link
                 href={`/orders/${placedOrderId}`}
-                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <span>🛵</span>
-                <span>{isAr ? "تتبع السائق والطلب مباشرة على الخريطة ➔" : "Track Courier Live on Map ➔"}</span>
+                <PinIcon className="size-4" />
+                <span>{isAr ? "تتبع السائق والطلب مباشرة على الخريطة" : "Track Courier Live on Map"}</span>
               </Link>
               <button
                 onClick={() => setIsOrderPlaced(false)}

@@ -3,6 +3,9 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { isSaudiMobile } from "@/lib/validate";
 import { LanguageChoices, LocationChoices } from "@/components/app-shell";
+import { ProductCard } from "@/components/product-card";
+import { useShop } from "@/components/shop-provider";
+import { HeartIcon, LeafIcon, LightningIcon, PinIcon } from "@/components/icons";
 import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
@@ -20,7 +23,15 @@ type SessionUser = {
 export function AccountPanel({ nextPath }: { nextPath: string }) {
   const t = useTranslations("Account");
   const locale = useAppLocale();
+  const isAr = locale === "ar";
   const router = useRouter();
+  const { wishlist, catalogProducts, storeById } = useShop();
+  const savedProducts = wishlist.flatMap((id) => {
+    const product = catalogProducts.find((item) => item.id === id);
+    if (!product) return [];
+    const store = storeById(product.storeId);
+    return store ? [{ product, store }] : [];
+  });
   const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -109,85 +120,122 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
   }
 
   if (!ready) {
-    return <div className="mx-auto mt-16 h-96 w-full max-w-5xl animate-pulse rounded-[2rem] bg-white/70" />;
+    return <div className="mx-auto mt-16 h-96 w-full max-w-5xl animate-pulse rounded-3xl bg-white/80 border border-[#EAEFEA]" />;
   }
 
   if (!user) {
     return (
-      <div className="relative mx-auto min-h-[calc(100dvh-10rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-[#28243d] text-white shadow-[0_28px_80px_rgba(40,36,61,.25)]">
-        <div className="animate-drift absolute -start-20 -top-24 size-72 rounded-full bg-[#ff6657]/35 blur-sm" />
-        <div className="animate-float absolute -end-20 top-1/3 size-64 rounded-full bg-[#8bf0b1]/25 blur-sm" />
-        <div className="absolute bottom-0 start-1/3 size-52 rounded-full bg-[#ffd166]/15 blur-sm" />
-        <div className="relative grid min-h-[calc(100dvh-10rem)] lg:grid-cols-[1.05fr_.95fr]">
-          <section className="flex flex-col justify-between p-7 sm:p-10 lg:p-14">
-            <div>
-              <Image src="/logo.png" alt="NEEDIT" width={180} height={64} priority className="h-16 w-auto rounded-2xl bg-white/95 p-2 shadow-xl" />
-              <p className="mt-10 inline-flex rounded-full bg-[#8bf0b1]/15 px-3 py-1 text-sm font-bold text-[#8bf0b1]">{t("welcomeEyebrow")}</p>
-              <h1 className="mt-4 max-w-xl text-4xl font-black leading-tight sm:text-6xl">{t("welcomeTitle")}</h1>
-              <p className="mt-4 max-w-lg text-base leading-7 text-white/65 sm:text-lg">{t("welcomeBody")}</p>
-            </div>
-            <div className="mt-10 grid grid-cols-3 gap-3 text-center text-xs font-bold text-white/75">
-              <span className="rounded-2xl bg-white/7 p-3">🛵<span className="mt-1 block">{t("benefitFast")}</span></span>
-              <span className="rounded-2xl bg-white/7 p-3">📍<span className="mt-1 block">{t("benefitTrack")}</span></span>
-              <span className="rounded-2xl bg-white/7 p-3">🌱<span className="mt-1 block">{t("benefitLocal")}</span></span>
-            </div>
-          </section>
-          <section className="m-3 flex items-center rounded-[1.85rem] bg-white p-6 text-ink shadow-2xl sm:m-5 sm:p-8 lg:m-6 lg:p-10">
-            <div className="w-full">
-              <div className="mb-7 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-accent-text">{t("hello")}</p>
-                  <h2 className="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">{mode === "login" ? t("signIn") : t("register")}</h2>
+      <div className="space-y-8">
+        <div className="relative mx-auto min-h-[calc(100dvh-12rem)] max-w-6xl overflow-hidden rounded-3xl bg-[#0B3B36] text-white shadow-[0_24px_64px_rgba(11,59,54,0.2)]">
+          <div className="absolute -start-20 -top-24 size-72 rounded-full bg-[#A5E838]/15 blur-2xl" />
+          <div className="absolute -end-20 top-1/3 size-64 rounded-full bg-[#14532D]/60 blur-2xl" />
+          <div className="relative grid min-h-[calc(100dvh-12rem)] lg:grid-cols-[1.05fr_.95fr]">
+            <section className="flex flex-col justify-between p-7 sm:p-10 lg:p-14">
+              <div>
+                <div className="inline-flex items-center gap-3 rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+                  <Image src="/mark.png" alt="NEEDIT" width={36} height={36} priority className="size-8 object-contain" />
+                  <span className="text-lg font-extrabold tracking-tight text-[#0B3B36]">NeedIT</span>
                 </div>
-                <LanguageChoices />
+                <p className="mt-8 inline-flex rounded-full bg-[#A5E838] px-3.5 py-1 text-xs font-extrabold text-[#0B3B36]">{t("welcomeEyebrow")}</p>
+                <h1 className="mt-4 max-w-xl text-3xl font-extrabold leading-tight sm:text-5xl">{t("welcomeTitle")}</h1>
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">{t("welcomeBody")}</p>
               </div>
-              <div className="mb-6 grid grid-cols-2 rounded-2xl bg-slate-100 p-1.5">
-                <button
-                  type="button"
-                  className={`h-11 rounded-xl text-sm font-bold transition-all ${mode === "login" ? "bg-white text-slate-900 shadow-sm" : "text-muted hover:text-slate-800"}`}
-                  onClick={() => { setMode("login"); setError(null); }}
-                >
-                  {t("signIn")}
-                </button>
-                <button
-                  type="button"
-                  className={`h-11 rounded-xl text-sm font-bold transition-all ${mode === "register" ? "bg-white text-slate-900 shadow-sm" : "text-muted hover:text-slate-800"}`}
-                  onClick={() => { setMode("register"); setError(null); }}
-                >
-                  {t("register")}
-                </button>
+              <div className="mt-10 grid grid-cols-3 gap-3 text-center text-xs font-bold text-white/85">
+                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
+                  <LightningIcon className="size-5 text-[#A5E838]" />
+                  <span>{t("benefitFast")}</span>
+                </span>
+                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
+                  <PinIcon className="size-5 text-[#FDE047]" />
+                  <span>{t("benefitTrack")}</span>
+                </span>
+                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
+                  <LeafIcon className="size-5 text-[#A5E838]" />
+                  <span>{t("benefitLocal")}</span>
+                </span>
               </div>
-              <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4" noValidate>
-                {mode === "register" ? <><AuthField label={t("name")} value={name} onChange={setName} autoComplete="name" /><AuthField label={t("phone")} value={phone} onChange={setPhone} autoComplete="tel" inputMode="tel" /></> : null}
-                <AuthField label={t("email")} value={email} onChange={setEmail} autoComplete="email" type="email" />
-                <AuthField label={t("password")} value={password} onChange={setPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" />
-                {error ? <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-danger">{error}</p> : null}
-                {mode === "login" ? <button type="button" className="self-start text-xs font-bold text-accent-text hover:underline" onClick={() => void sendReset()} disabled={resetting}>{t("forgot")}</button> : null}
-                {resetNote ? <p className="text-xs text-muted">{resetNote}</p> : null}
-                <button type="submit" className={primaryButtonClass} disabled={pending}>{pending ? (mode === "login" ? t("signingIn") : t("creating")) : mode === "login" ? t("signInAction") : t("createAction")}</button>
-              </form>
-              <p className="mt-5 text-center text-xs leading-relaxed text-muted">{t("privacyNote")}</p>
-            </div>
-          </section>
+            </section>
+            <section className="m-3 flex items-center rounded-3xl bg-white p-6 text-[#0F2320] shadow-2xl sm:m-5 sm:p-8 lg:m-6 lg:p-10">
+              <div className="w-full">
+                <div className="mb-7 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[#14532D]">{t("hello")}</p>
+                    <h2 className="mt-1 text-2xl font-extrabold text-[#0F2320] sm:text-3xl">{mode === "login" ? t("signIn") : t("register")}</h2>
+                  </div>
+                  <LanguageChoices />
+                </div>
+                <div className="mb-6 grid grid-cols-2 rounded-full bg-[#F2F4F3] p-1">
+                  <button
+                    type="button"
+                    className={`h-10 rounded-full text-sm font-bold transition-all ${mode === "login" ? "bg-[#0B3B36] text-[#A5E838] shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
+                    onClick={() => { setMode("login"); setError(null); }}
+                  >
+                    {t("signIn")}
+                  </button>
+                  <button
+                    type="button"
+                    className={`h-10 rounded-full text-sm font-bold transition-all ${mode === "register" ? "bg-[#0B3B36] text-[#A5E838] shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
+                    onClick={() => { setMode("register"); setError(null); }}
+                  >
+                    {t("register")}
+                  </button>
+                </div>
+                <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4" noValidate>
+                  {mode === "register" ? <><AuthField label={t("name")} value={name} onChange={setName} autoComplete="name" /><AuthField label={t("phone")} value={phone} onChange={setPhone} autoComplete="tel" inputMode="tel" /></> : null}
+                  <AuthField label={t("email")} value={email} onChange={setEmail} autoComplete="email" type="email" />
+                  <AuthField label={t("password")} value={password} onChange={setPassword} autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" />
+                  {error ? <p className="rounded-2xl border border-red-200 bg-red-50 p-3 text-xs font-bold text-danger">{error}</p> : null}
+                  {mode === "login" ? <button type="button" className="self-start text-xs font-bold text-[#14532D] hover:underline" onClick={() => void sendReset()} disabled={resetting}>{t("forgot")}</button> : null}
+                  {resetNote ? <p className="text-xs text-[#5C6B67]">{resetNote}</p> : null}
+                  <button type="submit" className={primaryButtonClass} disabled={pending}>{pending ? (mode === "login" ? t("signingIn") : t("creating")) : mode === "login" ? t("signInAction") : t("createAction")}</button>
+                </form>
+                <p className="mt-5 text-center text-xs leading-relaxed text-[#5C6B67]">{t("privacyNote")}</p>
+              </div>
+            </section>
+          </div>
         </div>
+
+        {/* Guest Saved Wishlist Preview */}
+        {savedProducts.length > 0 && (
+          <section className="rounded-3xl border border-[#EAEFEA] bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <HeartIcon className="size-5 fill-[#C2410C] text-[#C2410C]" />
+                <h2 className="text-lg font-extrabold text-[#0F2320]">
+                  {isAr ? "قائمة المفضلة المحفوظة" : "Saved Wishlist"}
+                </h2>
+              </div>
+              <span className="rounded-full bg-[#F2F4F3] px-3 py-1 text-xs font-bold text-[#5C6B67]">
+                {savedProducts.length} {isAr ? "منتج" : "items"}
+              </span>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {savedProducts.map(({ product, store }) => (
+                <li key={product.id}>
+                  <ProductCard product={product} store={store} layout="shelf" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-5">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      {!ready ? <p className="text-sm text-muted">{t("signIn")}</p> : null}
+    <div className="flex flex-col gap-6 py-4">
+      <h1 className="text-2xl font-extrabold text-[#0F2320]">{t("title")}</h1>
+      {!ready ? <p className="text-sm text-[#5C6B67]">{t("signIn")}</p> : null}
       {ready && user ? (
-        <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs">
+        <section className="rounded-3xl border border-[#EAEFEA] bg-white p-6 shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
           <div className="flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-accent to-[#ff6657] text-xl font-black text-white shadow-sm">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#0B3B36] text-xl font-extrabold text-[#A5E838] shadow-sm">
               {user.name.slice(0, 1).toUpperCase()}
             </span>
             <div>
-              <h2 className="text-lg font-black text-slate-900">{user.name}</h2>
-              <p className="text-xs text-muted">{user.email}</p>
-              <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2.5 py-0.5 text-[10px] font-bold text-accent-text">
+              <h2 className="text-lg font-extrabold text-[#0F2320]">{user.name}</h2>
+              <p className="text-xs text-[#5C6B67]">{user.email}</p>
+              <span className="mt-1 inline-flex rounded-full bg-[#ECFDF3] px-2.5 py-0.5 text-[10px] font-bold text-[#14532D]">
                 {user.role === "ADMIN"
                   ? t("roleAdmin")
                   : user.role === "MERCHANT"
@@ -200,59 +248,61 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
           </div>
 
           {/* Eco Impact & Green Citizenship Stats */}
-          <div className="mt-5 rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-emerald-600/5 to-transparent p-4">
+          <div className="mt-5 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] p-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🌱</span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                  <LeafIcon className="size-5" />
+                </span>
                 <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider text-emerald-900">
-                    {locale === "ar" ? "أثري البيئي ومكافآت الاستدامة" : "My Eco Impact & Rewards"}
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3B36]">
+                    {isAr ? "أثري البيئي ومكافآت الاستدامة" : "My Eco Impact & Rewards"}
                   </h3>
-                  <p className="text-[11px] text-emerald-800 font-semibold">
-                    {locale === "ar" ? "وسام: بطل الاستدامة الذهبي 🌿" : "Tier: Gold Eco Champion 🌿"}
+                  <p className="text-[11px] text-[#14532D] font-bold">
+                    {isAr ? "وسام: بطل الاستدامة الذهبي" : "Tier: Gold Eco Champion"}
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+              <span className="rounded-full bg-[#0B3B36] px-3 py-1 text-[11px] font-extrabold text-[#A5E838]">
                 +180 Green Pts
               </span>
             </div>
 
             <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
-                <span className="block text-xs font-black text-slate-900">3.8 kg</span>
-                <span className="text-[10px] text-muted">
-                  {locale === "ar" ? "كربون تم توفيره" : "CO₂ Offset"}
+              <div className="rounded-xl bg-white p-2.5 border border-[#EAEFEA]">
+                <span className="block text-xs font-extrabold text-[#0F2320]">3.8 kg</span>
+                <span className="text-[10px] text-[#5C6B67]">
+                  {isAr ? "كربون تم توفيره" : "CO₂ Offset"}
                 </span>
               </div>
-              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
-                <span className="block text-xs font-black text-slate-900">9</span>
-                <span className="text-[10px] text-muted">
-                  {locale === "ar" ? "طلبات خضراء" : "Eco Orders"}
+              <div className="rounded-xl bg-white p-2.5 border border-[#EAEFEA]">
+                <span className="block text-xs font-extrabold text-[#0F2320]">9</span>
+                <span className="text-[10px] text-[#5C6B67]">
+                  {isAr ? "طلبات خضراء" : "Eco Orders"}
                 </span>
               </div>
-              <div className="rounded-xl bg-white/80 p-2 border border-emerald-200/50">
-                <span className="block text-xs font-black text-slate-900">27</span>
-                <span className="text-[10px] text-muted">
-                  {locale === "ar" ? "بلاستيك تم تجنبه" : "Plastics Saved"}
+              <div className="rounded-xl bg-white p-2.5 border border-[#EAEFEA]">
+                <span className="block text-xs font-extrabold text-[#0F2320]">27</span>
+                <span className="text-[10px] text-[#5C6B67]">
+                  {isAr ? "بلاستيك تم تجنبه" : "Plastics Saved"}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-2.5 border-t border-slate-100 pt-4">
+          <div className="mt-6 flex flex-col gap-2.5 border-t border-[#F0F2F0] pt-4">
             {user.role === "MERCHANT" ? (
-              <Link href="/merchant" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
+              <Link href="/merchant" className="inline-flex h-11 items-center justify-center rounded-full bg-[#F5F7F5] text-sm font-bold text-[#0F2320] transition hover:bg-[#ECFDF3]">
                 {t("merchant")}
               </Link>
             ) : null}
             {user.role === "ADMIN" ? (
-              <Link href="/admin" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
+              <Link href="/admin" className="inline-flex h-11 items-center justify-center rounded-full bg-[#F5F7F5] text-sm font-bold text-[#0F2320] transition hover:bg-[#ECFDF3]">
                 {t("admin")}
               </Link>
             ) : null}
             {user.role === "COURIER" ? (
-              <Link href="/courier" className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-50 text-sm font-bold text-slate-800 transition hover:bg-slate-100">
+              <Link href="/courier" className="inline-flex h-11 items-center justify-center rounded-full bg-[#F5F7F5] text-sm font-bold text-[#0F2320] transition hover:bg-[#ECFDF3]">
                 {t("courier")}
               </Link>
             ) : null}
@@ -262,19 +312,50 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
           </div>
         </section>
       ) : null}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">{t("language")}</h2>
+
+      {/* Saved Wishlist Section */}
+      <section className="rounded-3xl border border-[#EAEFEA] bg-white p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <HeartIcon className="size-5 fill-[#C2410C] text-[#C2410C]" />
+            <h2 className="text-lg font-extrabold text-[#0F2320]">
+              {isAr ? "قائمة المفضلة" : "Saved Wishlist"}
+            </h2>
+          </div>
+          <span className="rounded-full bg-[#F2F4F3] px-3 py-1 text-xs font-bold text-[#5C6B67]">
+            {savedProducts.length} {isAr ? "منتج" : "items"}
+          </span>
+        </div>
+        {savedProducts.length === 0 ? (
+          <p className="text-xs text-[#5C6B67]">
+            {isAr
+              ? "اضغط على أيقونة القلب في أي منتج لحفظه هنا للرجوع إليه لاحقاً."
+              : "Tap the heart icon on any product card to save favorites here for quick re-ordering."}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {savedProducts.map(({ product, store }) => (
+              <li key={product.id}>
+                <ProductCard product={product} store={store} layout="shelf" />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-[#EAEFEA] bg-white p-5 flex flex-col gap-3">
+        <h2 className="text-sm font-extrabold text-[#0F2320]">{t("language")}</h2>
         <LanguageChoices />
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold">{t("location")}</h2>
+      <section className="rounded-2xl border border-[#EAEFEA] bg-white p-5 flex flex-col gap-3">
+        <h2 className="text-sm font-extrabold text-[#0F2320]">{t("location")}</h2>
         <LocationChoices />
       </section>
-      <div className="flex flex-col gap-2">
-        <Link href="/orders" className="text-sm font-semibold text-accent-text">
+      <div className="flex flex-wrap gap-4 px-1">
+        <Link href="/orders" className="text-sm font-bold text-[#14532D] hover:underline">
           {t("orders")}
         </Link>
-        <Link href="/support" className="text-sm font-semibold text-accent-text">
+        <Link href="/support" className="text-sm font-bold text-[#14532D] hover:underline">
           {t("support")}
         </Link>
       </div>

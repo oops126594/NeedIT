@@ -110,12 +110,12 @@ export function OrderTracker({ id }: { id: string }) {
         <h1 className="text-2xl font-black text-slate-900">{textOf(order.storeName, locale)}</h1>
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-rose-200/80 bg-gradient-to-r from-rose-50 via-rose-50/60 to-orange-50/60 p-4 shadow-xs" aria-live="polite">
+      <div className="flex items-center gap-3 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] p-4 shadow-xs" aria-live="polite">
         <span className="relative flex size-3 items-center justify-center">
-          <span className="animate-ping absolute size-full rounded-full bg-accent opacity-75" />
-          <span className="relative size-2 rounded-full bg-accent" />
+          <span className="animate-ping absolute size-full rounded-full bg-[#16A34A] opacity-75" />
+          <span className="relative size-2 rounded-full bg-[#16A34A]" />
         </span>
-        <span className="text-sm font-bold text-accent-text">
+        <span className="text-sm font-bold text-[#14532D]">
           {order.frozenStatus
             ? t(`status.${order.status}`)
             : showCountdown && minutes
@@ -126,7 +126,7 @@ export function OrderTracker({ id }: { id: string }) {
         </span>
       </div>
 
-      <p className="text-xs font-semibold text-muted">
+      <p className="text-xs font-semibold text-[#5C6B67]">
         {order.courierName ? t("partnerNote", { name: order.courierName.split(" ")[0] ?? order.courierName }) : order.persistedStatus ? t("savedNote") : t("simulated")}
       </p>
 
@@ -138,12 +138,12 @@ export function OrderTracker({ id }: { id: string }) {
       />
 
       {order.frozenStatus ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm font-bold text-danger">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-sm font-bold text-danger">
           {t(`status.${order.status}`)}
         </div>
       ) : (
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <h2 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted">Delivery Progress</h2>
+        <div className="rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-xs">
+          <h2 className="mb-4 text-xs font-extrabold uppercase tracking-wider text-[#5C6B67]">Delivery Progress</h2>
           <ol className="relative flex flex-col gap-4">
             {ORDER_FLOW.map((step, index) => {
               const reached = currentIndex >= index;
@@ -151,20 +151,20 @@ export function OrderTracker({ id }: { id: string }) {
               return (
                 <li key={step} className="flex items-start gap-3.5" aria-current={current ? "step" : undefined}>
                   <span
-                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${
+                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-all duration-300 ${
                       reached
-                        ? "bg-accent text-white shadow-[0_2px_8px_rgba(255,71,66,0.35)]"
-                        : "border border-slate-200 bg-slate-50 text-slate-400"
-                    } ${current ? "ring-4 ring-accent/20 scale-110" : ""}`}
+                        ? "bg-[#0B3B36] text-[#A5E838] shadow-[0_2px_8px_rgba(11,59,54,0.28)]"
+                        : "border border-[#E5E7EB] bg-[#F5F7F5] text-slate-400"
+                    } ${current ? "ring-4 ring-[#A5E838]/40 scale-110" : ""}`}
                   >
                     {reached ? "✓" : index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className={`block text-sm font-bold ${reached ? "text-slate-900" : "text-slate-400"}`}>
+                    <span className={`block text-sm font-bold ${reached ? "text-[#0F2320]" : "text-slate-400"}`}>
                       {t(`status.${step}`)}
                     </span>
                     {current ? (
-                      <span className="mt-0.5 block text-xs font-medium text-muted">
+                      <span className="mt-0.5 block text-xs font-medium text-[#5C6B67]">
                         {t(`detail.${step}`)}
                       </span>
                     ) : null}
@@ -212,9 +212,9 @@ export function OrderTracker({ id }: { id: string }) {
             <dt>{tCart("delivery")}</dt>
             <dd className="font-semibold tabular-nums text-slate-900">{formatSar(order.deliveryFeeHalalas, locale)}</dd>
           </div>
-          <div className="flex justify-between text-base font-black text-slate-900">
+          <div className="flex justify-between text-base font-extrabold text-[#0F2320]">
             <dt>{tCart("total")}</dt>
-            <dd className="tabular-nums text-accent-text">{formatSar(order.totalHalalas, locale)}</dd>
+            <dd className="tabular-nums text-[#14532D]">{formatSar(order.totalHalalas, locale)}</dd>
           </div>
         </dl>
         <div className="mt-4 rounded-2xl bg-slate-50 p-3.5 text-xs text-muted border border-slate-100">
@@ -297,7 +297,7 @@ export function OrderTracker({ id }: { id: string }) {
         <div>
           <h2 className="text-sm font-semibold">{t("rate")}</h2>
           {order.rating ? (
-            <p className="mt-2 text-sm text-accent-text">
+            <p className="mt-2 text-sm font-bold text-[#14532D]">
               {t("thanks")} {"★".repeat(order.rating)}
             </p>
           ) : (
@@ -306,7 +306,7 @@ export function OrderTracker({ id }: { id: string }) {
                 <button
                   key={star}
                   type="button"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-line text-lg"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-lg text-[#0B3B36] hover:bg-[#A5E838] transition"
                   aria-label={t("star", { count: star })}
                   onClick={() => {
                     if (order.persistedStatus) {
@@ -331,7 +331,7 @@ export function OrderTracker({ id }: { id: string }) {
           )}
         </div>
       ) : null}
-      <Link href={`/support?order=${order.id}`} className="text-sm font-semibold text-accent-text">
+      <Link href={`/support?order=${order.id}`} className="text-sm font-bold text-[#14532D] hover:underline">
         {t("support")}
       </Link>
     </div>

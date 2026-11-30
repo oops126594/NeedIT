@@ -79,45 +79,45 @@ export function OrderHistory() {
               <li key={request.id} className="friendly-card rounded-2xl p-4">
                 <span className="flex items-start justify-between gap-3">
                   <span><span className="block font-bold">{request.kind === "HOME_DELIVERY" ? t("serviceDelivery") : t("serviceFuel")}</span><span className="mt-1 block text-xs text-muted">{request.id}</span></span>
-                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-text">{t(`serviceStatus.${request.status}`)}</span>
+                  <span className="rounded-full bg-[#ECFDF3] px-2.5 py-1 text-xs font-bold text-[#14532D]">{t(`serviceStatus.${request.status}`)}</span>
                 </span>
-                <span className="mt-3 flex justify-between text-sm"><span className="text-muted">{formatTime(request.createdAt, locale)}</span><strong>{formatSar(request.estimatedTotalHalalas, locale)}</strong></span>
+                <span className="mt-3 flex justify-between text-sm"><span className="text-[#5C6B67]">{formatTime(request.createdAt, locale)}</span><strong className="text-[#0F2320]">{formatSar(request.estimatedTotalHalalas, locale)}</strong></span>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
       {rows.length === 0 ? (
-        <>
-          <p className="text-muted">{t("empty")}</p>
-          <Link href="/" className={primaryButtonClass}>
+        <div className="rounded-3xl border border-[#EAEFEA] bg-white p-10 text-center">
+          <p className="text-sm font-semibold text-[#5C6B67] mb-4">{t("empty")}</p>
+          <Link href="/" className={`${primaryButtonClass} max-w-xs mx-auto`}>
             {t("emptyAction")}
           </Link>
-        </>
+        </div>
       ) : (
         <ul className="flex flex-col gap-3.5">
           {rows.map((order) => (
             <li key={order.id}>
               <Link
                 href={`/orders/${order.id}`}
-                className="group block rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-md"
+                className="group block rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B36] hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="font-bold text-slate-900 group-hover:text-accent-text transition-colors">
+                    <span className="font-extrabold text-[#0F2320] group-hover:text-[#14532D] transition-colors">
                       {order.id}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted">{textOf(order.storeName, locale)}</span>
+                    <span className="mt-0.5 block text-xs text-[#5C6B67]">{textOf(order.storeName, locale)}</span>
                   </div>
-                  <span className="text-base font-black tabular-nums text-slate-900">
+                  <span className="text-base font-extrabold tabular-nums text-[#0F2320]">
                     {formatSar(order.totalHalalas, locale)}
                   </span>
                 </div>
-                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-bold text-accent-text">
+                <div className="mt-3 flex items-center justify-between border-t border-[#F0F2F0] pt-2.5 text-xs">
+                  <span className="rounded-full bg-[#ECFDF3] px-2.5 py-0.5 font-bold text-[#14532D]">
                     {t(`status.${order.status}`)}
                   </span>
-                  <span className="font-medium text-muted">{formatTime(order.createdAt, locale)}</span>
+                  <span className="font-medium text-[#5C6B67]">{formatTime(order.createdAt, locale)}</span>
                 </div>
               </Link>
             </li>

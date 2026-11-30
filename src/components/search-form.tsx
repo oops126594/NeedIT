@@ -275,14 +275,14 @@ export function SearchForm({
           aria-describedby={error ? `${fieldId}-error` : phase !== "idle" ? `${fieldId}-listening` : undefined}
           className={
             variant === "bar"
-              ? "h-10.5 w-full rounded-2xl border border-slate-200/90 bg-slate-50/70 ps-10 pe-11 text-sm text-slate-900 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] transition-all duration-200 placeholder:text-slate-400 focus:border-accent focus:bg-white focus:ring-4 focus:ring-accent/15 focus:outline-none"
-              : "h-14 w-full rounded-2xl border border-slate-200/80 bg-white ps-12 pe-14 text-base text-slate-900 shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-200 placeholder:text-slate-400 focus:border-accent focus:ring-4 focus:ring-accent/15 focus:outline-none"
+              ? "h-10.5 w-full rounded-full border border-[#E5E7EB] bg-[#F5F7F5] ps-10 pe-11 text-sm text-[#0F2320] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#0B3B36] focus:bg-white focus:ring-4 focus:ring-[#A5E838]/30 focus:outline-none"
+              : "h-14 w-full rounded-2xl border border-[#E5E7EB] bg-white ps-12 pe-14 text-base text-[#0F2320] shadow-[0_8px_30px_rgb(11,59,54,0.06)] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#0B3B36] focus:ring-4 focus:ring-[#A5E838]/30 focus:outline-none"
           }
         />
         <button
           type="submit"
           aria-label={t("searchSubmit")}
-          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-accent"
+          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#5C6B67] transition-colors group-focus-within:text-[#0B3B36]"
         >
           <SearchIcon className={variant === "bar" ? "size-4" : "size-5"} />
         </button>
@@ -291,22 +291,22 @@ export function SearchForm({
           aria-label={phase === "preparing" ? t("voicePreparing") : phase === "listening" ? t("voiceListening") : t("voice")}
           aria-pressed={phase !== "idle"}
           onClick={() => void dictate()}
-          className={`absolute end-2 top-1/2 inline-flex size-8.5 -translate-y-1/2 items-center justify-center rounded-xl transition-all duration-200 ${
+          className={`absolute end-2 top-1/2 inline-flex size-8.5 -translate-y-1/2 items-center justify-center rounded-full transition-all duration-200 ${
             phase !== "idle"
-              ? "bg-gradient-to-tr from-accent to-[#ff7563] text-white shadow-[0_0_0_5px_rgba(255,71,66,0.2)] scale-105"
-              : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:scale-95"
+              ? "bg-[#0B3B36] text-[#A5E838] shadow-[0_0_0_5px_rgba(165,232,56,0.3)] scale-105"
+              : "text-[#5C6B67] hover:bg-[#F2F4F3] hover:text-[#0B3B36] active:scale-95"
           }`}
         >
           <MicIcon className="size-4" />
-          {phase === "listening" ? <span className="absolute inset-0 animate-ping rounded-xl border-2 border-accent/60" aria-hidden="true" /> : null}
+          {phase === "listening" ? <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#A5E838]/80" aria-hidden="true" /> : null}
         </button>
       </div>
       {phase !== "idle" ? (
-        <div id={`${fieldId}-listening`} className="animate-slide-down flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/90 px-3.5 py-2 text-sm font-semibold text-accent-text shadow-sm backdrop-blur">
+        <div id={`${fieldId}-listening`} className="animate-slide-down flex items-center gap-3 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] px-3.5 py-2 text-sm font-semibold text-[#14532D] shadow-sm">
           <span className="flex items-center gap-2">
             <span className="relative flex size-2 items-center justify-center">
-              <span className="animate-ping absolute size-full rounded-full bg-accent opacity-75" />
-              <span className="relative size-1.5 rounded-full bg-accent" />
+              <span className="animate-ping absolute size-full rounded-full bg-[#16A34A] opacity-75" />
+              <span className="relative size-1.5 rounded-full bg-[#16A34A]" />
             </span>
             <span>{phase === "preparing" ? t("voicePreparing") : t("voiceListening")}</span>
           </span>
@@ -315,7 +315,7 @@ export function SearchForm({
               {[0.4, 0.7, 1, 0.7, 0.4].map((weight, index) => (
                 <span
                   key={index}
-                  className="w-1 rounded-full bg-accent transition-[height] duration-100"
+                  className="w-1 rounded-full bg-[#14532D] transition-[height] duration-100"
                   style={{ height: `${Math.max(4, audioLevel * weight * 22)}px` }}
                 />
               ))}

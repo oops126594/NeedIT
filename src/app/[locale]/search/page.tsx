@@ -49,45 +49,44 @@ export default async function SearchPage({
       </h1>
       {result.query ? <ViewBeacon event="search_completed" id={result.query} count={result.hits.length} /> : null}
       {result.query && result.hits.length === 0 ? (
-        <div className="rounded-2xl border border-line px-4 py-6">
-          <p className="font-semibold">{t("empty")}</p>
-          <p className="mt-1 text-sm text-muted">{t("emptyHint")}</p>
+        <div className="rounded-2xl border border-[#EAEFEA] bg-white px-5 py-8 text-center">
+          <p className="font-bold text-[#0F2320]">{t("empty")}</p>
+          <p className="mt-1 text-sm text-[#5C6B67]">{t("emptyHint")}</p>
         </div>
       ) : null}
       {best ? (
         <>
-          <section className="overflow-hidden rounded-[2.25rem] border border-rose-200/70 bg-gradient-to-br from-white via-white to-rose-50/50 p-5 shadow-[0_16px_40px_-10px_rgba(255,71,66,0.12)] sm:p-7">
-            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-[#ff6657] px-3.5 py-1 text-xs font-black uppercase tracking-wider text-white shadow-xs">
-              <span>★</span>
+          <section className="overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-[0_12px_32px_-12px_rgba(11,59,54,0.1)] sm:p-7">
+            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#0B3B36] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#A5E838]">
+              <StarIcon className="size-3.5 fill-[#A5E838] text-[#A5E838]" />
               <span>{t("bestMatch")}</span>
             </div>
             <div className="grid gap-6 md:grid-cols-[minmax(240px,.85fr)_1.15fr] md:items-center">
               <Link
                 href={`/products/${best.product.id}`}
-                className="group relative flex aspect-square max-h-80 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-b from-[#faf9f6] via-[#f7f6f2] to-[#f0efe9] p-6 ring-1 ring-black/[0.04]"
+                className="group relative flex aspect-square max-h-80 items-center justify-center overflow-hidden rounded-2xl bg-[#F8FAF8] p-6 border border-[#EAEFEA]"
               >
-                <span className="absolute bottom-4 h-6 w-2/3 rounded-full bg-slate-900/10 blur-xl transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
                 <img
                   src={productImage(best.product.id, best.product.categoryId)}
                   alt={textOf(best.product.name, locale)}
-                  className="relative size-full object-contain transition-transform duration-500 ease-out group-hover:scale-110"
+                  className="relative size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
                 />
               </Link>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-accent-text">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#14532D]">
                   {categories(best.product.categoryId)} · {textOf(best.product.brand, locale)}
                 </p>
                 <Link
                   href={`/products/${best.product.id}`}
-                  className="mt-1.5 block text-2xl font-black tracking-tight text-slate-900 transition-colors hover:text-accent-text sm:text-3xl"
+                  className="mt-1.5 block text-2xl font-extrabold tracking-tight text-[#0F2320] transition-colors hover:text-[#14532D] sm:text-3xl"
                 >
                   {textOf(best.product.name, locale)}
                 </Link>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#5C6B67]">
                   {textOf(best.product.description, locale)}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <strong className="text-2xl font-black tabular-nums text-slate-900">
+                  <strong className="text-2xl font-extrabold tabular-nums text-[#0F2320]">
                     {formatSar(best.product.priceHalalas, locale)}
                   </strong>
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800">
@@ -95,20 +94,20 @@ export default async function SearchPage({
                     <span>{formatNumber(best.store.rating, locale, 1)}</span>
                   </span>
                 </div>
-                <p className="mt-2 text-xs font-semibold text-muted">
+                <p className="mt-2 text-xs font-semibold text-[#5C6B67]">
                   {textOf(best.store.name, locale)} · {tCommon("deliveryWindow", { min: formatNumber(best.store.deliveryMinMinutes, locale), max: formatNumber(best.store.deliveryMaxMinutes, locale) })}
                 </p>
                 <div className="mt-5 max-w-xs">
-                  <AddToCart productId={best.product.id} />
+                  <AddToCart productId={best.product.id} withQuantity />
                 </div>
               </div>
             </div>
           </section>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-            <h2 className="text-xl font-extrabold text-slate-900">
+            <h2 className="text-xl font-extrabold text-[#0F2320]">
               {result.hits.length > 1 ? t("moreMatches") : t("resultCount", { count: 1 })}
             </h2>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-muted">
+            <span className="rounded-full bg-[#F2F4F3] px-3 py-1 text-xs font-bold text-[#5C6B67]">
               {t("resultCount", { count: result.hits.length })}
             </span>
           </div>

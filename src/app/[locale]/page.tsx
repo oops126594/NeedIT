@@ -1,72 +1,70 @@
-import { categoryImage } from "@/lib/photos";
+import { categoryImage, productImage } from "@/lib/photos";
 import { RecentSearches } from "@/components/recent-searches";
 import { Link } from "@/i18n/navigation";
 import { CATEGORY_IDS } from "@/lib/catalog";
 import { readCatalog } from "@/lib/records";
 import { resolveLocale } from "@/lib/locale";
-import { ArrowRightIcon, SparklesIcon } from "@/components/icons";
+import {
+  ArrowRightIcon,
+  BagIcon,
+  LightningIcon,
+  PinIcon,
+  ShieldCheckIcon,
+  StoreIcon,
+} from "@/components/icons";
 import { getTranslations } from "next-intl/server";
 import { FlashDeals, type FlashDealItem } from "@/components/flash-deals";
 import { StorefrontShelf } from "@/components/storefront-shelf";
+import { ProductCard } from "@/components/product-card";
+import { StoreCard } from "@/components/store-card";
 import { MARKETPLACE_CATEGORIES } from "@/lib/commercial-marketplace-catalog";
+import type { CategoryId } from "@/lib/types";
 
-const PROMOS = [
-  {
-    href: "/search?q=iPhone%20charger",
-    title: "promoTechTitle",
-    body: "promoTechBody",
-    tag: "TECH DEALS",
-    gradient: "from-[#0f766e] via-[#0d9488] to-[#14b8a6]",
-    image: "/products/wall-charger.jpg",
-  },
-  {
-    href: "/search?q=birthday%20balloons",
-    title: "promoPartyTitle",
-    body: "promoPartyBody",
-    tag: "PARTY ESSENTIALS",
-    gradient: "from-[#b45309] via-[#d97706] to-[#f59e0b]",
-    image: "/products/balloons.jpg",
-  },
-  {
-    href: "/categories/home",
-    title: "promoHomeTitle",
-    body: "promoHomeBody",
-    tag: "HOME FAVORITES",
-    gradient: "from-[#4338ca] via-[#6366f1] to-[#818cf8]",
-    image: "/products/drawer.jpg",
-  },
-] as const;
+const HERO_CATEGORIES: Array<{
+  id: CategoryId;
+  subEn: string;
+  subAr: string;
+}> = [
+  { id: "groceries", subEn: "Local market", subAr: "بقالة محلية" },
+  { id: "bakery", subEn: "Fresh daily", subAr: "مخبز طازج" },
+  { id: "coffee", subEn: "Specialty V60", subAr: "قهوة مختصة" },
+  { id: "tech", subEn: "15m dispatch", subAr: "توصيل ١٥ د" },
+  { id: "perfume", subEn: "Oud & gifts", subAr: "عود وهدايا" },
+];
 
 const SERVICES = [
   {
     href: "/services/delivery",
-    icon: "🛵",
+    icon: "lightning",
     title: "deliveryTitle",
     body: "deliveryBody",
-    tone: "bg-emerald-50 text-emerald-700 border-emerald-100",
   },
   {
     href: "/services/fuel",
-    icon: "⛽",
+    icon: "pin",
     title: "fuelTitle",
     body: "fuelBody",
-    tone: "bg-amber-50 text-amber-700 border-amber-100",
   },
   {
     href: "/support",
-    icon: "🧰",
+    icon: "shield",
     title: "homeHelpTitle",
     body: "homeHelpBody",
-    tone: "bg-indigo-50 text-indigo-700 border-indigo-100",
   },
   {
-    href: "/support",
-    icon: "✨",
+    href: "/stores",
+    icon: "bag",
     title: "moreTitle",
     body: "moreBody",
-    tone: "bg-rose-50 text-rose-700 border-rose-100",
   },
 ] as const;
+
+function ServiceGlyph({ kind }: { kind: (typeof SERVICES)[number]["icon"] }) {
+  if (kind === "lightning") return <LightningIcon className="size-5" />;
+  if (kind === "pin") return <PinIcon className="size-5" />;
+  if (kind === "shield") return <ShieldCheckIcon className="size-5" />;
+  return <BagIcon className="size-5" />;
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   await resolveLocale(params);
@@ -75,13 +73,36 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = await getTranslations("Home");
   const categories = await getTranslations("Categories");
   const catalog = await readCatalog();
+
   const available = catalog.products.flatMap((product) => {
     const store = catalog.stores.find((item) => item.id === product.storeId);
     if (!store || !store.isOpen || product.stock === "OUT_OF_STOCK") return [];
     return [{ product, store }];
   });
 
-  // Featured flash deals
+  // Curate 10 diverse items across categories for "You might need"
+  const featuredPicks: typeof available = [];
+  const seenCategories = new Set<string>();
+  for (const entry of available) {
+    if (featuredPicks.length >= 10) break;
+    if (!seenCategories.has(entry.product.categoryId)) {
+      seenCategories.add(entry.product.categoryId);
+      featuredPicks.push(entry);
+    }
+  }
+  for (const entry of available) {
+    if (featuredPicks.length >= 10) break;
+    if (!featuredPicks.some((pick) => pick.product.id === entry.product.id)) {
+      featuredPicks.push(entry);
+    }
+  }
+
+  const featuredStores = (
+    catalog.stores.filter((store) => store.isOpen).length >= 4
+      ? catalog.stores.filter((store) => store.isOpen)
+      : catalog.stores
+  ).slice(0, 4);
+
   const flashTargetIds = [
     "taib-royal-oud",
     "pixel-keyboard",
@@ -114,8 +135,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     .filter((item): item is FlashDealItem => Boolean(item));
 
   if (flashDeals.length < 4) {
-    const remaining = available.slice(0, 6);
-    remaining.forEach((item, index) => {
+    available.slice(0, 6).forEach((item, index) => {
       if (flashDeals.length >= 6) return;
       if (flashDeals.some((d) => d.product.id === item.product.id)) return;
       const discountPercent = discounts[index % discounts.length];
@@ -130,208 +150,351 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      {/* Hero Showcase Section */}
-      <section className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-br from-[#ff385c] via-[#ff4d42] to-[#f97316] text-white shadow-[0_24px_60px_-12px_rgba(255,71,66,0.35)]">
-        {/* Ambient Glow Orbs */}
-        <div className="animate-float pointer-events-none absolute -end-16 -top-20 size-72 rounded-full bg-white/20 blur-3xl" />
-        <div className="animate-float-delayed pointer-events-none absolute -bottom-24 start-1/4 size-64 rounded-full bg-amber-300/25 blur-3xl" />
+    <div className="flex flex-col gap-6 sm:gap-8">
+      {/* Mobile Curved Forest Category Strip (Matches Mobile Reference Mockup) */}
+      <section className="-mx-4 -mt-4 md:hidden">
+        <div className="relative bg-[#0B3B36] pt-3 pb-11">
+          {/* Convex light dome rising at the bottom edge */}
+          <svg
+            viewBox="0 0 390 46"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-11 w-full fill-[#F5F7F5]"
+          >
+            <path d="M0,44 Q195,0 390,44 L390,46 L0,46 Z" />
+          </svg>
+        </div>
 
-        <div className="relative flex flex-col gap-6 p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:p-12">
-          <div className="max-w-xl">
-            {/* Live Status Pill */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-3.5 py-1 text-xs font-bold text-white shadow-xs backdrop-blur-md">
-              <span className="relative flex size-2 items-center justify-center">
-                <span className="animate-ping absolute size-full rounded-full bg-emerald-300 opacity-80" />
-                <span className="relative size-1.5 rounded-full bg-emerald-400" />
+        <div className="relative z-10 -mt-14 grid grid-cols-4 gap-2 px-3">
+          {HERO_CATEGORIES.slice(0, 4).map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/categories/${cat.id}`}
+              className="group flex flex-col items-center text-center"
+            >
+              <span className="flex size-16 items-center justify-center rounded-full border-4 border-[#F5F7F5] bg-[#FDEBC8] p-1.5 shadow-sm transition-transform group-active:scale-95">
+                <img
+                  src={categoryImage(cat.id)}
+                  alt=""
+                  className="size-full rounded-full object-cover"
+                />
               </span>
-              <span>{t("tagline")}</span>
-              <span className="text-white/40">·</span>
-              <span className="text-white/90">⚡ 15–25m</span>
-            </div>
+              <span className="mt-1.5 line-clamp-1 text-[11px] font-bold text-[#0F2320]">
+                {categories(cat.id)}
+              </span>
+            </Link>
+          ))}
+        </div>
 
-            <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl sm:leading-[1.12]">
-              {t("headline")}
+        {/* Indicator + Quick Links */}
+        <div className="mt-2.5 flex items-center justify-center gap-1.5">
+          <span className="h-1 w-4 rounded-full bg-[#CBD5E1]" />
+          <span className="size-1.5 rounded-full bg-[#C2410C]" />
+          <span className="h-1 w-4 rounded-full bg-[#CBD5E1]" />
+        </div>
+      </section>
+
+      {/* Desktop Gromuse Dark Forest Curved Hero */}
+      <section className="hidden md:block relative overflow-hidden rounded-[26px] bg-[#0B3B36] text-white shadow-sm">
+        {/* Subtle translucent outline background texture */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 900 340"
+          className="pointer-events-none absolute inset-0 size-full opacity-[0.07]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <circle cx="90" cy="60" r="48" />
+          <circle cx="820" cy="70" r="62" />
+          <path d="M220 280 C250 220, 320 220, 350 280" />
+          <path d="M510 50 Q550 110 590 50 T670 50" />
+          <rect x="640" y="210" width="76" height="90" rx="18" transform="rotate(-12 640 210)" />
+        </svg>
+
+        <div className="relative z-10 grid items-center gap-8 px-10 pt-10 pb-16 lg:grid-cols-12 lg:px-14">
+          <div className="lg:col-span-7 space-y-5">
+            <h1 className="max-w-lg text-3xl font-extrabold tracking-tight text-white lg:text-[42px] lg:leading-[1.12]">
+              {isAr
+                ? "نوصّل المتاجر المحلية إلى باب بيتك"
+                : "We bring the store to your door"}
             </h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/90 sm:text-base">
+
+            <p className="max-w-md text-sm leading-relaxed text-white/75">
               {t("bannerBody")}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/instant"
-                className="group inline-flex h-12 items-center gap-2 rounded-2xl bg-slate-950 px-6 text-sm font-black text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-900 active:scale-95"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#A5E838] px-7 text-sm font-extrabold text-[#0B3B36] shadow-xs transition hover:bg-[#97DC28] active:scale-95"
               >
-                <span>⚡ Instant Mart</span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-400">
-                  15 MIN
-                </span>
-                <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+                <span>{isAr ? "تسوق الآن" : "Shop now"}</span>
+                <ArrowRightIcon className="size-4 rtl:rotate-180" />
               </Link>
               <Link
-                href="/search?q=phone%20charger"
-                className="group inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-5 text-sm font-black text-[#ff4742] shadow-[0_8px_20px_rgba(0,0,0,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(0,0,0,0.18)] active:scale-95"
+                href="/stores"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 text-xs font-bold text-white transition hover:bg-white/15"
               >
-                <span>{t("findIt")}</span>
-              </Link>
-              <Link
-                href="/services/delivery"
-                className="inline-flex h-12 items-center rounded-2xl border border-white/35 bg-white/10 px-5 text-sm font-bold text-white backdrop-blur-sm transition-all duration-200 hover:bg-white/20 active:scale-95"
-              >
-                {t("servicesTitle")}
+                <StoreIcon className="size-4 text-[#A5E838]" />
+                <span>{isAr ? "استكشف المتاجر" : "Explore stores"}</span>
               </Link>
             </div>
-
-            {/* Quick Feature Chips */}
-            <div className="mt-8 flex flex-wrap gap-4 text-xs font-semibold text-white/80">
-              <span className="flex items-center gap-1.5">
-                <span className="text-amber-300">⚡</span> {t("statsSpeed")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-emerald-300">🏪</span> {t("statsStores")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-cyan-300">📦</span> {t("statsProducts")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="text-amber-300">★</span> {t("statsRating")}
-              </span>
-            </div>
-
-            {/* Popular Search Tags */}
-            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-white/70 font-medium">{t("popularTags")}</span>
-              {[
-                { q: "iPhone charger", label: "iPhone charger" },
-                { q: "V60", label: "Specialty V60" },
-                { q: "oud", label: "Royal Oud" },
-                { q: "keyboard", label: "Gaming Keyboard" },
-                { q: "dates", label: "Sweets & Dates" },
-              ].map((item) => (
-                <Link
-                  key={item.q}
-                  href={`/search?q=${encodeURIComponent(item.q)}`}
-                  className="rounded-full bg-white/15 px-3 py-1 font-semibold text-white/95 backdrop-blur-sm transition hover:bg-white/30 hover:scale-105 active:scale-95"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
           </div>
 
-          {/* Right Floating Showcase Element */}
-          <div className="relative mt-4 flex shrink-0 justify-center lg:mt-0">
-            <div className="relative flex items-center justify-center">
-              {/* Main Brand Hub Card */}
-              <div className="group relative flex flex-col items-center justify-center rounded-3xl border border-white/25 bg-white/15 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-                <img
-                  src="/logo.png"
-                  alt="NEEDIT"
-                  className="h-20 w-auto drop-shadow-2xl transition-transform duration-500 group-hover:scale-105 sm:h-28 pointer-events-none"
-                />
-
-                {/* Floating micro badges */}
-                <div className="animate-float absolute -bottom-3 -start-4 flex items-center gap-1.5 rounded-2xl border border-white/40 bg-white/95 px-3.5 py-2 text-xs font-black text-slate-900 shadow-xl backdrop-blur-md">
-                  <span className="text-amber-500 text-sm">★</span>
-                  <span>4.9</span>
-                  <span className="text-[10px] text-slate-400 font-semibold">{isAr ? "(٢,٤٠٠+ تقييم)" : "(2.4k+ reviews)"}</span>
+          {/* Right Bag / Essential Picks Visual Composition */}
+          <div className="lg:col-span-5 flex items-center justify-center">
+            <div className="relative flex w-full max-w-[330px] flex-col items-center">
+              {/* Popping Essentials Above Bag Rim */}
+              <div className="relative z-0 -mb-6 flex items-end justify-center gap-2 px-4">
+                <div className="size-20 -rotate-12 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg">
+                  <img
+                    src="/products/salla-milk.jpg"
+                    alt=""
+                    className="size-full object-cover"
+                  />
                 </div>
-
-                <div className="animate-float-delayed absolute -end-4 -top-3 flex items-center gap-1.5 rounded-2xl border border-white/40 bg-white/95 px-3 py-1.5 text-xs font-black text-slate-900 shadow-xl backdrop-blur-md">
-                  <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
-                  <span className="text-emerald-700 font-bold">{isAr ? "٤٠ متجراً نشطاً" : "40 Stores Live"}</span>
+                <div className="size-24 -translate-y-2 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-xl">
+                  <img
+                    src="/products/forn-croissant.jpg"
+                    alt=""
+                    className="size-full object-cover"
+                  />
                 </div>
-              </div>
-
-              {/* Orbiting Satellite Packshots */}
-              <div className="hidden sm:block absolute -top-8 -start-14 animate-float">
-                <div className="flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 p-1.5 pe-3.5 shadow-xl backdrop-blur-md">
-                  <div className="size-10 rounded-xl img-stage p-1 product-shadow flex items-center justify-center">
-                    <img src="/products/forn-croissant.jpg" alt="" className="size-full object-contain" />
-                  </div>
-                  <div className="text-start">
-                    <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "كرواسون فرنسي" : "French Croissant"}</p>
-                    <p className="text-[9px] font-bold text-emerald-600">⚡ 12m</p>
-                  </div>
+                <div className="size-20 rotate-12 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg">
+                  <img
+                    src="/products/salla-bananas.jpg"
+                    alt=""
+                    className="size-full object-cover"
+                  />
                 </div>
               </div>
 
-              <div className="hidden sm:block absolute -bottom-6 -end-10 animate-float-delayed">
-                <div className="flex items-center gap-2.5 rounded-2xl border border-white/30 bg-white/95 p-1.5 pe-3.5 shadow-xl backdrop-blur-md">
-                  <div className="size-10 rounded-xl img-stage p-1 product-shadow flex items-center justify-center">
-                    <img src="/products/wall-charger.jpg" alt="" className="size-full object-contain" />
-                  </div>
-                  <div className="text-start">
-                    <p className="text-[10px] font-black text-slate-900 leading-tight">{isAr ? "شاحن سريع" : "Fast Charger"}</p>
-                    <p className="text-[9px] font-bold text-emerald-600">⚡ 15m</p>
-                  </div>
+              {/* Signature Emerald Tote Bag Body */}
+              <div className="relative z-10 flex w-64 flex-col items-center rounded-b-3xl rounded-t-xl border border-white/15 bg-gradient-to-b from-[#166534] to-[#0E4A2C] px-5 pt-5 pb-6 shadow-2xl">
+                <div className="mb-3 h-2 w-16 rounded-full bg-white/20" />
+                <div className="flex items-center gap-2 rounded-full bg-[#0B3B36]/80 px-4 py-1.5 border border-[#A5E838]/30">
+                  <span className="size-2 rounded-full bg-[#A5E838]" />
+                  <span className="text-xs font-extrabold tracking-wide text-white">
+                    NeedIT Express
+                  </span>
                 </div>
+                <p className="mt-2.5 text-[11px] font-semibold text-[#A5E838]">
+                  {isAr ? "توصيل ١٥–٢٥ دقيقة · الدفع عند الاستلام" : "15-25 min delivery · Cash on delivery"}
+                </p>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Bottom Concave Curve Into Light Page Canvas */}
+        <svg
+          viewBox="0 0 1440 42"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 w-full fill-[#F5F7F5]"
+        >
+          <path d="M0,18 Q720,44 1440,18 L1440,42 L0,42 Z" />
+        </svg>
       </section>
 
-      {/* Why Riyadh Chooses NEEDIT Section */}
-      <section className="rounded-3xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/60 p-6 shadow-xs sm:p-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-text">
-            ⚡ NEEDIT EXPERIENCE
-          </p>
-          <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-            {t("whyTitle")}
-          </h2>
-          <p className="mt-1 text-xs text-muted sm:text-sm">
-            {t("whySubtitle")}
-          </p>
-        </div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-accent/30 hover:shadow-md">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-50 text-2xl text-accent-text">
-              🔍
-            </span>
+      {/* Desktop Category Cards + Bright Lime "See all" Tile */}
+      <section className="hidden md:grid grid-cols-6 gap-3.5">
+        {HERO_CATEGORIES.map((cat) => (
+          <Link
+            key={cat.id}
+            href={`/categories/${cat.id}`}
+            className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl border border-[#EAEFEA] bg-white p-3.5 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition hover:-translate-y-0.5 hover:border-[#B9D4CA] hover:shadow-md"
+          >
             <div>
-              <h3 className="font-extrabold text-slate-900">{t("whyStep1Title")}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-muted">{t("whyStep1Body")}</p>
+              <h2 className="line-clamp-1 text-sm font-extrabold text-[#0F2320] group-hover:text-[#14532D]">
+                {categories(cat.id)}
+              </h2>
+              <p className="text-[11px] font-medium text-[#5C6B67]">
+                {isAr ? cat.subAr : cat.subEn}
+              </p>
             </div>
-          </div>
+            <div className="ms-auto size-12 overflow-hidden rounded-xl bg-[#F5F7F5]">
+              <img
+                src={categoryImage(cat.id)}
+                alt=""
+                className="size-full object-cover transition-transform duration-300 group-hover:scale-110"
+              />
+            </div>
+          </Link>
+        ))}
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-accent/30 hover:shadow-md">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-2xl text-amber-600">
-              📦
-            </span>
-            <div>
-              <h3 className="font-extrabold text-slate-900">{t("whyStep2Title")}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-muted">{t("whyStep2Body")}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-accent/30 hover:shadow-md">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600">
-              🛵
-            </span>
-            <div>
-              <h3 className="font-extrabold text-slate-900">{t("whyStep3Title")}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-muted">{t("whyStep3Body")}</p>
-            </div>
-          </div>
-        </div>
+        {/* Vertical Bright Lime "See all" Card */}
+        <Link
+          href="/categories"
+          className="group flex h-28 flex-col items-center justify-center gap-2 rounded-2xl bg-[#A5E838] p-3 text-center text-[#0B3B36] shadow-xs transition hover:bg-[#97DC28] active:scale-95"
+        >
+          <span className="flex size-10 items-center justify-center rounded-full bg-white text-[#0B3B36] shadow-xs transition-transform group-hover:translate-x-0.5">
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
+          </span>
+          <span className="text-xs font-extrabold tracking-tight">
+            {isAr ? "عرض الكل" : "See all"}
+          </span>
+        </Link>
       </section>
 
-      {/* Services Bento Grid */}
+      {/* "You might need" 5-Column Product Shelf */}
       <section>
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-accent-text">
-              <SparklesIcon className="size-3.5" />
-              <span>{t("servicesEyebrow")}</span>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-tight text-[#0F2320] sm:text-2xl">
+            {isAr ? "قد تحتاج أيضاً" : "You might need"}
+          </h2>
+          <Link
+            href="/instant"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline sm:text-sm"
+          >
+            <span>{isAr ? "المزيد" : "See more"}</span>
+            <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {featuredPicks.map(({ product, store }) => (
+            <li key={product.id}>
+              <ProductCard product={product} store={store} layout="shelf" />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Dual Pastel Promotional Cards (Gromuse Beige & Rose Split) */}
+      <section className="grid gap-4 md:grid-cols-2">
+        <Link
+          href="/categories/groceries"
+          className="group flex items-center justify-between overflow-hidden rounded-2xl bg-[#FBE7C6] p-5 shadow-xs transition hover:shadow-md sm:p-6"
+        >
+          <div className="space-y-1.5 pe-3">
+            <h3 className="text-xl font-extrabold tracking-tight text-[#0F2320]">
+              {isAr ? "السوبرماركت والمخبز" : "Grocery & Bakery"}
+            </h3>
+            <p className="text-xs font-semibold text-[#5C4A2D]">
+              {isAr ? "توصيل خلال ١٥ دقيقة" : "Delivered in 15–20 mins"}
             </p>
-            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#14532D]">
+              {isAr ? "توصيل مجاني لأول طلب" : "Free first delivery"}
+            </span>
+          </div>
+          <div className="size-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-sm sm:size-28">
+            <img
+              src={productImage("forn-croissant", "bakery")}
+              alt=""
+              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+        </Link>
+
+        <Link
+          href="/instant"
+          className="group flex items-center justify-between overflow-hidden rounded-2xl bg-[#FECDD3] p-5 shadow-xs transition hover:shadow-md sm:p-6"
+        >
+          <div className="space-y-1.5 pe-3">
+            <h3 className="text-xl font-extrabold tracking-tight text-[#0F2320]">
+              {isAr ? "الماركت الفوري والجملة" : "Express & Bundles"}
+            </h3>
+            <p className="text-xs font-semibold text-[#7F1D1D]">
+              {isAr ? "٢٠ قسماً جاهزاً بالرياض" : "20 Riyadh aisles live"}
+            </p>
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#9A3412]">
+              {isAr ? "الدفع عند الاستلام" : "Pay on delivery"}
+            </span>
+          </div>
+          <div className="size-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-sm sm:size-28">
+            <img
+              src="/products/tech-keyboard.jpg"
+              alt=""
+              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          </div>
+        </Link>
+      </section>
+
+      {/* "Featured stores" Section with Scalloped Shop Awnings */}
+      <section>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-tight text-[#0F2320] sm:text-2xl">
+            {isAr ? "المتاجر المميزة" : "Featured stores"}
+          </h2>
+          <Link
+            href="/stores"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline sm:text-sm"
+          >
+            <span>{isAr ? "عرض الكل" : "See all"}</span>
+            <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+          {featuredStores.map((store, index) => (
+            <StoreCard
+              key={store.id}
+              store={store}
+              variant={index % 2 === 0 ? "cream" : "mint"}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Live Flash Deals */}
+      <FlashDeals deals={flashDeals} />
+
+      {/* Express Hub 20 Aisles */}
+      <section className="rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+              <LightningIcon className="size-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-[#0F2320]">
+                {isAr ? "أقسام الماركت الفوري (توصيل ١٠-١٥ دقيقة)" : "Express Hub Aisles (10-15m Dispatch)"}
+              </h2>
+              <p className="text-xs text-[#5C6B67]">
+                {isAr ? "٢٠ قسماً متخصصاً عبر مستودعات الرياض" : "20 specialized aisles stocked across Riyadh hubs"}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/instant"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline"
+          >
+            <span>{isAr ? "عرض الكل" : "Open Express Hub"}</span>
+            <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {MARKETPLACE_CATEGORIES.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/instant?category=${cat.id}`}
+              className="shrink-0 inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3.5 py-2 text-xs font-bold text-[#0F2320] transition hover:border-[#0B3B36] hover:bg-[#ECFDF3] hover:text-[#14532D]"
+            >
+              <span>{isAr ? cat.name_ar : cat.name_en}</span>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#5C6B67] border border-[#E5E7EB]">
+                {cat.itemCount}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Services Strip */}
+      <section>
+        <div className="mb-3.5 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#14532D]">
+              {t("servicesEyebrow")}
+            </p>
+            <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[#0F2320]">
               {t("servicesTitle")}
             </h2>
           </div>
-          <span className="rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-bold text-muted shadow-xs">
+          <span className="rounded-full border border-[#EAEFEA] bg-white px-3 py-1 text-xs font-bold text-[#14532D]">
             {t("servicesSoon")}
           </span>
         </div>
@@ -340,24 +503,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <li key={service.title}>
               <Link
                 href={service.href}
-                className="group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4.5 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/40 hover:shadow-[0_16px_36px_-8px_rgba(15,23,42,0.08)] sm:p-5"
+                className="group flex h-full flex-col justify-between rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition hover:border-[#0B3B36] hover:shadow-md sm:p-5"
               >
                 <div className="flex items-start justify-between">
-                  <span
-                    className={`flex size-12 items-center justify-center rounded-2xl border text-2xl shadow-xs transition-transform duration-300 group-hover:scale-110 ${service.tone}`}
-                    aria-hidden="true"
-                  >
-                    {service.icon}
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-[#ECFDF3] text-[#14532D] border border-[#BBF7D0]">
+                    <ServiceGlyph kind={service.icon} />
                   </span>
-                  <span className="flex size-7 items-center justify-center rounded-full bg-slate-100/70 text-slate-400 opacity-0 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5">
-                    <ArrowRightIcon className="size-3.5" />
-                  </span>
+                  <ArrowRightIcon className="size-4 text-[#5C6B67] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0B3B36] rtl:rotate-180" />
                 </div>
                 <div className="mt-4">
-                  <h3 className="font-extrabold text-slate-900 transition-colors group-hover:text-accent-text">
+                  <h3 className="text-sm font-bold text-[#0F2320] group-hover:text-[#14532D]">
                     {t(service.title)}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5C6B67]">
                     {t(service.body)}
                   </p>
                 </div>
@@ -367,118 +525,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </ul>
       </section>
 
-      {/* 20 Commercial Instant Aisles (Blinkit / Instacart Standard) */}
-      <section className="rounded-3xl border border-[#EFECE6] bg-white p-5 shadow-xs">
-        <div className="mb-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-100 text-base">⚡</span>
-            <div>
-              <h2 className="text-base font-black text-slate-900">
-                {isAr ? "أروقة الماركت الفوري (توصيل 10-15 دقيقة)" : "Instant Mart Aisles (10-15m Delivery)"}
-              </h2>
-              <p className="text-[11px] text-slate-500 font-medium">
-                {isAr ? "20 فئة متخصصة منتقاة من السوبرماركت السحابي" : "20 curated supermarket aisles across Riyadh"}
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/instant"
-            className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 hover:text-emerald-800 transition-colors"
-          >
-            <span>{isAr ? "دخول الماركت ➔" : "Enter Mart ➔"}</span>
-          </Link>
-        </div>
-
-        <div className="flex gap-2.5 overflow-x-auto pb-2 pt-1 no-scrollbar scroll-smooth">
-          {MARKETPLACE_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/instant?category=${cat.id}`}
-              style={{ backgroundColor: cat.bgTint, borderColor: cat.borderTint }}
-              className="group shrink-0 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-bold text-slate-800 transition-all duration-200 hover:scale-105 hover:shadow-xs active:scale-95"
-            >
-              <span className="text-lg">{cat.icon}</span>
-              <span>{isAr ? cat.name_ar : cat.name_en}</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-white/80 text-slate-600">
-                {cat.itemCount}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Categories Horizontal Carousel */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-slate-900">{t("categories")}</h2>
-          <span className="text-xs font-bold text-muted uppercase tracking-wider">
-            {CATEGORY_IDS.length} Categories
-          </span>
-        </div>
-        <ul className="flex gap-3 overflow-x-auto pb-3 pt-1 no-scrollbar sm:grid sm:grid-cols-8 sm:overflow-visible lg:grid-cols-12">
-          {CATEGORY_IDS.map((id) => (
-            <li key={id} className="w-18 shrink-0 sm:w-auto">
-              <Link
-                href={`/categories/${id}`}
-                className="group flex flex-col items-center gap-2 text-center"
-              >
-                <span className="flex size-18 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-1 shadow-xs transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-accent/40 group-hover:shadow-[0_12px_24px_-4px_rgba(255,71,66,0.22)]">
-                  <img
-                    src={categoryImage(id)}
-                    alt=""
-                    className="size-full rounded-xl object-cover transition duration-500 group-hover:scale-110"
-                  />
-                </span>
-                <span className="text-xs font-semibold leading-tight text-slate-700 transition-colors group-hover:text-accent-text">
-                  {categories(id)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Live Flash Deals Shelf */}
-      <FlashDeals deals={flashDeals} />
-
-      {/* Campaign Promos Grid */}
-      <section className="grid gap-3.5 md:grid-cols-3">
-        {PROMOS.map((promo) => (
-          <Link
-            key={promo.title}
-            href={promo.href}
-            className={`group relative flex min-h-44 items-end justify-between overflow-hidden rounded-3xl bg-gradient-to-br ${promo.gradient} p-5 text-white shadow-[0_12px_32px_-8px_rgba(0,0,0,0.14)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_-6px_rgba(0,0,0,0.22)]`}
-          >
-            <div className="relative z-10 flex flex-col justify-between self-stretch">
-              <span className="inline-flex w-fit rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider backdrop-blur-md">
-                {promo.tag}
-              </span>
-              <div>
-                <span className="block text-lg font-black leading-tight">{t(promo.title)}</span>
-                <span className="mt-1 block text-xs text-white/85 leading-snug">{t(promo.body)}</span>
-                <span className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-black text-slate-900 shadow-sm transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                  <span>{t("findIt")}</span>
-                  <ArrowRightIcon className="size-3 rtl:rotate-180" />
-                </span>
-              </div>
-            </div>
-            <div className="relative z-10 size-24 shrink-0 rounded-2xl img-stage p-2 product-shadow transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-2 border border-white/20">
-              <img
-                src={promo.image}
-                alt=""
-                className="size-full object-contain"
-              />
-            </div>
-          </Link>
-        ))}
-      </section>
-
       <RecentSearches />
 
-      {/* Interactive Storefront Shelf with Live Category Filters & Sorting */}
+      {/* Full Interactive Storefront Catalog Shelf */}
       <StorefrontShelf items={available} categories={CATEGORY_IDS} />
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white/60 p-4 text-center text-xs text-muted backdrop-blur">
+      <div className="rounded-2xl border border-[#EAEFEA] bg-white p-4 text-center text-xs font-medium text-[#5C6B67]">
         {t("serviceArea")}
       </div>
     </div>

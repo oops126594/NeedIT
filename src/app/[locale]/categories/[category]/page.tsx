@@ -45,41 +45,47 @@ export default async function CategoryPage({
       <BackButton />
 
       {/* Category Hero Banner */}
-      <div className="relative overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white p-6 shadow-[0_2px_10px_rgba(11,59,54,0.03)] sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-5">
-            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50 shadow-md sm:size-24">
+            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#EAEFEA] bg-[#FDEBC8] p-1.5 shadow-sm sm:size-24">
               <img
                 src={categoryImage(category)}
                 alt=""
-                className="size-full object-cover transition-transform duration-500 hover:scale-110"
+                className="size-full rounded-xl object-cover transition-transform duration-500 hover:scale-105"
               />
             </span>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-0.5 text-xs font-bold text-accent-text">
-                <span>⚡</span> Riyadh Instant Category
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-0.5 text-xs font-extrabold text-[#14532D]">
+                {locale === "ar" ? "قسم التوصيل الفوري" : "Riyadh Instant Category"}
               </span>
-              <h1 className="mt-1 text-2xl font-black text-slate-900 sm:text-4xl">
+              <h1 className="mt-1.5 text-2xl font-extrabold text-[#0F2320] sm:text-4xl">
                 {t(category)}
               </h1>
-              <p className="mt-1 text-xs font-semibold text-muted sm:text-sm">
+              <p className="mt-1 text-xs font-semibold text-[#5C6B67] sm:text-sm">
                 {items.length} {items.length === 1 ? "Product" : "Products"} available from local Riyadh shops
               </p>
             </div>
           </div>
+          <Link
+            href="/categories"
+            className="inline-flex h-9 w-fit items-center rounded-full border border-[#EAEFEA] bg-[#F5F7F5] px-4 text-xs font-bold text-[#0B3B36] hover:bg-[#ECFDF3]"
+          >
+            {locale === "ar" ? "جميع الأقسام" : "All categories"}
+          </Link>
         </div>
 
         {/* Quick sibling category pills */}
-        <div className="mt-6 border-t border-slate-100 pt-4">
+        <div className="mt-6 border-t border-[#EAEFEA] pt-4">
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {CATEGORY_IDS.map((catId) => (
               <Link
                 key={catId}
                 href={`/categories/${catId}`}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   catId === category
-                    ? "bg-accent text-white shadow-xs"
-                    : "border border-slate-200/80 bg-slate-50 text-slate-700 hover:bg-white hover:border-slate-300"
+                    ? "bg-[#0B3B36] text-[#A5E838] shadow-xs"
+                    : "border border-[#E5E7EB] bg-[#F5F7F5] text-[#0F2320] hover:bg-white hover:border-[#0B3B36]"
                 }`}
               >
                 <span>{t(catId)}</span>

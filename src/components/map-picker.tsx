@@ -2,10 +2,16 @@
 
 import { useAppLocale } from "@/components/use-app-locale";
 import { SERVICE_LOCATIONS, type MapPlace } from "@/lib/locations";
+import {
+  attachMapResilience,
+  isWebGLSupported,
+  loadMapLibre,
+  MAP_STYLE_PRIMARY,
+} from "@/lib/maplibre-client";
 import { textOf } from "@/lib/text";
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from "maplibre-gl";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type LatLng = { lat: number; lng: number };
 
@@ -40,19 +46,21 @@ type PhotonFeature = {
   };
 };
 
-const OPENFREEMAP_LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
-
 /**
  * Reverse geocode coordinates to street / district name
  * Uses Geoapify if key is configured, else falls back to OpenStreetMap Nominatim
  */
-async function reverseGeocode(lat: number, lng: number): Promise<{ label: string; district: string }> {
+async function reverseGeocode(
+  lat: number,
+  lng: number,
+  locale: string,
+): Promise<{ label: string; district: string }> {
   const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
 
   if (geoapifyKey) {
     try {
       const res = await fetch(
-        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&format=json&apiKey=${geoapifyKey}`,
+        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&lang=${locale}&format=json&apiKey=${geoapifyKey}`,
       );
       if (res.ok) {
         const data = (await res.json()) as { results?: GeoapifyItem[] };
@@ -71,13 +79,10 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ label: string
     }
   }
 
-  // OpenStreetMap Nominatim reverse geocode
+  // OpenStreetMap Nominatim reverse geocode (no forbidden User-Agent header in browser CORS)
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-      {
-        headers: { "User-Agent": "NeedIT-App/1.0 (contact@needit.sa)" },
-      },
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=${locale}`,
     );
     if (res.ok) {
       const data = await res.json();
@@ -86,7 +91,7 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ label: string
       const parts = [
         addr.road,
         district,
-        addr.city || "Riyadh",
+        addr.city || (locale === "ar" ? "الرياض" : "Riyadh"),
       ].filter(Boolean);
       const label = parts.length > 0 ? parts.join(", ") : (data.display_name?.split(",").slice(0, 3).join(", ") || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
       return { label, district };
@@ -96,7 +101,10 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ label: string
   }
 
   return {
-    label: `Riyadh Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+    label:
+      locale === "ar"
+        ? `الموقع المحدد (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+        : `Selected Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
     district: "",
   };
 }
@@ -104,7 +112,7 @@ async function reverseGeocode(lat: number, lng: number): Promise<{ label: string
 /**
  * Search autocomplete query for addresses and landmarks in Riyadh/Saudi Arabia
  */
-async function searchAddresses(query: string): Promise<Suggestion[]> {
+async function searchAddresses(query: string, locale: string): Promise<Suggestion[]> {
   const trimmed = query.trim();
   if (!trimmed || trimmed.length < 2) return [];
 
@@ -113,7 +121,7 @@ async function searchAddresses(query: string): Promise<Suggestion[]> {
   if (geoapifyKey) {
     try {
       const res = await fetch(
-        `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(trimmed)}&filter=countrycode:sa&bias=proximity:46.6753,24.7136&format=json&apiKey=${geoapifyKey}`,
+        `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(trimmed)}&filter=countrycode:sa&bias=proximity:46.6753,24.7136&lang=${locale}&format=json&apiKey=${geoapifyKey}`,
       );
       if (res.ok) {
         const data = (await res.json()) as { results?: GeoapifyItem[] };
@@ -160,17 +168,10 @@ async function searchAddresses(query: string): Promise<Suggestion[]> {
   return [];
 }
 
-function isWebGLSupported(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")),
-    );
-  } catch {
-    return false;
-  }
+function getCurrentPositionOnce(options: PositionOptions): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
+  });
 }
 
 export function MapPicker({
@@ -185,9 +186,12 @@ export function MapPicker({
   const isAr = locale === "ar";
 
   const canvasRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<MapLibreMarker | null>(null);
-  const maplibreglRef = useRef<typeof import("maplibre-gl") | null>(null);
+  const initialRef = useRef<LatLng>(initial);
+  const hasInteractedRef = useRef(false);
+  const geocodeSeqRef = useRef(0);
 
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -198,33 +202,73 @@ export function MapPicker({
   const [draft, setDraft] = useState<MapPlace | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [resolving, setResolving] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Initialize MapLibre GL map
+  const updateLocation = useCallback(
+    async (pos: LatLng) => {
+      const seq = ++geocodeSeqRef.current;
+      setCurrentCoords(pos);
+      setResolving(true);
+      const geocoded = await reverseGeocode(pos.lat, pos.lng, locale);
+      if (seq !== geocodeSeqRef.current) return;
+      setDraft({
+        lat: pos.lat,
+        lng: pos.lng,
+        label: geocoded.label,
+        district: geocoded.district,
+      });
+      setResolving(false);
+    },
+    [locale],
+  );
+
+  // Close search dropdown when clicking outside
+  useEffect(() => {
+    if (!showSuggestions) return;
+    function onPointerDown(event: MouseEvent) {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    }
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [showSuggestions]);
+
+  // Initialize MapLibre GL map once on mount
   useEffect(() => {
     if (!canvasRef.current || mapRef.current) return;
 
     let alive = true;
+    let localMap: MapLibreMap | null = null;
+    let cleanupResilience: (() => void) | null = null;
+    const mountPoint = initialRef.current;
 
     async function setupMap() {
       try {
-        const maplibregl = await import("maplibre-gl");
+        const maplibregl = await loadMapLibre();
         if (!alive || !canvasRef.current) return;
-        maplibreglRef.current = maplibregl;
 
         if (!isWebGLSupported()) {
           setStatus("failed");
+          void updateLocation(mountPoint);
           return;
         }
 
+        // Guard against leftover DOM nodes under React StrictMode / fast remounts
+        canvasRef.current.innerHTML = "";
+
         const map = new maplibregl.Map({
           container: canvasRef.current,
-          style: OPENFREEMAP_LIBERTY_STYLE,
-          center: [initial.lng, initial.lat],
+          style: MAP_STYLE_PRIMARY,
+          center: [mountPoint.lng, mountPoint.lat],
           zoom: 14.5,
           pitch: 20,
           attributionControl: false,
         });
+
+        localMap = map;
+        mapRef.current = map;
 
         map.addControl(
           new maplibregl.AttributionControl({
@@ -242,11 +286,11 @@ export function MapPicker({
           "top-right",
         );
 
-        // Custom draggable delivery marker
+        // Apply offset on inner node so MapLibre's marker transform positioning remains exact
         const markerEl = document.createElement("div");
-        markerEl.className = "cursor-grab active:cursor-grabbing transform -translate-y-4";
+        markerEl.className = "cursor-grab active:cursor-grabbing";
         markerEl.innerHTML = `
-          <div class="relative flex flex-col items-center group">
+          <div class="relative -translate-y-1 flex flex-col items-center group">
             <div class="size-10 rounded-2xl bg-gradient-to-tr from-rose-600 to-rose-500 border-2 border-white shadow-2xl flex items-center justify-center text-lg transform transition group-hover:scale-110">
               📍
             </div>
@@ -259,47 +303,47 @@ export function MapPicker({
           draggable: true,
           anchor: "bottom",
         })
-          .setLngLat([initial.lng, initial.lat])
+          .setLngLat([mountPoint.lng, mountPoint.lat])
           .addTo(map);
 
-        mapRef.current = map;
         markerRef.current = marker;
 
-        async function updateLocation(pos: LatLng) {
-          setCurrentCoords(pos);
-          setResolving(true);
-          const geocoded = await reverseGeocode(pos.lat, pos.lng);
-          if (!alive) return;
-          setDraft({
-            lat: pos.lat,
-            lng: pos.lng,
-            label: geocoded.label,
-            district: geocoded.district,
-          });
-          setResolving(false);
-        }
-
-        // Marker drag handler
         marker.on("dragend", () => {
+          hasInteractedRef.current = true;
           const lngLat = marker.getLngLat();
           void updateLocation({ lat: lngLat.lat, lng: lngLat.lng });
         });
 
-        // Click anywhere on map to reposition pin
         map.on("click", (e) => {
+          hasInteractedRef.current = true;
           const pos = { lat: e.lngLat.lat, lng: e.lngLat.lng };
           marker.setLngLat([pos.lng, pos.lat]);
           void updateLocation(pos);
         });
 
-        map.on("load", () => {
-          if (!alive) return;
-          setStatus("ready");
-          void updateLocation(initial);
+        cleanupResilience = attachMapResilience(map, {
+          isAlive: () => alive,
+          onReady: () => {
+            setStatus("ready");
+            map.resize();
+            if (!hasInteractedRef.current) {
+              void updateLocation(initialRef.current);
+            }
+          },
+          onFailed: () => {
+            setStatus("failed");
+            if (!hasInteractedRef.current) {
+              void updateLocation(initialRef.current);
+            }
+          },
+          timeoutMs: 6000,
         });
       } catch (err) {
         console.warn("MapPicker init failed:", err);
-        if (alive) setStatus("failed");
+        if (alive) {
+          setStatus("failed");
+          void updateLocation(mountPoint);
+        }
       }
     }
 
@@ -307,53 +351,64 @@ export function MapPicker({
 
     return () => {
       alive = false;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
+      cleanupResilience?.();
+      markerRef.current = null;
+      const target = mapRef.current ?? localMap;
+      if (target) {
+        target.remove();
+        if (mapRef.current === target) mapRef.current = null;
       }
     };
-  }, [initial.lat, initial.lng]);
+  }, [updateLocation]);
 
   // Handle location shift to specific coordinates
-  async function moveTo(position: LatLng, labelOverride?: string, districtOverride?: string) {
-    setCurrentCoords(position);
-    if (mapRef.current) {
-      mapRef.current.flyTo({
-        center: [position.lng, position.lat],
-        zoom: 15,
-        duration: 900,
-      });
-    }
-    if (markerRef.current) {
-      markerRef.current.setLngLat([position.lng, position.lat]);
-    }
+  const moveTo = useCallback(
+    async (position: LatLng, labelOverride?: string, districtOverride?: string) => {
+      setCurrentCoords(position);
+      if (mapRef.current) {
+        mapRef.current.flyTo({
+          center: [position.lng, position.lat],
+          zoom: 15,
+          duration: 900,
+        });
+      }
+      if (markerRef.current) {
+        markerRef.current.setLngLat([position.lng, position.lat]);
+      }
 
-    if (labelOverride) {
-      setDraft({
-        lat: position.lat,
-        lng: position.lng,
-        label: labelOverride,
-        district: districtOverride || "",
-      });
-    } else {
-      setResolving(true);
-      const geocoded = await reverseGeocode(position.lat, position.lng);
-      setDraft({
-        lat: position.lat,
-        lng: position.lng,
-        label: geocoded.label,
-        district: geocoded.district,
-      });
-      setResolving(false);
+      if (labelOverride) {
+        geocodeSeqRef.current++;
+        setResolving(false);
+        setDraft({
+          lat: position.lat,
+          lng: position.lng,
+          label: labelOverride,
+          district: districtOverride || "",
+        });
+      } else {
+        await updateLocation(position);
+      }
+    },
+    [updateLocation],
+  );
+
+  // Sync updated saved location after hydration without destroying the map instance
+  useEffect(() => {
+    if (hasInteractedRef.current) return;
+    const latDiff = Math.abs(initial.lat - initialRef.current.lat);
+    const lngDiff = Math.abs(initial.lng - initialRef.current.lng);
+    if (latDiff > 0.0001 || lngDiff > 0.0001) {
+      initialRef.current = initial;
+      void moveTo(initial);
     }
-  }
+  }, [initial.lat, initial.lng, initial, moveTo]);
 
   // Handle address search query
   async function performSearch(queryText: string) {
     if (!queryText.trim()) return;
     setSearching(true);
     setNotice(null);
-    const results = await searchAddresses(queryText);
+    const results = await searchAddresses(queryText, locale);
     setSearching(false);
 
     if (results.length === 0) {
@@ -365,32 +420,52 @@ export function MapPicker({
     }
   }
 
-  // Locate User GPS
-  function locate() {
-    if (!navigator.geolocation) {
+  // Locate User GPS with standard-accuracy Wi-Fi fallback if high-accuracy times out
+  async function locate() {
+    if (locating) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
       setNotice(t("mapDenied"));
       return;
     }
+
+    setLocating(true);
     setNotice(t("mapLocating"));
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setNotice(null);
-        void moveTo({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
+
+    try {
+      let pos: GeolocationPosition;
+      try {
+        pos = await getCurrentPositionOnce({
+          enableHighAccuracy: true,
+          timeout: 8000,
+          maximumAge: 30000,
         });
-      },
-      () => {
-        setNotice(t("mapDenied"));
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
+      } catch (err) {
+        const geoErr = err as GeolocationPositionError;
+        if (geoErr?.code === 1) throw geoErr;
+        pos = await getCurrentPositionOnce({
+          enableHighAccuracy: false,
+          timeout: 8000,
+          maximumAge: 60000,
+        });
+      }
+
+      hasInteractedRef.current = true;
+      setNotice(null);
+      await moveTo({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+      });
+    } catch {
+      setNotice(t("mapDenied"));
+    } finally {
+      setLocating(false);
+    }
   }
 
   return (
     <div className="flex flex-col gap-3">
       {/* 1. Address Search Bar with Autocomplete Dropdown */}
-      <div className="relative z-30">
+      <div ref={searchBoxRef} className="relative z-30">
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -407,7 +482,7 @@ export function MapPicker({
               onChange={(e) => {
                 setQuery(e.target.value);
                 if (e.target.value.trim().length >= 2) {
-                  void searchAddresses(e.target.value).then((res) => {
+                  void searchAddresses(e.target.value, locale).then((res) => {
                     setSuggestions(res);
                     setShowSuggestions(res.length > 0);
                   });
@@ -420,7 +495,7 @@ export function MapPicker({
                 if (suggestions.length > 0) setShowSuggestions(true);
               }}
               placeholder={isAr ? "ابحث عن شارع، حي، أو معلم في الرياض" : "Search street, district, or landmark in Riyadh"}
-              className="h-11 w-full rounded-2xl border border-slate-200 bg-white ps-9 pe-3 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 shadow-sm"
+              className="h-11 w-full rounded-2xl border border-slate-200 bg-white ps-9 pe-8 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 shadow-sm"
             />
             {query && (
               <button
@@ -458,6 +533,7 @@ export function MapPicker({
                 type="button"
                 className="w-full px-4 py-2.5 text-start hover:bg-rose-50/60 transition flex items-center gap-3 text-xs"
                 onClick={() => {
+                  hasInteractedRef.current = true;
                   setShowSuggestions(false);
                   setQuery(s.label);
                   void moveTo({ lat: s.lat, lng: s.lng }, s.label, s.district);
@@ -480,10 +556,15 @@ export function MapPicker({
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
-          onClick={locate}
-          className="h-8 px-3 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-95 text-xs font-bold shadow-sm transition flex items-center gap-1"
+          onClick={() => void locate()}
+          disabled={locating}
+          className="h-8 px-3 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-95 disabled:opacity-70 text-xs font-bold shadow-sm transition flex items-center gap-1.5"
         >
-          <span>🎯</span>
+          {locating ? (
+            <span className="size-3 rounded-full border-2 border-white border-t-transparent animate-spin" />
+          ) : (
+            <span>🎯</span>
+          )}
           <span>{t("mapMine")}</span>
         </button>
         {SERVICE_LOCATIONS.map((loc) => (
@@ -491,13 +572,14 @@ export function MapPicker({
             key={loc.id}
             type="button"
             className="h-8 px-3 rounded-full border border-slate-200 bg-white text-slate-700 hover:border-rose-400 hover:text-rose-600 active:scale-95 text-xs font-semibold shadow-xs transition"
-            onClick={() =>
+            onClick={() => {
+              hasInteractedRef.current = true;
               void moveTo(
                 { lat: loc.lat, lng: loc.lng },
                 textOf(loc.name, locale),
                 textOf(loc.district, locale),
-              )
-            }
+              );
+            }}
           >
             {textOf(loc.district, locale)}
           </button>
@@ -510,9 +592,23 @@ export function MapPicker({
 
         {/* Loading Overlay */}
         {status === "loading" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-xs text-slate-700">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-xs text-slate-700">
             <span className="size-6 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
             <p className="mt-2 text-xs font-bold text-slate-600">{t("mapLoading")}</p>
+          </div>
+        )}
+
+        {/* Fallback View if WebGL or map tiles cannot initialize */}
+        {status === "failed" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50 p-6 text-center">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-rose-100 text-2xl">
+              📍
+            </span>
+            <p className="text-sm font-bold text-slate-800">{t("mapFailed")}</p>
+            <p className="max-w-xs text-xs text-slate-500">{t("locationHelp")}</p>
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-slate-600">
+              {currentCoords.lat.toFixed(5)}° N, {currentCoords.lng.toFixed(5)}° E
+            </span>
           </div>
         )}
 

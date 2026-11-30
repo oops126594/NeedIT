@@ -1,8 +1,11 @@
 export const primaryButtonClass =
-  "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-accent to-[#ff5d4f] px-5 text-base font-bold text-accent-ink shadow-[0_6px_20px_-2px_rgba(255,71,66,0.38)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-2px_rgba(255,71,66,0.48)] active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#A5E838] px-6 text-sm font-bold text-[#0B3B36] shadow-xs transition-all duration-200 hover:bg-[#97DC28] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+
+export const darkButtonClass =
+  "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#0B3B36] px-6 text-sm font-bold text-white shadow-xs transition-all duration-200 hover:bg-[#14532D] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const secondaryButtonClass =
-  "inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-200/90 bg-white px-5 text-base font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:border-accent/40 hover:bg-accent-soft/60 hover:text-accent-text hover:shadow active:scale-[0.98]";
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-5 text-sm font-semibold text-[#0F2320] shadow-2xs transition-all duration-200 hover:border-[#0B3B36]/40 hover:bg-[#F5F7F5] active:scale-[0.98]";
 
 export const fieldClass =
-  "h-12 w-full rounded-2xl border border-slate-200/90 bg-white px-4 text-base text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all duration-200 placeholder:text-muted/70 focus:border-accent focus:ring-4 focus:ring-accent/15 focus:outline-none";
+  "h-11 w-full rounded-xl border border-[#E5E7EB] bg-white px-4 text-sm text-[#0F2320] shadow-2xs transition-all duration-200 placeholder:text-slate-400 focus:border-[#0B3B36] focus:ring-2 focus:ring-[#0B3B36]/15 focus:outline-none";

@@ -240,8 +240,8 @@ export function LiveDelivery({ order, onOrder }: { order: Tracked; onOrder: (ord
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 text-xs font-bold text-muted">
-          <span className="size-3 animate-ping rounded-full bg-accent opacity-75" />
+        <div className="flex items-center gap-3 rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-4 text-xs font-bold text-[#5C6B67]">
+          <span className="size-3 animate-ping rounded-full bg-[#16A34A] opacity-75" />
           <span>{t("waitingPartner")}</span>
         </div>
       )}

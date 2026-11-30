@@ -1,12 +1,12 @@
 import { BackButton } from "@/components/back-button";
-import { StarIcon } from "@/components/icons";
+import { BagIcon, CheckIcon, LightningIcon, PinIcon, StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { ViewBeacon } from "@/components/view-beacon";
 import { isAppLocale } from "@/i18n/routing";
 import { readCatalog } from "@/lib/records";
 import { stockRank } from "@/lib/catalog";
 import { formatNumber } from "@/lib/format";
-import { storeCoverImage, storeEmoji } from "@/lib/store-photos";
+import { storeCoverImage } from "@/lib/store-photos";
 import { textOf } from "@/lib/text";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -49,34 +49,42 @@ export default async function StorePage({
       <BackButton />
 
       {/* Flagship Store Profile Header */}
-      <section className="relative overflow-hidden rounded-[2.25rem] border border-slate-200/80 bg-white shadow-xs">
+      <section className="relative overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
         {/* Flagship Store Cover Photography */}
-        <div className="relative h-44 w-full overflow-hidden bg-slate-900 sm:h-52">
+        <div className="relative h-44 w-full overflow-hidden bg-[#0B3B36] sm:h-52">
           <img
             src={storeCoverImage(store.id)}
             alt=""
-            className="size-full object-cover opacity-80 brightness-95 filter transition-transform duration-700 hover:scale-105"
+            className="size-full object-cover opacity-80 brightness-90 transition-transform duration-700 hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#072B27]/85 via-[#0B3B36]/30 to-transparent" />
+          <div className="awning-scallops absolute inset-x-0 bottom-0 h-3" aria-hidden="true" />
         </div>
 
         <div className="relative -mt-12 px-6 pb-6 sm:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            {/* Store Avatar & Titles */}
+            {/* Store Photo Emblem & Titles */}
             <div className="flex items-end gap-4">
-              <div className="flex size-24 shrink-0 items-center justify-center rounded-3xl border-4 border-white bg-white text-3xl shadow-xl sm:size-28 sm:text-4xl ring-1 ring-slate-100">
-                <span className="text-4xl sm:text-5xl">{storeEmoji(store.id)}</span>
+              <div className="size-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-[#FDEBC8] shadow-lg sm:size-28">
+                <img
+                  src={storeCoverImage(store.id)}
+                  alt={textOf(store.name, locale)}
+                  className="size-full object-cover"
+                />
               </div>
               <div className="min-w-0 pb-1">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-black text-slate-900 sm:text-3xl">
+                  <h1 className="text-2xl font-extrabold text-[#0F2320] sm:text-3xl">
                     {textOf(store.name, locale)}
                   </h1>
-                  <span className="flex size-5 items-center justify-center rounded-full bg-blue-500 text-[10px] text-white shadow-xs" title="Verified Partner">
-                    ✓
+                  <span
+                    className="flex size-5 items-center justify-center rounded-full bg-[#0B3B36] text-[#A5E838] shadow-xs"
+                    title="Verified Partner"
+                  >
+                    <CheckIcon className="size-3" />
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs font-semibold text-muted">
+                <p className="mt-0.5 text-xs font-semibold text-[#5C6B67]">
                   {textOf(store.area, locale)} · Riyadh
                 </p>
               </div>
@@ -87,16 +95,16 @@ export default async function StorePage({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                   store.isOpen
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    : "bg-rose-50 text-rose-700 border border-rose-200"
+                    ? "bg-[#ECFDF3] text-[#14532D] border border-[#BBF7D0]"
+                    : "bg-red-50 text-red-700 border border-red-200"
                 }`}
               >
-                <span className={`size-2 rounded-full ${store.isOpen ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
+                <span className={`size-2 rounded-full ${store.isOpen ? "bg-[#16A34A] animate-pulse" : "bg-red-500"}`} />
                 <span>{store.isOpen ? t("open") : t("closed")}</span>
               </span>
 
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
-                <StarIcon className="size-3.5 fill-amber-400 text-amber-400" />
+                <StarIcon className="size-3.5 fill-amber-400 text-amber-500" />
                 <span>{formatNumber(store.rating, locale, 1)}</span>
                 <span className="text-amber-600/70 font-normal">
                   ({formatNumber(store.reviewCount, locale)})
@@ -106,9 +114,9 @@ export default async function StorePage({
           </div>
 
           {/* Quick Metrics Bar */}
-          <div className="mt-6 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-700">
-            <span className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-200/70">
-              <span className="text-accent">⚡</span>
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#EAEFEA] pt-4 text-xs font-bold text-[#0F2320]">
+            <span className="flex items-center gap-1.5 rounded-full bg-[#F5F7F5] px-3.5 py-1.5 border border-[#E5E7EB]">
+              <LightningIcon className="size-3.5 text-[#14532D]" />
               <span>
                 {t("deliveryWindow", {
                   min: formatNumber(store.deliveryMinMinutes, locale),
@@ -116,13 +124,13 @@ export default async function StorePage({
                 })}
               </span>
             </span>
-            <span className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-200/70">
-              <span className="text-emerald-500">📍</span>
+            <span className="flex items-center gap-1.5 rounded-full bg-[#F5F7F5] px-3.5 py-1.5 border border-[#E5E7EB]">
+              <PinIcon className="size-3.5 text-[#16A34A]" />
               <span>{t("distance", { distance: formatNumber(store.distanceKm, locale, 1) })}</span>
             </span>
-            <span className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 border border-slate-200/70">
-              <span className="text-blue-500">📦</span>
-              <span>{products.length} Products</span>
+            <span className="flex items-center gap-1.5 rounded-full bg-[#F5F7F5] px-3.5 py-1.5 border border-[#E5E7EB]">
+              <BagIcon className="size-3.5 text-[#0B3B36]" />
+              <span>{products.length} {locale === "ar" ? "منتج" : "Products"}</span>
             </span>
           </div>
 
@@ -131,7 +139,7 @@ export default async function StorePage({
             {store.categories.map((category) => (
               <li
                 key={category}
-                className="rounded-full border border-slate-200/80 bg-white px-3 py-1 text-xs font-semibold text-slate-700 shadow-2xs"
+                className="rounded-full border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-semibold text-[#5C6B67]"
               >
                 {categories(category)}
               </li>
@@ -149,15 +157,15 @@ export default async function StorePage({
       {/* Store Products Shelf */}
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-black text-slate-900">{tStore("products")}</h2>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-muted">
+          <h2 className="text-xl font-extrabold text-[#0F2320]">{tStore("products")}</h2>
+          <span className="rounded-full bg-[#F2F4F3] px-3 py-1 text-xs font-bold text-[#5C6B67]">
             {products.length} {products.length === 1 ? "item" : "items"}
           </span>
         </div>
 
         {products.length === 0 ? (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-xs">
-            <p className="font-bold text-slate-800">{tStore("empty")}</p>
+          <div className="rounded-2xl border border-[#EAEFEA] bg-white p-8 text-center">
+            <p className="font-bold text-[#0F2320]">{tStore("empty")}</p>
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

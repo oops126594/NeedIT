@@ -86,27 +86,27 @@ export function CategoryProductBrowser({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isAr ? "ابحث داخل هذا القسم..." : "Search within this category..."}
-            className="w-full rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 text-xs text-slate-800 placeholder-slate-400 shadow-xs focus:border-accent focus:outline-hidden"
+            className="w-full rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs text-[#0F2320] placeholder-[#5C6B67] focus:border-[#0B3B36] focus:ring-2 focus:ring-[#A5E838]/40 focus:outline-hidden"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute top-1/2 -translate-y-1/2 ltr:right-3 rtl:left-3 text-xs text-slate-400 hover:text-slate-600"
+              className="absolute top-1/2 -translate-y-1/2 ltr:right-3 rtl:left-3 text-xs text-[#5C6B67] hover:text-[#0F2320]"
             >
-              ✕
+              ×
             </button>
           )}
         </div>
 
         {/* Sort Select */}
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-semibold text-slate-500">
+          <span className="text-xs font-bold text-[#5C6B67]">
             {isAr ? "الترتيب:" : "Sort:"}
           </span>
           <select
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as SortOption)}
-            className="rounded-2xl border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-xs focus:border-accent focus:outline-hidden"
+            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-bold text-[#0F2320] focus:border-[#0B3B36] focus:outline-hidden"
           >
             <option value="recommended">{isAr ? "المقترح (الأقرب والمتوفر)" : "Recommended (Fastest & Stock)"}</option>
             <option value="price-asc">{isAr ? "السعر: من الأقل للأعلى" : "Price: Low to High"}</option>
@@ -121,13 +121,12 @@ export function CategoryProductBrowser({
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             onClick={() => setSelectedSubcat("all")}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
               selectedSubcat === "all"
-                ? "bg-slate-900 text-white shadow-xs"
-                : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                ? "bg-[#0B3B36] text-[#A5E838] shadow-2xs"
+                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36] hover:bg-[#F5F7F5]"
             }`}
           >
-            <span>🏷️</span>
             <span>{isAr ? "الكل" : "All"} ({items.length})</span>
           </button>
 
@@ -139,15 +138,14 @@ export function CategoryProductBrowser({
               <button
                 key={sub.id}
                 onClick={() => setSelectedSubcat(sub.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   isSelected
-                    ? "bg-accent text-white shadow-xs"
-                    : "border border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                    ? "bg-[#0B3B36] text-[#A5E838] shadow-2xs"
+                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36] hover:bg-[#F5F7F5]"
                 }`}
               >
-                <span>{sub.icon}</span>
                 <span>{isAr ? sub.name.ar : sub.name.en}</span>
-                <span className={`text-[10px] ${isSelected ? "text-white/80" : "text-slate-400"}`}>
+                <span className={`text-[10px] ${isSelected ? "text-white/80" : "text-[#5C6B67]"}`}>
                   ({count})
                 </span>
               </button>
@@ -157,7 +155,7 @@ export function CategoryProductBrowser({
       )}
 
       {/* Results Count Bar */}
-      <div className="flex items-center justify-between text-xs text-slate-500">
+      <div className="flex items-center justify-between text-xs font-semibold text-[#5C6B67]">
         <span>
           {isAr
             ? `عرض ${filteredItems.length} من أصل ${items.length} منتج`
@@ -167,11 +165,11 @@ export function CategoryProductBrowser({
 
       {/* Products Grid */}
       {filteredItems.length === 0 ? (
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-12 text-center shadow-xs">
-          <p className="text-lg font-bold text-slate-800">
+        <div className="rounded-2xl border border-[#EAEFEA] bg-white p-12 text-center">
+          <p className="text-lg font-extrabold text-[#0F2320]">
             {isAr ? "لم نجد منتجات تطابق بحثك" : "No products found matching your filter"}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-[#5C6B67]">
             {isAr ? "جرب تصفح قسم آخر أو تغيير معايير البحث" : "Try selecting another subcategory or clear the search query"}
           </p>
           <button
@@ -179,7 +177,7 @@ export function CategoryProductBrowser({
               setSelectedSubcat("all");
               setSearchQuery("");
             }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-white shadow-xs"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#A5E838] px-5 py-2 text-xs font-extrabold text-[#0B3B36] hover:bg-[#97DC28]"
           >
             {isAr ? "إعادة تعيين الفلاتر" : "Reset Filters"}
           </button>
@@ -188,7 +186,7 @@ export function CategoryProductBrowser({
         <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filteredItems.map(({ product, store }) => (
             <li key={product.id}>
-              <ProductCard product={product} store={store} />
+              <ProductCard product={product} store={store} layout="shelf" />
             </li>
           ))}
         </ul>

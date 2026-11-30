@@ -11,6 +11,7 @@ const KEY = "needit.shop.v1";
 
 export type PersistedShop = {
   cart: CartLine[];
+  wishlist: string[];
   orders: CustomerOrder[];
   /** Next id uses this value plus one. 122 makes the first order NE-2026-000123. */
   orderSeq: number;
@@ -25,6 +26,7 @@ export type PersistedShop = {
 export function emptyShop(): PersistedShop {
   return {
     cart: [],
+    wishlist: [],
     orders: [],
     orderSeq: 122,
     recentSearches: [],
@@ -77,6 +79,9 @@ export function loadShop(): PersistedShop {
     const base = emptyShop();
     return {
       cart: readCart(parsed.cart),
+      wishlist: Array.isArray(parsed.wishlist)
+        ? parsed.wishlist.filter((id): id is string => typeof id === "string").slice(0, 60)
+        : [],
       orders: readOrders(parsed.orders),
       orderSeq: typeof parsed.orderSeq === "number" ? parsed.orderSeq : base.orderSeq,
       recentSearches: Array.isArray(parsed.recentSearches)

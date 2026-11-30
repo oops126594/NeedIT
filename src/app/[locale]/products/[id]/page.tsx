@@ -1,6 +1,6 @@
 import { AddToCart } from "@/components/add-to-cart";
 import { BackButton } from "@/components/back-button";
-import { StarIcon } from "@/components/icons";
+import { CheckIcon, ClockIcon, ShieldCheckIcon, StarIcon } from "@/components/icons";
 import { ProductCard } from "@/components/product-card";
 import { ProductImageGallery } from "@/components/product-image-gallery";
 import { ViewBeacon } from "@/components/view-beacon";
@@ -46,12 +46,12 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const initialLetter = textOf(store.name, locale).charAt(0).toUpperCase();
 
   return (
-    <div className="flex flex-col gap-8 px-4 py-5">
+    <div className="flex flex-col gap-7 py-4">
       <ViewBeacon event="product_viewed" id={product.id} />
       <BackButton />
 
-      <main className="grid gap-8 lg:grid-cols-[minmax(320px,1.1fr)_minmax(300px,1fr)_320px] lg:items-start">
-        {/* Left Column: Interactive Product Image Showcase with Lightbox */}
+      {/* 3-Column Commercial PDP & COD Buy Box */}
+      <main className="grid gap-6 lg:grid-cols-[minmax(300px,1.05fr)_minmax(300px,1fr)_330px] lg:items-start">
         <div>
           <ProductImageGallery
             productId={product.id}
@@ -60,130 +60,124 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             deliveryMinutes={store.deliveryMinMinutes}
             locale={locale}
           />
-          {photoCredit(product.id, locale) ? <p className="mt-2 text-xs text-muted">{photoCredit(product.id, locale)}</p> : null}
+          {photoCredit(product.id, locale) ? <p className="mt-2 text-xs text-slate-500">{photoCredit(product.id, locale)}</p> : null}
         </div>
 
-        {/* Center Column: Product Details */}
-        <section className="flex flex-col gap-5">
+        <section className="flex flex-col gap-4 rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)] sm:p-6">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-text">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-[#ECFDF3] px-3 py-0.5 font-bold text-[#14532D]">
                 {categories(product.categoryId)}
               </span>
-              <span className="text-xs font-bold text-muted">
+              <span className="font-semibold text-[#5C6B67]">
                 {textOf(product.brand, locale)}
               </span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="mt-2.5 text-xl font-extrabold leading-snug tracking-tight text-[#0F2320] sm:text-2xl">
               {textOf(product.name, locale)}
             </h1>
 
-            {/* Store Link & Rating Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-slate-100 pb-4">
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
+            <div className="mt-2.5 flex flex-wrap items-center gap-3 border-b border-[#EAEFEA] pb-3.5 text-xs">
+              <span className="inline-flex items-center gap-1 font-bold text-[#0F2320]">
                 <StarIcon className="size-3.5 fill-amber-400 text-amber-500" />
                 {formatNumber(store.rating, locale, 1)}
               </span>
-              <Link href={`/stores/${store.id}`} className="text-xs font-bold text-accent-text hover:underline">
+              <Link href={`/stores/${store.id}`} className="font-bold text-[#14532D] hover:underline">
                 {tp("viewStore")} · {textOf(store.name, locale)}
               </Link>
             </div>
           </div>
 
-          {/* Price & Stock */}
           <div className="flex items-baseline gap-3">
-            <p className="text-3xl font-black tabular-nums text-slate-900 sm:text-4xl">
+            <p className="text-3xl font-extrabold tabular-nums text-[#0F2320]">
               {formatSar(product.priceHalalas, locale)}
             </p>
             <span
-              className={`rounded-md border px-2.5 py-1 text-xs font-bold ${
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
                 product.stock === "OUT_OF_STOCK"
-                  ? "border-rose-200 bg-rose-50 text-rose-600"
+                  ? "border-red-200 bg-red-50 text-red-700"
                   : product.stock === "LOW_STOCK"
                     ? "border-amber-200 bg-amber-50 text-amber-700"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-600"
+                    : "border-[#BBF7D0] bg-[#ECFDF3] text-[#14532D]"
               }`}
             >
               {t(stockKey)}
             </span>
           </div>
-          <p className="text-xs text-muted">{t(`freshness.${fresh}`)}</p>
+          <p className="text-xs text-[#5C6B67]">{t(`freshness.${fresh}`)} · VAT included</p>
 
-          {/* Description Card */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs">
-            <h2 className="font-extrabold text-slate-900">{tp("aboutItem")}</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">{textOf(product.description, locale)}</p>
+          <div className="border-t border-[#EAEFEA] pt-4">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0F2320]">{tp("aboutItem")}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#5C6B67]">{textOf(product.description, locale)}</p>
           </div>
 
-          {/* Store Partner Card */}
           <Link
             href={`/stores/${store.id}`}
-            className="group flex items-center justify-between rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs transition hover:border-accent/40 hover:shadow-sm"
+            className="mt-1 group flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-3.5 transition hover:border-[#0B3B36]"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-accent to-[#ff7563] text-lg font-black text-white shadow-xs">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-sm font-extrabold text-[#A5E838]">
                 {initialLetter}
               </span>
               <div>
-                <p className="font-extrabold text-slate-900 group-hover:text-accent-text transition-colors">
+                <p className="text-sm font-bold text-[#0F2320] group-hover:text-[#14532D]">
                   {textOf(store.name, locale)}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-[#5C6B67]">
                   {textOf(store.area, locale)} · {t("distance", { distance: formatNumber(store.distanceKm, locale, 1) })}
                 </p>
               </div>
             </div>
-            <span className="text-xs font-bold text-accent-text group-hover:underline">
+            <span className="text-xs font-bold text-[#C2410C] group-hover:underline">
               {tp("viewStore")} →
             </span>
           </Link>
         </section>
 
-        {/* Right Column: Sticky Checkout Box */}
-        <aside className="rounded-3xl border border-slate-200/90 bg-white/95 p-6 shadow-[0_16px_40px_-8px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:sticky lg:top-24">
-          <p className="text-3xl font-black tabular-nums text-slate-900">
+        {/* Sticky Commercial Buy Box */}
+        <aside className="rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)] lg:sticky lg:top-20">
+          <p className="text-2xl font-extrabold tabular-nums text-[#0F2320]">
             {formatSar(product.priceHalalas, locale)}
           </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-600">
-            <span>⚡</span>
+          <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#14532D]">
+            <ClockIcon className="size-3.5" />
             <span>{t("deliveryWindow", { min: formatNumber(store.deliveryMinMinutes, locale), max: formatNumber(store.deliveryMaxMinutes, locale) })}</span>
           </p>
-          <p className="mt-1 text-xs text-muted">
+          <p className="mt-1 text-xs text-[#5C6B67]">
             {textOf(store.area, locale)} · {t("distance", { distance: formatNumber(store.distanceKm, locale, 1) })}
           </p>
 
-          <div className="mt-5">
+          <div className="mt-4">
             <AddToCart productId={product.id} withQuantity />
           </div>
 
-          <ul className="mt-6 space-y-2.5 border-t border-slate-100 pt-5 text-xs font-semibold text-slate-600">
+          <ul className="mt-5 space-y-2 border-t border-[#EAEFEA] pt-4 text-xs font-medium text-[#0F2320]">
             <li className="flex items-center gap-2">
-              <span className="flex size-4.5 items-center justify-center rounded-full bg-emerald-100 text-[10px] text-emerald-700 font-bold">✓</span>
+              <CheckIcon className="size-3.5 shrink-0 text-[#16A34A]" />
               <span>{tp("secureCheckout")}</span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="flex size-4.5 items-center justify-center rounded-full bg-emerald-100 text-[10px] text-emerald-700 font-bold">✓</span>
+              <ShieldCheckIcon className="size-3.5 shrink-0 text-[#14532D]" />
               <span>{tp("liveInventory")}</span>
             </li>
             <li className="flex items-center gap-2">
-              <span className="flex size-4.5 items-center justify-center rounded-full bg-emerald-100 text-[10px] text-emerald-700 font-bold">✓</span>
+              <CheckIcon className="size-3.5 shrink-0 text-[#16A34A]" />
               <span>{tp("localDelivery")}</span>
             </li>
           </ul>
 
-          <p className="mt-4 text-[11px] text-muted">
+          <div className="mt-4 border-t border-[#EAEFEA] pt-3 text-[11px] text-[#5C6B67]">
             {tp("soldBy", { store: textOf(store.name, locale) })}
-          </p>
+          </div>
         </aside>
       </main>
 
-      {/* Similar Products */}
       {related.length > 0 ? (
-        <section className="border-t border-slate-200/80 pt-8">
+        <section className="border-t border-[#EAEFEA] pt-7">
           <div className="mb-4">
-            <h2 className="text-2xl font-black text-slate-900">{tp("similar")}</h2>
-            <p className="mt-0.5 text-xs text-muted">{tp("similarHelp")}</p>
+            <h2 className="text-lg font-extrabold text-[#0F2320]">{tp("similar")}</h2>
+            <p className="mt-0.5 text-xs text-[#5C6B67]">{tp("similarHelp")}</p>
           </div>
           <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
             {related.map((item) => (

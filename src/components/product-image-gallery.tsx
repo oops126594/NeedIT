@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { productImage, categoryImage } from "@/lib/photos";
+import { ClockIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import type { CategoryId } from "@/lib/types";
 
 type GalleryImage = {
@@ -27,14 +28,8 @@ export function ProductImageGallery({
   const contextImg = categoryImage(categoryId);
 
   const images: GalleryImage[] = [
-    {
-      src: primaryImg,
-      label: { en: "Studio View", ar: "عرض الاستوديو" },
-    },
-    {
-      src: contextImg,
-      label: { en: "Category Context", ar: "سياق القسم" },
-    },
+    { src: primaryImg, label: { en: "Product View", ar: "عرض المنتج" } },
+    { src: contextImg, label: { en: "Category", ar: "القسم" } },
   ];
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -42,45 +37,35 @@ export function ProductImageGallery({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Main Image Stage (Clean Studio Surface) */}
-      <div className="img-stage group relative overflow-hidden rounded-[2.5rem] border border-slate-200/80 p-6 sm:p-8 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.06)]">
-        {/* Subtle ground shadow */}
-        <span
-          className="absolute bottom-8 left-1/4 h-8 w-1/2 rounded-full bg-slate-950/[0.08] blur-2xl transition-transform duration-500 group-hover:scale-110"
-          aria-hidden="true"
-        />
-
-        {/* Clickable Image to open Lightbox */}
+      <div className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-3xl border border-[#E5E7EB] bg-white p-6">
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          className="relative aspect-square w-full cursor-zoom-in"
+          className="size-full cursor-zoom-in"
           title={isAr ? "انقر للتكبير" : "Click to enlarge"}
         >
           <img
             src={images[activeIndex].src}
             alt={productName}
-            className="size-full object-contain p-2 sm:p-4 product-shadow-lg transition-transform duration-300 ease-out group-hover:scale-105"
+            className="size-full object-contain product-shadow-lg transition-transform duration-300 ease-out group-hover:scale-105"
           />
         </button>
 
-        {/* Top-end Delivery Time Badge */}
-        <span className="absolute end-4 top-4 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1 text-xs font-black text-slate-800 shadow-xs backdrop-blur-md">
-          ⚡ {deliveryMinutes}m delivery
+        <span className="absolute end-3.5 top-3.5 inline-flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 py-1 text-xs font-bold text-[#0B3B36]">
+          <ClockIcon className="size-3.5 text-[#14532D]" />
+          <span>{deliveryMinutes}m</span>
         </span>
 
-        {/* Zoom Hint Button */}
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          className="absolute start-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3 py-1 text-[11px] font-bold text-slate-700 shadow-xs backdrop-blur-md opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+          className="absolute start-3.5 bottom-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0B3B36] shadow-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
         >
-          <span>🔍</span>
+          <SearchIcon className="size-3.5" />
           <span>{isAr ? "تكبير" : "Zoom"}</span>
         </button>
       </div>
 
-      {/* Thumbnail Bar */}
       {images.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {images.map((img, idx) => {
@@ -90,36 +75,24 @@ export function ProductImageGallery({
                 key={img.src}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className={`group relative flex size-16 sm:size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border transition-all ${
+                className={`relative size-16 sm:size-20 shrink-0 overflow-hidden rounded-2xl border p-1.5 transition-all ${
                   isSelected
-                    ? "border-accent ring-2 ring-accent/30 shadow-xs scale-102 bg-white"
-                    : "border-slate-200/80 img-stage hover:border-slate-300"
+                    ? "border-[#0B3B36] ring-2 ring-[#A5E838] bg-white"
+                    : "border-[#E5E7EB] bg-[#F5F7F5] hover:border-[#0B3B36]/40"
                 }`}
               >
-                <img
-                  src={img.src}
-                  alt=""
-                  className="size-full object-contain p-1.5 transition-transform group-hover:scale-110"
-                />
-                <span
-                  className={`absolute inset-x-0 bottom-0 py-0.5 text-[8px] font-bold text-center truncate ${
-                    isSelected ? "bg-accent text-white" : "bg-black/40 text-white backdrop-blur-xs"
-                  }`}
-                >
-                  {isAr ? img.label.ar : img.label.en}
-                </span>
+                <img src={img.src} alt="" className="size-full object-contain rounded-lg" />
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Fullscreen Lightbox Modal */}
       {lightboxOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B3B36]/80 backdrop-blur-xs p-4"
           onClick={() => setLightboxOpen(false)}
         >
           <div
@@ -129,20 +102,20 @@ export function ProductImageGallery({
             <button
               type="button"
               onClick={() => setLightboxOpen(false)}
-              className="absolute end-4 top-4 flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 transition text-lg font-bold"
+              className="absolute end-4 top-4 flex size-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] text-[#0B3B36] hover:bg-[#A5E838]"
               aria-label={isAr ? "إغلاق" : "Close"}
             >
-              ✕
+              <CloseIcon className="size-4" />
             </button>
 
             <img
               src={images[activeIndex].src}
               alt={productName}
-              className="max-h-[70vh] w-auto max-w-full object-contain rounded-2xl"
+              className="max-h-[72vh] w-auto max-w-full object-contain rounded-2xl"
             />
 
-            <div className="mt-4 flex items-center justify-between w-full border-t border-slate-100 pt-3 text-xs text-slate-600">
-              <span className="font-bold text-slate-900">{productName}</span>
+            <div className="mt-3 flex items-center justify-between w-full border-t border-[#E5E7EB] pt-3 text-xs text-[#5C6B67]">
+              <span className="font-bold text-[#0F2320]">{productName}</span>
               <span>
                 {activeIndex + 1} / {images.length}
               </span>

@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { LocaleSwitch } from "@/components/app-shell";
+import { BagIcon, LightningIcon, PinIcon, ShieldCheckIcon } from "@/components/icons";
 
 export function StorefrontFooter() {
   const t = useTranslations("Footer");
@@ -11,111 +12,101 @@ export function StorefrontFooter() {
   const currentYear = new Date().getFullYear();
 
   const popularCategories = [
-    { id: "tech", label: catT("tech") },
+    { id: "groceries", label: catT("groceries") },
+    { id: "bakery", label: catT("bakery") },
+    { id: "beverages", label: catT("beverages") },
     { id: "coffee", label: catT("coffee") },
+    { id: "tech", label: catT("tech") },
     { id: "perfume", label: catT("perfume") },
-    { id: "gaming", label: catT("gaming") },
-    { id: "sweets", label: catT("sweets") },
-    { id: "supplements", label: catT("supplements") },
+    { id: "pharmacy", label: catT("pharmacy") },
     { id: "home", label: catT("home") },
-    { id: "gifts", label: catT("gifts") },
   ];
 
   return (
-    <footer className="mt-16 border-t border-slate-200/80 bg-white/80 backdrop-blur-md">
-      {/* Top Value Banner */}
-      <div className="border-b border-slate-200/60 bg-gradient-to-r from-slate-50 via-white to-slate-50 py-8">
+    <footer className="mt-14 border-t border-[#E5E7EB] bg-white">
+      {/* Top Value Strip */}
+      <div className="border-b border-[#E5E7EB] bg-[#F5F7F5] py-7">
         <div className="mx-auto max-w-6xl px-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-rose-50 text-xl text-accent-text shadow-xs">
-                ⚡
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                <LightningIcon className="size-5" />
               </span>
               <div>
-                <p className="text-xs font-black text-slate-900">15–25m Delivery</p>
-                <p className="text-[11px] text-muted">Lightning fast in Riyadh</p>
+                <p className="text-xs font-bold text-[#0F2320]">15m Delivery</p>
+                <p className="text-[11px] text-[#5C6B67]">Rapid Riyadh dispatch</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-emerald-50 text-xl text-emerald-600 shadow-xs">
-                🛡️
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                <ShieldCheckIcon className="size-5" />
               </span>
               <div>
-                <p className="text-xs font-black text-slate-900">100% Authentic</p>
-                <p className="text-[11px] text-muted">Verified local shops</p>
+                <p className="text-xs font-bold text-[#0F2320]">100% Authentic</p>
+                <p className="text-[11px] text-[#5C6B67]">Verified neighborhood shops</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-amber-50 text-xl text-amber-600 shadow-xs">
-                💵
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                <BagIcon className="size-5" />
               </span>
               <div>
-                <p className="text-xs font-black text-slate-900">Payment on Delivery</p>
-                <p className="text-[11px] text-muted">Pay safely upon arrival</p>
+                <p className="text-xs font-bold text-[#0F2320]">Pay on Delivery</p>
+                <p className="text-[11px] text-[#5C6B67]">Cash or Mada at arrival</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-indigo-50 text-xl text-indigo-600 shadow-xs">
-                📍
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                <PinIcon className="size-5" />
               </span>
               <div>
-                <p className="text-xs font-black text-slate-900">Live GPS Tracking</p>
-                <p className="text-[11px] text-muted">Follow your courier live</p>
+                <p className="text-xs font-bold text-[#0F2320]">Live Courier Map</p>
+                <p className="text-[11px] text-[#5C6B67]">Track every order live</p>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Footer Links */}
+      {/* Main Footer */}
       <div className="mx-auto max-w-6xl px-4 py-12">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-          {/* Brand Column */}
           <div className="lg:col-span-2">
-            <Link href="/" className="inline-block transition hover:opacity-90">
-              <Image src="/logo.png" alt="NEEDIT" width={140} height={44} className="h-10 w-auto" />
+            <Link href="/" className="inline-flex items-center gap-2 transition hover:opacity-90">
+              <Image src="/logo.png" alt="NEEDIT" width={140} height={44} className="h-9 w-auto" />
             </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-600">
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#5C6B67]">
               {t("tagline")}
             </p>
 
-            {/* Riyadh Live Status Badge */}
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-3 py-1 text-xs font-bold text-emerald-800">
-              <span className="relative flex size-2 items-center justify-center">
-                <span className="animate-ping absolute size-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative size-1.5 rounded-full bg-emerald-500" />
-              </span>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#14532D]/20 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#14532D]">
+              <span className="size-1.5 rounded-full bg-[#22C55E]" />
               <span>{t("riyadhLive")}</span>
             </div>
 
-            {/* Payment Method Badges */}
             <div className="mt-6">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 {t("securePayments")}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="flex h-7 items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 shadow-2xs">
-                  💵 Cash on Delivery (COD)
+                <span className="flex h-7 items-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 text-[11px] font-bold text-[#0B3B36]">
+                  Cash on Delivery (COD)
                 </span>
-                <span className="flex h-7 items-center rounded-md border border-slate-200/80 bg-white px-2.5 text-[11px] font-bold text-slate-700 shadow-2xs">
-                  Pay upon arrival
+                <span className="flex h-7 items-center rounded-full border border-[#E5E7EB] bg-white px-3 text-[11px] font-semibold text-slate-600">
+                  Mada POS at arrival
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Categories */}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F2320]">
               {t("categoriesTitle")}
             </h3>
             <ul className="mt-3.5 space-y-2 text-xs">
               {popularCategories.map((cat) => (
                 <li key={cat.id}>
-                  <Link
-                    href={`/categories/${cat.id}`}
-                    className="text-slate-600 transition hover:text-accent-text"
-                  >
+                  <Link href={`/categories/${cat.id}`} className="text-[#5C6B67] transition hover:text-[#14532D]">
                     {cat.label}
                   </Link>
                 </li>
@@ -123,53 +114,56 @@ export function StorefrontFooter() {
             </ul>
           </div>
 
-          {/* Services */}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F2320]">
               {t("servicesTitle")}
             </h3>
             <ul className="mt-3.5 space-y-2 text-xs">
               <li>
-                <Link href="/services/delivery" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/stores" className="text-[#5C6B67] transition hover:text-[#14532D]">
+                  Riyadh Stores
+                </Link>
+              </li>
+              <li>
+                <Link href="/services/delivery" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("deliveryService")}
                 </Link>
               </li>
               <li>
-                <Link href="/services/fuel" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/services/fuel" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("fuelService")}
                 </Link>
               </li>
               <li>
-                <Link href="/support" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/support" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("homeService")}
                 </Link>
               </li>
               <li className="pt-2">
-                <Link href="/courier" className="font-bold text-accent-text hover:underline">
+                <Link href="/courier" className="font-bold text-[#14532D] hover:underline">
                   {t("courierPartner")} →
                 </Link>
               </li>
               <li>
-                <Link href="/merchant" className="font-bold text-slate-800 hover:underline">
+                <Link href="/merchant" className="font-bold text-[#0F2320] hover:underline">
                   {t("merchantPartner")} →
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="text-muted hover:text-slate-800">
+                <Link href="/admin" className="text-slate-500 hover:text-[#0F2320]">
                   {t("adminPortal")}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Support & Legal */}
           <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F2320]">
               {t("supportTitle")}
             </h3>
             <ul className="mt-3.5 space-y-2 text-xs">
               <li>
-                <Link href="/support" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/support" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("helpCenter")}
                 </Link>
               </li>
@@ -178,28 +172,28 @@ export function StorefrontFooter() {
                   href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_SUPPORT ?? "966500000000"}?text=${encodeURIComponent("Hello NEEDIT Riyadh Support")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-600 transition hover:text-accent-text flex items-center gap-1.5"
+                  className="text-[#5C6B67] transition hover:text-[#14532D] flex items-center gap-1.5"
                 >
-                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="size-1.5 rounded-full bg-[#22C55E]" />
                   {t("liveChat")}
                 </a>
               </li>
               <li>
-                <Link href="/privacy" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/privacy" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("privacyPolicy")}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/terms" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("termsOfService")}
                 </Link>
               </li>
               <li>
-                <Link href="/returns" className="text-slate-600 transition hover:text-accent-text">
+                <Link href="/returns" className="text-[#5C6B67] transition hover:text-[#14532D]">
                   {t("refundPolicy")}
                 </Link>
               </li>
-              <li className="pt-2 text-[11px] text-muted">
+              <li className="pt-2 text-[11px] text-slate-500">
                 <span className="block">{t("crNumber")}</span>
                 <span className="block">{t("vatNumber")}</span>
               </li>
@@ -207,14 +201,13 @@ export function StorefrontFooter() {
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-200/80 pt-6 sm:flex-row">
-          <p className="text-[11px] text-muted">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#E5E7EB] pt-6 sm:flex-row">
+          <p className="text-[11px] text-slate-500">
             {t("copyright", { year: currentYear })}
           </p>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
-              🇸🇦 Riyadh, KSA
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 py-1 text-[11px] font-semibold text-[#0B3B36]">
+              Riyadh, Saudi Arabia
             </span>
             <LocaleSwitch />
           </div>

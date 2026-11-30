@@ -14,7 +14,7 @@ export function BackButton() {
         if (window.history.length > 1) router.back();
         else router.push("/");
       }}
-      className="group inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur transition-all duration-200 hover:border-accent/40 hover:bg-white hover:text-accent-text hover:shadow active:scale-95"
+      className="group inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#0F2320] shadow-xs backdrop-blur transition-all duration-200 hover:border-[#0B3B36] hover:bg-[#ECFDF3] hover:text-[#14532D] active:scale-95"
     >
       <svg
         viewBox="0 0 24 24"

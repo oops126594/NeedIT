@@ -38,14 +38,18 @@ type ShopContextValue = {
   shop: PersistedShop;
   summary: ReturnType<typeof summarizeCart>;
   cartCount: number;
+  wishlist: string[];
+  catalogProducts: Product[];
+  catalogStores: Store[];
   orders: (CustomerOrder & { status: OrderStatus })[];
   unreadCount: number;
   locationId: LocationId;
   place: MapPlace | null;
-  toast: "added" | "replaced" | null;
+  toast: "added" | "replaced" | "wishlisted" | "unwishlisted" | null;
   addSearch: (query: string) => void;
   setLocation: (id: LocationId) => void;
   setPlace: (place: MapPlace) => void;
+  toggleWishlist: (productId: string) => void;
   addToCart: (productId: string, quantity: number) => AddResult;
   replaceCart: (productId: string, quantity: number) => AddResult;
   setQuantity: (productId: string, quantity: number) => void;
@@ -92,7 +96,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [catalogReady, setCatalogReady] = useState(false);
   const [catalog, setCatalog] = useState<{ products: Product[]; stores: Store[] }>({ products: PRODUCTS, stores: STORES });
   const [now, setNow] = useState(0);
-  const [toast, setToast] = useState<"added" | "replaced" | null>(null);
+  const [toast, setToast] = useState<"added" | "replaced" | "wishlisted" | "unwishlisted" | null>(null);
   const shopRef = useRef(shop);
   const deliveredTracked = useRef(new Set<string>());
   shopRef.current = shop;
@@ -260,6 +264,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     shop,
     summary,
     cartCount,
+    wishlist: shop.wishlist,
+    catalogProducts: catalog.products,
+    catalogStores: catalog.stores,
     orders,
     unreadCount,
     locationId: shop.locationId,
@@ -277,6 +284,16 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     },
     setLocation: (id) => setShop((prev) => ({ ...prev, locationId: id })),
     setPlace: (place) => setShop((prev) => ({ ...prev, place })),
+    toggleWishlist: (productId) => {
+      const exists = shopRef.current.wishlist.includes(productId);
+      setShop((prev) => ({
+        ...prev,
+        wishlist: exists
+          ? prev.wishlist.filter((id) => id !== productId)
+          : [productId, ...prev.wishlist].slice(0, 60),
+      }));
+      setToast(exists ? "unwishlisted" : "wishlisted");
+    },
     addToCart: (productId, quantity) => {
       const result = guardAdd(productId, quantity, false);
       if (!result.ok) return result;
