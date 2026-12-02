@@ -7,16 +7,19 @@ import {
   type MarketplaceProduct,
 } from "@/lib/commercial-marketplace-catalog";
 import { useShop } from "@/components/shop-provider";
+import { ProductImage } from "@/components/product-image";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useRouter, Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import {
   CartIcon,
   ClockIcon,
+  CloseIcon,
   LightningIcon,
   PinIcon,
   SearchIcon,
   ShieldCheckIcon,
+  StarIcon,
 } from "@/components/icons";
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "rating" | "fastest";
@@ -55,13 +58,6 @@ export function CommercialMarketplace() {
 
   // Quick View Modal State
   const [quickViewProduct, setQuickViewProduct] = useState<MarketplaceProduct | null>(null);
-
-  // Fallback image map for failed images
-  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
-
-  const handleImageError = (id: string) => {
-    setImgErrors((prev) => ({ ...prev, [id]: true }));
-  };
 
   // Derive cart items from ShopProvider global cart
   const cartItemsList = useMemo(() => {
@@ -235,13 +231,13 @@ export function CommercialMarketplace() {
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="min-h-screen bg-[#F5F7F5] text-[#0F2320] font-sans antialiased selection:bg-[#A5E838]/40 selection:text-[#0B3B36]"
+      className="min-h-screen bg-[#F5F7F5] text-[#0F2320] font-sans antialiased selection:bg-[#22C55E]/40 selection:text-[#14532D]"
     >
       {/* 1. TOP ANNOUNCEMENT & LOCATION BAR */}
-      <div className="bg-[#072B27] text-slate-100 text-xs py-2 px-4 sm:px-6 sticky top-0 z-40 border-b border-white/10">
+      <div className="bg-[#0F3F22] text-slate-100 text-xs py-2 px-4 sm:px-6 sticky top-0 z-40 border-b border-white/10">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 overflow-hidden text-ellipsis whitespace-nowrap">
-            <span className="inline-flex items-center justify-center size-5 rounded-full bg-[#A5E838]/20 text-[#A5E838]">
+            <span className="inline-flex items-center justify-center size-5 rounded-full bg-[#22C55E]/20 text-[#FDE68A]">
               <LightningIcon className="size-3" />
             </span>
             <span className="font-bold text-[#FDE047]">
@@ -268,19 +264,19 @@ export function CommercialMarketplace() {
       </div>
 
       {/* 2. MAIN APP HEADER */}
-      <header className="bg-[#0B3B36] text-white border-b border-white/10 px-4 sm:px-6 py-3 sticky top-8 z-30">
+      <header className="bg-[#14532D] text-white border-b border-white/10 px-4 sm:px-6 py-3 sticky top-8 z-30">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           
           {/* Logo & Slogan */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="size-9 rounded-xl bg-white flex items-center justify-center text-[#0B3B36] font-extrabold text-base">
+              <div className="size-9 rounded-xl bg-white flex items-center justify-center text-[#14532D] font-extrabold text-base">
                 N
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-lg font-extrabold tracking-tight text-white">NEEDIT</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#A5E838] text-[#0B3B36] font-extrabold text-[10px] uppercase tracking-wider">
+                  <span className="px-2 py-0.5 rounded-md bg-[#FDE68A] text-[#14532D] font-bold text-[10px] uppercase tracking-wider">
                     {isAr ? "الماركت الفوري" : "Express Hub"}
                   </span>
                 </div>
@@ -293,7 +289,7 @@ export function CommercialMarketplace() {
             {/* Mobile Cart Trigger */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="md:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A5E838] text-[#0B3B36] font-extrabold text-xs active:scale-95 transition-all"
+              className="md:hidden flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#22C55E] text-[#052E16] font-extrabold text-xs active:scale-95 transition-all"
             >
               <CartIcon className="size-4" />
               <span>{totalItemCount}</span>
@@ -317,7 +313,7 @@ export function CommercialMarketplace() {
                 }
                 className={`w-full py-2 ${
                   isAr ? "pr-10 pl-8" : "pl-10 pr-8"
-                } rounded-full bg-white border border-transparent focus:border-[#A5E838] focus:outline-hidden text-xs sm:text-sm text-[#0F2320] placeholder-[#5C6B67] transition-all`}
+                } rounded-full bg-white border border-transparent focus:border-[#22C55E] focus:outline-hidden text-xs sm:text-sm text-[#0F2320] placeholder-[#5C6B67] transition-all`}
               />
               {searchQuery && (
                 <button
@@ -334,15 +330,15 @@ export function CommercialMarketplace() {
           <div className="hidden md:flex items-center gap-3">
             <button
               onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white hover:bg-[#F2F4F3] text-[#0B3B36] font-extrabold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white hover:bg-[#F2F4F3] text-[#14532D] font-extrabold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
               <CartIcon className="size-4" />
               <span>{isAr ? "السلة" : "Cart"}</span>
-              <span className="size-5 rounded-full bg-[#A5E838] text-[#0B3B36] text-xs flex items-center justify-center font-extrabold">
+              <span className="size-5 rounded-full bg-[#22C55E] text-[#052E16] text-xs flex items-center justify-center font-extrabold">
                 {totalItemCount}
               </span>
               <span className="text-[#CBD5E1] font-normal">·</span>
-              <span className="font-extrabold text-[#0B3B36] tabular-nums">
+              <span className="font-extrabold text-[#14532D] tabular-nums">
                 {itemsSubtotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}
               </span>
             </button>
@@ -351,14 +347,14 @@ export function CommercialMarketplace() {
         </div>
       </header>
 
-      {/* 3. HERO QUICK COMMERCE PROMO BANNER */}
+            {/* Hero Quick Commerce Banner */}
       <section className="px-4 sm:px-6 pt-5 pb-2 max-w-7xl mx-auto">
-        <div className="relative overflow-hidden rounded-3xl bg-[#0B3B36] text-white p-6 sm:p-8 shadow-sm">
+        <div className="relative overflow-hidden rounded-2xl bg-[#14532D] text-white p-6 sm:p-8 shadow-sm">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#A5E838] text-[#0B3B36] text-xs font-extrabold">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/15 border border-white/20 text-[#FDE68A] text-xs font-bold">
                 <LightningIcon className="size-3.5" />
-                <span>{isAr ? "أسرع مركز توصيل في الرياض" : "Riyadh Express Fulfillment Hub"}</span>
+                <span>{isAr ? "مركز التوصيل السريع بالرياض" : "Riyadh Express Fulfillment Hub"}</span>
               </div>
               <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">
                 {isAr ? "كل ما تحتاجه، واصل لبابك في 15 دقيقة" : "Everything You Need, Delivered in 15 Minutes"}
@@ -376,7 +372,7 @@ export function CommercialMarketplace() {
                 <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أقسام" : "Aisles"}</span>
               </div>
               <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
-                <span className="block text-lg font-extrabold text-[#A5E838]">100+</span>
+                <span className="block text-lg font-extrabold text-[#FDE68A]">100+</span>
                 <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أصناف" : "Items"}</span>
               </div>
               <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
@@ -415,7 +411,7 @@ export function CommercialMarketplace() {
             onClick={() => setSelectedCategory("all")}
             className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all duration-150 snap-start cursor-pointer ${
               selectedCategory === "all"
-                ? "bg-[#0B3B36] text-[#A5E838]"
+                ? "bg-[#14532D] text-[#FDE68A]"
                 : "bg-white text-[#0F2320] border border-[#E5E7EB] hover:bg-[#F5F7F5]"
             }`}
           >
@@ -433,8 +429,8 @@ export function CommercialMarketplace() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold transition-all duration-150 snap-start cursor-pointer ${
                   isSelected
-                    ? "bg-[#0B3B36] text-[#A5E838]"
-                    : "bg-white border border-[#E5E7EB] hover:border-[#0B3B36] text-[#0F2320]"
+                    ? "bg-[#14532D] text-[#FDE68A]"
+                    : "bg-white border border-[#E5E7EB] hover:border-[#14532D] text-[#0F2320]"
                 }`}
               >
                 <span>{isAr ? cat.name_ar : cat.name_en}</span>
@@ -463,7 +459,7 @@ export function CommercialMarketplace() {
               onClick={() => setSelectedTier("all")}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "all"
-                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  ? "bg-[#14532D] text-[#FDE68A]"
                   : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
@@ -473,7 +469,7 @@ export function CommercialMarketplace() {
               onClick={() => setSelectedTier("Everyday")}
               className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "Everyday"
-                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  ? "bg-[#14532D] text-[#FDE68A]"
                   : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
@@ -483,7 +479,7 @@ export function CommercialMarketplace() {
               onClick={() => setSelectedTier("Plus")}
               className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedTier === "Plus"
-                  ? "bg-[#0B3B36] text-[#A5E838]"
+                  ? "bg-[#14532D] text-[#FDE68A]"
                   : "bg-[#F2F4F3] text-[#5C6B67] hover:bg-[#E5E7EB]"
               }`}
             >
@@ -501,7 +497,7 @@ export function CommercialMarketplace() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="bg-white border border-[#E5E7EB] rounded-full px-3 py-1.5 text-xs font-bold text-[#0F2320] focus:outline-hidden focus:border-[#0B3B36] cursor-pointer"
+                className="bg-white border border-[#E5E7EB] rounded-full px-3 py-1.5 text-xs font-bold text-[#0F2320] focus:outline-hidden focus:border-[#14532D] cursor-pointer"
               >
                 <option value="recommended">{isAr ? "المقترح (المميز أولاً)" : "Recommended"}</option>
                 <option value="fastest">{isAr ? "الأسرع توصيلاً" : "Fastest Delivery"}</option>
@@ -537,9 +533,10 @@ export function CommercialMarketplace() {
             </div>
             <button
               onClick={() => setSelectedCategory("all")}
-              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-slate-700 shadow-2xs border border-black/5 active:scale-95 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 shadow-2xs border border-[#E5E7EB] active:scale-95 transition-all cursor-pointer"
             >
-              {isAr ? "إلغاء الفلتر ✕" : "Clear Filter ✕"}
+              <span>{isAr ? "إلغاء الفلتر" : "Clear Filter"}</span>
+              <CloseIcon className="size-3" />
             </button>
           </div>
         </section>
@@ -548,9 +545,11 @@ export function CommercialMarketplace() {
       {/* 7. SHARP 1:1 SQUARE PRODUCT CARDS GRID */}
       <main className="px-4 sm:px-6 py-5 max-w-7xl mx-auto">
         {filteredProducts.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-[#EFECE6] p-8 max-w-md mx-auto space-y-3">
-            <span className="text-4xl block">🔍</span>
-            <h3 className="font-extrabold text-lg text-slate-900">
+          <div className="text-center py-16 bg-white rounded-2xl border border-[#E5E7EB] p-8 max-w-md mx-auto space-y-3">
+            <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-[#F5F7F5] border border-[#E5E7EB]">
+              <SearchIcon className="size-6" />
+            </span>
+            <h3 className="font-bold text-lg text-slate-900">
               {isAr ? "لم نجد أي صنف مطابق" : "No matching items found"}
             </h3>
             <p className="text-xs text-slate-500">
@@ -564,7 +563,7 @@ export function CommercialMarketplace() {
                 setSelectedCategory("all");
                 setSelectedTier("all");
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#14532D] text-white font-bold text-xs shadow-sm active:scale-95 transition-all cursor-pointer"
             >
               {isAr ? "إعادة ضبط البحث" : "Reset Filters"}
             </button>
@@ -574,62 +573,50 @@ export function CommercialMarketplace() {
             {filteredProducts.map((product) => {
               const qty = getProductQty(product.id);
               const isPlus = product.tier === "Plus";
-              const isFailedImg = imgErrors[product.id];
 
               return (
                 <article
                   key={product.id}
-                  className="group relative flex flex-col justify-between bg-white rounded-2xl border border-[#EBE8E1] hover:border-slate-300 hover:shadow-lg transition-all duration-200 overflow-hidden"
+                  className="group relative flex flex-col justify-between bg-white rounded-xl border border-[#E5E7EB] hover:border-[#14532D]/50 hover:shadow-md transition-all duration-200 overflow-hidden"
                 >
                   {/* Top Image Stage (Strict 1:1 Aspect Ratio on Studio Surface) */}
                   <div
                     onClick={() => setQuickViewProduct(product)}
-                    className="img-stage relative aspect-square w-full border-b border-slate-100/80 flex items-center justify-center p-3 overflow-hidden cursor-pointer"
+                    className="img-stage relative aspect-square w-full border-b border-slate-100 flex items-center justify-center p-3 overflow-hidden cursor-pointer"
                   >
                     {/* Badge: Tier Indicator */}
                     <div className="absolute top-2.5 start-2.5 z-10 flex flex-col gap-1 items-start">
                       {isPlus ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 text-amber-300 border border-amber-400/40 text-[9px] font-black uppercase tracking-wider shadow-xs">
-                          <span>★</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#14532D] text-[#FDE68A] text-[9px] font-bold uppercase tracking-wider shadow-xs">
+                          <StarIcon className="size-2.5" />
                           <span>PLUS</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/90 backdrop-blur-sm text-slate-700 text-[9px] font-bold border border-slate-200 shadow-2xs">
-                          <span>⚡</span>
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/95 text-[#14532D] text-[9px] font-bold border border-[#E5E7EB] shadow-2xs">
+                          <LightningIcon className="size-2.5" />
                           <span>EVERYDAY</span>
                         </span>
                       )}
                     </div>
 
                     {/* Delivery Time Pill */}
-                    <div className="absolute bottom-2.5 start-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 backdrop-blur-sm text-slate-800 text-[9px] font-bold shadow-2xs border border-slate-200/80">
-                      <span className="text-emerald-500">⚡</span>
+                    <div className="absolute bottom-2.5 start-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[9px] font-bold shadow-2xs border border-[#E5E7EB]">
+                      <ClockIcon className="size-2.5" />
                       <span>{product.deliveryTime}</span>
                     </div>
 
                     {/* Rating Pill */}
-                    <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/95 backdrop-blur-sm text-amber-700 text-[9px] font-extrabold shadow-2xs border border-amber-200">
-                      <span>★</span>
+                    <div className="absolute top-2.5 end-2.5 z-10 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/95 text-slate-800 text-[9px] font-bold shadow-2xs border border-[#E5E7EB]">
+                      <StarIcon className="size-2.5" />
                       <span>{product.rating.toFixed(1)}</span>
                     </div>
 
                     {/* Commercial Product Image */}
-                    {isFailedImg ? (
-                      <div className="size-full flex flex-col items-center justify-center text-slate-400 bg-slate-100 rounded-xl p-2 text-center">
-                        <span className="text-3xl mb-1">📦</span>
-                        <span className="text-[10px] font-bold text-slate-600 line-clamp-1">
-                          {isAr ? product.name_ar : product.name_en}
-                        </span>
-                      </div>
-                    ) : (
-                      <img
-                        src={product.image}
-                        alt={isAr ? product.name_ar : product.name_en}
-                        onError={() => handleImageError(product.id)}
-                        loading="lazy"
-                        className="size-full object-contain p-2 product-shadow rounded-xl group-hover:scale-106 transition-transform duration-300 ease-out"
-                      />
-                    )}
+                    <ProductImage
+                      src={product.image}
+                      alt={isAr ? product.name_ar : product.name_en}
+                      className="size-full object-contain p-2 product-shadow rounded-xl group-hover:scale-106 transition-transform duration-300 ease-out"
+                    />
                   </div>
 
                   {/* Card Body */}
@@ -672,26 +659,26 @@ export function CommercialMarketplace() {
                       {qty === 0 ? (
                         <button
                           onClick={() => addToCart(product)}
-                          className="px-4 py-1.5 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#14532D] hover:bg-[#166534] text-white font-bold text-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
                         >
                           <span>{isAr ? "أضف للسلة" : "+ Add"}</span>
                         </button>
                       ) : (
-                        <div className="flex items-center gap-1.5 px-1 py-0.5 rounded-full bg-[#F2F4F3] text-[#0F2320] font-bold text-xs">
+                        <div className="flex items-center gap-1.5 px-1 py-0.5 rounded-lg border border-[#E5E7EB] bg-[#F5F7F5] text-[#0F2320] font-bold text-xs">
                           <button
                             onClick={() => decrementCart(product.id)}
                             aria-label="Decrease quantity"
-                            className="size-6 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] flex items-center justify-center font-extrabold text-sm cursor-pointer"
+                            className="size-6 rounded-md bg-white border border-[#E5E7EB] hover:bg-[#14532D] hover:text-white text-[#14532D] flex items-center justify-center font-bold text-sm cursor-pointer"
                           >
                             -
                           </button>
-                          <span className="min-w-[18px] text-center font-extrabold text-xs">
+                          <span className="min-w-[18px] text-center font-bold text-xs tabular-nums">
                             {qty}
                           </span>
                           <button
                             onClick={() => addToCart(product)}
                             aria-label="Increase quantity"
-                            className="size-6 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] flex items-center justify-center font-extrabold text-sm cursor-pointer"
+                            className="size-6 rounded-md bg-[#14532D] hover:bg-[#166534] text-white flex items-center justify-center font-bold text-sm cursor-pointer"
                           >
                             +
                           </button>
@@ -715,9 +702,9 @@ export function CommercialMarketplace() {
         aria-label={isAr ? "شريط سلة التسوق السريع" : "Quick Cart Bar"}
         className="fixed bottom-4 inset-x-4 max-w-lg mx-auto z-40"
       >
-        <div className="bg-[#0B3B36] text-white rounded-2xl p-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
+        <div className="bg-[#14532D] text-white rounded-2xl p-3.5 shadow-2xl border border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="size-9 rounded-xl bg-[#A5E838] text-[#0B3B36] flex items-center justify-center">
+            <div className="size-9 rounded-xl bg-[#22C55E] text-[#052E16] flex items-center justify-center">
               <CartIcon className="size-4" />
             </div>
             <div>
@@ -732,7 +719,7 @@ export function CommercialMarketplace() {
 
           <button
             onClick={() => setIsCartOpen(true)}
-            className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2 rounded-full bg-[#22C55E] hover:bg-[#16A34A] text-[#14532D] font-extrabold text-xs transition-all active:scale-95 cursor-pointer"
           >
             <span>{isAr ? "عرض السلة والدفع" : "View Cart & Checkout"}</span>
           </button>
@@ -746,20 +733,20 @@ export function CommercialMarketplace() {
         {/* Backdrop */}
         <div
           onClick={() => setIsCartOpen(false)}
-          className="absolute inset-0 bg-[#0B3B36]/60 backdrop-blur-xs transition-opacity"
+          className="absolute inset-0 bg-[#14532D]/60 backdrop-blur-xs transition-opacity"
         />
 
         <div className={`fixed inset-y-0 ${isAr ? "left-0" : "right-0"} max-w-full flex`}>
           <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
             
             {/* Drawer Header */}
-            <div className="px-5 py-4 border-b border-white/10 bg-[#0B3B36] text-white flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-white/10 bg-[#14532D] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <CartIcon className="size-4 text-[#A5E838]" />
+                <CartIcon className="size-4 text-[#FDE68A]" />
                 <h2 className="font-extrabold text-base">
                   {isAr ? "سلة التسوق" : "My Shopping Cart"}
                 </h2>
-                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#A5E838] text-[#0B3B36]">
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#22C55E] text-[#052E16]">
                   {totalItemCount}
                 </span>
               </div>
@@ -777,14 +764,16 @@ export function CommercialMarketplace() {
                 <ClockIcon className="size-3.5 text-[#14532D]" />
                 <span>{isAr ? "التوصيل إلى العليا، الرياض" : "Delivering to Al Olaya, Riyadh"}</span>
               </div>
-              <span className="font-extrabold text-[#0B3B36]">10-15 min</span>
+              <span className="font-extrabold text-[#14532D]">10-15 min</span>
             </div>
 
               {/* Items List */}
               <div className="flex-1 overflow-y-auto p-5 space-y-3.5 divide-y divide-slate-100">
                 {cartItemsList.length === 0 ? (
                   <div className="text-center py-12 space-y-3">
-                    <span className="text-4xl block">🛒</span>
+                    <span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#F5F7F5]">
+                      <CartIcon className="size-7" />
+                    </span>
                     <p className="font-bold text-sm text-slate-800">
                       {isAr ? "سلتك فارغة حالياً" : "Your cart is empty"}
                     </p>
@@ -796,11 +785,13 @@ export function CommercialMarketplace() {
                   cartItemsList.map(({ product, quantity }) => (
                     <div key={product.id} className="pt-3.5 first:pt-0 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={product.image}
-                          alt=""
-                          className="size-14 rounded-xl object-cover bg-slate-100 border border-slate-200/80"
-                        />
+                        <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 border border-slate-200/80 p-1">
+                          <ProductImage
+                            src={product.image}
+                            compact
+                            alt={isAr ? product.name_ar : product.name_en}
+                          />
+                        </span>
                         <div className="space-y-0.5">
                           <h4 className="text-xs font-bold text-slate-900 line-clamp-1">
                             {isAr ? product.name_ar : product.name_en}
@@ -856,7 +847,7 @@ export function CommercialMarketplace() {
                       type="checkbox"
                       checked={ecoPackaging}
                       onChange={(e) => setEcoPackaging(e.target.checked)}
-                      className="size-4 accent-[#0B3B36] rounded cursor-pointer"
+                      className="size-4 accent-[#14532D] rounded cursor-pointer"
                     />
                   </label>
 
@@ -915,8 +906,8 @@ export function CommercialMarketplace() {
                   <button
                     onClick={handleCheckout}
                     disabled={isPlacingOrder}
-                    className={`w-full py-3 rounded-full text-[#0B3B36] font-extrabold text-sm active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                      isPlacingOrder ? "bg-[#A5E838]/70 cursor-not-allowed" : "bg-[#A5E838] hover:bg-[#97DC28]"
+                    className={`w-full py-3 rounded-full text-[#14532D] font-extrabold text-sm active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                      isPlacingOrder ? "bg-[#22C55E]/70 cursor-not-allowed" : "bg-[#22C55E] hover:bg-[#16A34A]"
                     }`}
                   >
                     <span>
@@ -924,7 +915,7 @@ export function CommercialMarketplace() {
                         ? (isAr ? "جاري تأكيد وتوجيه الطلب..." : "Confirming & Dispatching...")
                         : (isAr ? "تأكيد الطلب الفوري" : "Place Instant Order")}
                     </span>
-                    {!isPlacingOrder && <span className="size-2 rounded-full bg-[#0B3B36] animate-ping"></span>}
+                    {!isPlacingOrder && <span className="size-2 rounded-full bg-[#14532D] animate-ping"></span>}
                     <span>({finalTotal.toFixed(2)} {isAr ? "ر.س" : "SAR"})</span>
                   </button>
 
@@ -956,24 +947,27 @@ export function CommercialMarketplace() {
             {/* Close Button */}
             <button
               onClick={() => setQuickViewProduct(null)}
-              className="absolute top-4 end-4 z-20 size-8 rounded-full bg-white/90 text-slate-700 flex items-center justify-center font-bold text-sm shadow-md hover:bg-slate-100 cursor-pointer"
+              aria-label="Close"
+              className="absolute top-4 end-4 z-20 size-8 rounded-full bg-white text-slate-700 flex items-center justify-center shadow-sm border border-[#E5E7EB] hover:bg-slate-50 cursor-pointer"
             >
-              ✕
+              <CloseIcon className="size-4" />
             </button>
 
             {/* 1:1 Large Image Stage (Clean Studio Surface) */}
             <div className="img-stage relative aspect-4/3 sm:aspect-square w-full flex items-center justify-center p-6 border-b sm:border-b-0 sm:border-e border-slate-100">
-              <img
+              <ProductImage
                 src={quickViewProduct.image}
                 alt={isAr ? quickViewProduct.name_ar : quickViewProduct.name_en}
                 className="size-full object-contain p-4 product-shadow-lg"
               />
               <div className="absolute bottom-4 start-4 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-slate-950 text-white text-xs font-black shadow-sm">
-                  {quickViewProduct.tier === "Plus" ? "★ PLUS EXCLUSIVE" : "⚡ EVERYDAY ESSENTIAL"}
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#14532D] text-[#FDE68A] text-xs font-bold shadow-sm">
+                  <StarIcon className="size-3" />
+                  <span>{quickViewProduct.tier === "Plus" ? "PLUS EXCLUSIVE" : "EVERYDAY ESSENTIAL"}</span>
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-sm">
-                  ⚡ {quickViewProduct.deliveryTime}
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#E5E7EB] text-[#14532D] text-xs font-bold shadow-sm">
+                  <ClockIcon className="size-3" />
+                  <span>{quickViewProduct.deliveryTime}</span>
                 </span>
               </div>
             </div>
@@ -987,14 +981,15 @@ export function CommercialMarketplace() {
                     {quickViewProduct.unit}
                   </span>
                 </div>
-                <h3 className="text-lg font-black text-slate-900 leading-snug">
+                <h3 className="text-lg font-bold text-slate-900 leading-snug">
                   {isAr ? quickViewProduct.name_ar : quickViewProduct.name_en}
                 </h3>
-                <div className="flex items-center gap-1.5 text-xs text-amber-600 font-bold pt-1">
-                  <span>★ {quickViewProduct.rating.toFixed(1)}</span>
+                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-semibold pt-1">
+                  <StarIcon className="size-3.5" />
+                  <span>{quickViewProduct.rating.toFixed(1)}</span>
                   <span className="text-slate-300">·</span>
-                  <span className="text-emerald-600">
-                    {isAr ? "متوفر بالمستودع السريع" : "In Stock at Central Dark Store"}
+                  <span className="text-[#14532D]">
+                    {isAr ? "متوفر بالمستودع السريع" : "In Stock at Central Hub"}
                   </span>
                 </div>
               </div>
@@ -1013,22 +1008,22 @@ export function CommercialMarketplace() {
                   {getProductQty(quickViewProduct.id) === 0 ? (
                     <button
                       onClick={() => addToCart(quickViewProduct)}
-                      className="px-6 py-2.5 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-sm active:scale-95 transition-all cursor-pointer"
+                      className="px-6 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#166534] text-white font-bold text-sm active:scale-95 transition-all cursor-pointer"
                     >
                       {isAr ? "أضف للسلة" : "Add to Cart"}
                     </button>
                   ) : (
-                    <div className="flex items-center gap-3 px-2 py-1 rounded-full bg-[#F2F4F3] text-[#0F2320] font-bold text-sm">
+                    <div className="flex items-center gap-3 px-2 py-1 rounded-xl border border-[#E5E7EB] bg-[#F5F7F5] text-[#0F2320] font-bold text-sm">
                       <button
                         onClick={() => decrementCart(quickViewProduct.id)}
-                        className="size-7 rounded-full bg-[#A5E838] text-[#0B3B36] flex items-center justify-center font-extrabold text-base cursor-pointer"
+                        className="size-7 rounded-lg bg-white border border-[#E5E7EB] text-[#14532D] flex items-center justify-center font-bold text-base cursor-pointer"
                       >
                         -
                       </button>
                       <span className="font-extrabold text-base">{getProductQty(quickViewProduct.id)}</span>
                       <button
                         onClick={() => addToCart(quickViewProduct)}
-                        className="size-7 rounded-full bg-[#A5E838] text-[#0B3B36] flex items-center justify-center font-extrabold text-base cursor-pointer"
+                        className="size-7 rounded-full bg-[#22C55E] text-[#052E16] flex items-center justify-center font-extrabold text-base cursor-pointer"
                       >
                         +
                       </button>
@@ -1087,7 +1082,7 @@ export function CommercialMarketplace() {
             <div className="flex flex-col gap-2 pt-1">
               <Link
                 href={`/orders/${placedOrderId}`}
-                className="w-full py-3 rounded-full bg-[#A5E838] hover:bg-[#97DC28] text-[#0B3B36] font-extrabold text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#22C55E] hover:bg-[#16A34A] text-[#14532D] font-extrabold text-xs shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <PinIcon className="size-4" />
                 <span>{isAr ? "تتبع السائق والطلب مباشرة على الخريطة" : "Track Courier Live on Map"}</span>

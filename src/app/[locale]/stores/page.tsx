@@ -41,10 +41,10 @@ export default async function StoresDirectoryPage({
     <div className="flex flex-col gap-6">
       <BackButton />
 
-      <section className="relative overflow-hidden rounded-3xl bg-[#0B3B36] px-6 py-7 text-white shadow-sm sm:px-9 sm:py-9">
+      <section className="relative overflow-hidden rounded-3xl bg-[#14532D] px-6 py-7 text-white shadow-sm sm:px-9 sm:py-9">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A5E838] px-3 py-1 text-[11px] font-extrabold text-[#0B3B36]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22C55E] px-3 py-1 text-[11px] font-extrabold text-[#14532D]">
               <StoreIcon className="size-3.5" />
               <span>{isAr ? "شركاء الرياض" : "Riyadh Merchants"}</span>
             </span>
@@ -58,7 +58,7 @@ export default async function StoresDirectoryPage({
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs font-bold">
-            <span className="rounded-full bg-white/10 px-3.5 py-1.5 text-[#A5E838]">
+            <span className="rounded-full bg-white/10 px-3.5 py-1.5 text-[#FDE68A]">
               {openCount} {isAr ? "مفتوح الآن" : "open now"}
             </span>
             <span className="rounded-full bg-white/10 px-3.5 py-1.5 text-white/85">

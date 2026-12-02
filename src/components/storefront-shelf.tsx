@@ -102,7 +102,7 @@ export function StorefrontShelf({
           <select
             value={sortMode}
             onChange={(e) => setSortMode(e.target.value as SortMode)}
-            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F2320] shadow-2xs focus:border-[#0B3B36] focus:outline-hidden"
+            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0F2320] shadow-2xs focus:border-[#14532D] focus:outline-hidden"
           >
             <option value="recommended">{t("bestsellers")}</option>
             <option value="fastest">{t("sortFastest")}</option>
@@ -124,15 +124,15 @@ export function StorefrontShelf({
             }}
             className={`group inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
               activeCategory === "all"
-                ? "bg-[#0B3B36] text-white shadow-xs"
-                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36]/40 hover:bg-[#F5F7F5]"
+                ? "bg-[#14532D] text-white shadow-xs"
+                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#14532D]/40 hover:bg-[#F5F7F5]"
             }`}
           >
             <span>{t("allCategories")}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeCategory === "all"
-                  ? "bg-[#A5E838] text-[#0B3B36]"
+                  ? "bg-[#22C55E] text-[#052E16]"
                   : "bg-[#F5F7F5] text-[#5C6B67]"
               }`}
             >
@@ -153,13 +153,13 @@ export function StorefrontShelf({
                 }}
                 className={`group inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 active:scale-95 ${
                   isSelected
-                    ? "bg-[#0B3B36] text-white shadow-xs"
-                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36]/40 hover:bg-[#F5F7F5]"
+                    ? "bg-[#14532D] text-white shadow-xs"
+                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#14532D]/40 hover:bg-[#F5F7F5]"
                 }`}
               >
                 <CategoryIcon
                   id={id}
-                  className={`size-3.5 ${isSelected ? "text-[#A5E838]" : "text-[#5C6B67] group-hover:text-[#0B3B36]"}`}
+                  className={`size-3.5 ${isSelected ? "text-[#FDE68A]" : "text-[#5C6B67] group-hover:text-[#14532D]"}`}
                 />
                 <span>{catT(id)}</span>
                 <span
@@ -192,7 +192,7 @@ export function StorefrontShelf({
           <button
             type="button"
             onClick={() => setDisplayLimit((prev) => prev + 20)}
-            className="group inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-6 text-xs font-bold text-[#0B3B36] shadow-2xs transition-all hover:bg-[#A5E838] active:scale-95"
+            className="group inline-flex h-10 items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-6 text-xs font-bold text-[#14532D] shadow-2xs transition-all hover:bg-[#22C55E] active:scale-95"
           >
             <span>Show more items (+{filteredAndSorted.length - displayLimit})</span>
           </button>

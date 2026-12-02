@@ -1,10 +1,10 @@
 "use client";
 
 import { AdminProductManager } from "@/components/admin-product-manager";
+import { ProductImage } from "@/components/product-image";
 import { useAppLocale } from "@/components/use-app-locale";
 import { formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
 import type { ServiceRequest, ServiceRequestStatus } from "@/lib/service-types";
 import { textOf } from "@/lib/text";
 import type { OrderStatus, SavedOrder, SupportTicket } from "@/lib/types";
@@ -806,11 +806,9 @@ function OrderDetailModal({
               {(order.lines ?? []).map((line, idx) => (
                 <li key={idx} className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={productImage(line.productId)}
-                      alt=""
-                      className="size-10 rounded-lg bg-white object-contain p-1 border border-slate-200/70"
-                    />
+                    <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-white p-1 border border-slate-200/70">
+                      <ProductImage productId={line.productId} compact alt={textOf(line.name, locale)} />
+                    </span>
                     <div>
                       <p className="font-bold text-slate-900 leading-snug">{textOf(line.name, locale)}</p>
                       <p className="text-muted">Qty: {line.quantity} × {formatSar(line.priceHalalas, locale)}</p>

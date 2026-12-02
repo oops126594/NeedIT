@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { BackButton } from "@/components/back-button";
-import { ArrowRightIcon, GridIcon, LightningIcon } from "@/components/icons";
+import { ArrowRightIcon, CategoryIcon, GridIcon, LightningIcon } from "@/components/icons";
 import { isAppLocale } from "@/i18n/routing";
 import { CATEGORY_IDS } from "@/lib/catalog";
 import { resolveLocale } from "@/lib/locale";
@@ -45,18 +45,18 @@ export default async function CategoriesDirectoryPage({
         <BackButton />
         <Link
           href="/instant"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#A5E838] px-4 text-xs font-extrabold text-[#0B3B36] transition hover:bg-[#97DC28]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#14532D] px-4 text-xs font-bold text-white transition hover:bg-[#166534]"
         >
           <LightningIcon className="size-3.5" />
           <span>{isAr ? "الماركت الفوري · ١٥ د" : "Express Hub · 15m"}</span>
         </Link>
       </div>
 
-      {/* Forest Green Header Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#0B3B36] px-6 py-7 text-white shadow-sm sm:px-9 sm:py-9">
+      {/* Primary Green Header Banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-[#14532D] px-6 py-7 text-white shadow-sm sm:px-9 sm:py-9">
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A5E838] px-3 py-1 text-[11px] font-extrabold text-[#0B3B36]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDE68A] px-3 py-1 text-[11px] font-extrabold text-[#14532D]">
               <GridIcon className="size-3.5" />
               <span>
                 {CATEGORY_IDS.length} {isAr ? "قسماً فورياً" : "Departments"}
@@ -65,13 +65,13 @@ export default async function CategoriesDirectoryPage({
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
               {tHome("categories")}
             </h1>
-            <p className="mt-1.5 max-w-xl text-xs text-white/75 sm:text-sm">
+            <p className="mt-1.5 max-w-xl text-xs text-white/80 sm:text-sm">
               {isAr
                 ? "استكشف جميع الأقسام المتاحة للتوصيل السريع من متاجر الرياض مع الدفع عند الاستلام."
                 : "Browse all Riyadh instant-commerce departments stocked by verified local stores with cash on delivery."}
             </p>
           </div>
-          <p className="text-xs font-semibold text-[#FDE047]">
+          <p className="text-xs font-semibold text-[#FDE68A]">
             {catalog.products.length} {isAr ? "منتج متاح" : "catalog products"}
           </p>
         </div>
@@ -79,24 +79,28 @@ export default async function CategoriesDirectoryPage({
 
       {/* Categories Grid */}
       <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {CATEGORY_IDS.map((id, index) => {
+        {CATEGORY_IDS.map((id) => {
           const count = countByCategory.get(id) ?? 0;
-          const tint = index % 2 === 0 ? "bg-[#FDEBC8]" : "bg-[#D8F3DC]";
+          const catSrc = categoryImage(id);
           return (
             <li key={id}>
               <Link
                 href={`/categories/${id}`}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition hover:-translate-y-0.5 hover:border-[#0B3B36] hover:shadow-md"
+                className="group flex h-full flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#14532D] hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className={`flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${tint} p-1.5`}>
-                    <img
-                      src={categoryImage(id)}
-                      alt=""
-                      className="size-full rounded-xl object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                  <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-1">
+                    {catSrc ? (
+                      <img
+                        src={catSrc}
+                        alt=""
+                        className="size-full rounded-xl object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <CategoryIcon id={id} className="size-7 text-[#14532D]" />
+                    )}
                   </div>
-                  <span className="flex size-7 items-center justify-center rounded-full bg-[#F5F7F5] text-[#5C6B67] transition group-hover:bg-[#A5E838] group-hover:text-[#0B3B36]">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-[#F5F7F5] text-[#5C6B67] transition group-hover:bg-[#22C55E] group-hover:text-white">
                     <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
                   </span>
                 </div>

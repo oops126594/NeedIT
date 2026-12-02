@@ -2,7 +2,7 @@
 
 import { formatSar } from "@/lib/money";
 import { formatTime } from "@/lib/format";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import type { OrderStatus, PaymentMethod, Product, StockStatus } from "@/lib/types";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/styles";
@@ -47,6 +47,11 @@ export function MerchantBoard() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [imageDraft, setImageDraft] = useState("");
+  const [priceDraft, setPriceDraft] = useState("");
+  const [originalPriceDraft, setOriginalPriceDraft] = useState("");
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ViewTab>("orders");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
@@ -94,6 +99,101 @@ export function MerchantBoard() {
       body: JSON.stringify({ stock }),
     });
     if (response.ok) {
+      setNotice(t("saved"));
+      await load();
+    }
+  }
+
+  function startEditMedia(product: Product) {
+    setEditingProductId(product.id);
+    setImageDraft(product.imageUrl ?? "");
+    setPriceDraft((product.priceHalalas / 100).toFixed(2));
+    setOriginalPriceDraft(
+      product.originalPriceHalalas ? (product.originalPriceHalalas / 100).toFixed(2) : "",
+    );
+  }
+
+  async function saveProductMedia(product: Product) {
+    const priceHalalas = Math.round(Number(priceDraft) * 100);
+    const trimmedOrig = originalPriceDraft.trim();
+    const originalPriceHalalas = trimmedOrig ? Math.round(Number(trimmedOrig) * 100) : null;
+    if (!Number.isFinite(priceHalalas) || priceHalalas < 50) {
+      setNotice(locale === "ar" ? "السعر غير صالح" : "Invalid price");
+      return;
+    }
+    if (originalPriceHalalas !== null && (!Number.isFinite(originalPriceHalalas) || originalPriceHalalas <= priceHalalas)) {
+      setNotice(
+        locale === "ar"
+          ? "السعر قبل الخصم يجب أن يكون أعلى من السعر الحالي"
+          : "Original price must be higher than current price",
+      );
+      return;
+    }
+
+    const response = await fetch(`/api/merchant/products/${product.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        imageUrl: imageDraft.trim() || null,
+        priceHalalas,
+        originalPriceHalalas,
+      }),
+    });
+    if (response.ok) {
+      setNotice(t("saved"));
+      setEditingProductId(null);
+      await load();
+    } else {
+      setNotice(
+        locale === "ar"
+          ? "الرابط غير صالح (استخدم https:// أو صورة مرفوعة)"
+          : "Invalid image URL (use https:// or an uploaded photo)",
+      );
+    }
+  }
+
+  async function uploadProductPhoto(productId: string, file: File) {
+    setUploadingId(productId);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const up = await fetch("/api/uploads/product-image", {
+        method: "POST",
+        body: formData,
+      });
+      if (!up.ok) {
+        setNotice(locale === "ar" ? "تعذر رفع الصورة" : "Failed to upload photo");
+        return;
+      }
+      const uploaded = (await up.json()) as { imageUrl?: string; url?: string };
+      const imageUrl = uploaded.imageUrl ?? uploaded.url;
+      if (!imageUrl) {
+        setNotice(locale === "ar" ? "تعذر رفع الصورة" : "Failed to upload photo");
+        return;
+      }
+      const patch = await fetch(`/api/merchant/products/${productId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ imageUrl }),
+      });
+      if (patch.ok) {
+        if (editingProductId === productId) setImageDraft(imageUrl);
+        setNotice(t("saved"));
+        await load();
+      }
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
+  async function clearProductPhoto(productId: string) {
+    const patch = await fetch(`/api/merchant/products/${productId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ imageUrl: null }),
+    });
+    if (patch.ok) {
+      if (editingProductId === productId) setImageDraft("");
       setNotice(t("saved"));
       await load();
     }
@@ -321,7 +421,7 @@ export function MerchantBoard() {
                   {order.lines.map((line) => (
                     <li key={line.productId} className="flex items-center gap-3">
                       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-1">
-                        <img src={productImage(line.productId)} alt="" className="size-full object-contain" />
+                        <ProductImage productId={line.productId} compact alt={textOf(line.name, locale)} />
                       </span>
                       <div className="flex flex-1 items-center justify-between text-xs">
                         <span className="font-bold text-slate-800">{textOf(line.name, locale)}</span>
@@ -451,31 +551,147 @@ export function MerchantBoard() {
             {notice ? <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5">{notice}</p> : null}
           </div>
 
-          <ul className="flex flex-col gap-2.5">
-            {visibleProducts.map((product) => (
-              <li key={product.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 p-3 hover:bg-slate-50/70 transition">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
-                    <img src={productImage(product.id, product.categoryId)} alt="" className="size-full object-contain" />
-                  </span>
-                  <div>
-                    <span className="text-xs font-bold text-slate-900 block">{textOf(product.name, locale)}</span>
-                    <span className="text-[11px] font-semibold text-slate-500">{formatSar(product.priceHalalas, locale)}</span>
-                  </div>
-                </div>
+          <ul className="flex flex-col gap-3">
+            {visibleProducts.map((product) => {
+              const isEditing = editingProductId === product.id;
+              return (
+                <li key={product.id} className="rounded-2xl border border-slate-200/80 p-3.5 hover:bg-slate-50/40 transition">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
+                        <ProductImage
+                          productId={product.id}
+                          categoryId={product.categoryId}
+                          imageUrl={product.imageUrl}
+                          compact
+                          alt={textOf(product.name, locale)}
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-slate-900 block truncate">
+                          {textOf(product.name, locale)}
+                        </span>
+                        <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+                          <span className="tabular-nums text-[#14532D] font-bold">
+                            {formatSar(product.priceHalalas, locale)}
+                          </span>
+                          {product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas ? (
+                            <span className="line-through tabular-nums text-slate-400">
+                              {formatSar(product.originalPriceHalalas, locale)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
 
-                <select
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 focus:border-accent focus:outline-hidden"
-                  value={product.stock}
-                  aria-label={textOf(product.name, locale)}
-                  onChange={(event) => void setStock(product.id, event.target.value as StockStatus)}
-                >
-                  <option value="IN_STOCK">{tStock("inStock")}</option>
-                  <option value="LOW_STOCK">{tStock("lowStock")}</option>
-                  <option value="OUT_OF_STOCK">{tStock("outOfStock")}</option>
-                </select>
-              </li>
-            ))}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#14532D] hover:text-[#14532D] transition">
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={uploadingId === product.id}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void uploadProductPhoto(product.id, file);
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                        <span>
+                          {uploadingId === product.id
+                            ? (locale === "ar" ? "جاري الرفع..." : "Uploading...")
+                            : (locale === "ar" ? "رفع صورة" : "Upload Photo")}
+                        </span>
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => (isEditing ? setEditingProductId(null) : startEditMedia(product))}
+                        className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        {isEditing
+                          ? (locale === "ar" ? "إغلاق" : "Close")
+                          : (locale === "ar" ? "تعديل السعر / الرابط" : "Edit Price & URL")}
+                      </button>
+
+                      <select
+                        className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 focus:border-[#14532D] focus:outline-hidden"
+                        value={product.stock}
+                        aria-label={textOf(product.name, locale)}
+                        onChange={(event) => void setStock(product.id, event.target.value as StockStatus)}
+                      >
+                        <option value="IN_STOCK">{tStock("inStock")}</option>
+                        <option value="LOW_STOCK">{tStock("lowStock")}</option>
+                        <option value="OUT_OF_STOCK">{tStock("outOfStock")}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {isEditing ? (
+                    <div className="mt-3 grid gap-2.5 rounded-xl border border-slate-200 bg-[#F5F7F5] p-3 sm:grid-cols-12">
+                      <div className="sm:col-span-6">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          {locale === "ar" ? "رابط صورة المنتج الرسمية (HTTPS)" : "Official Product Image URL (HTTPS)"}
+                        </label>
+                        <input
+                          type="text"
+                          value={imageDraft}
+                          onChange={(e) => setImageDraft(e.target.value)}
+                          placeholder="https://..."
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-hidden focus:border-[#14532D]"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          {locale === "ar" ? "السعر (ر.س)" : "Price (SAR)"}
+                        </label>
+                        <input
+                          type="number"
+                          min="0.5"
+                          step="0.01"
+                          value={priceDraft}
+                          onChange={(e) => setPriceDraft(e.target.value)}
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-hidden focus:border-[#14532D]"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                          {locale === "ar" ? "السعر السابق (اختياري)" : "Was (optional)"}
+                        </label>
+                        <input
+                          type="number"
+                          min="0.5"
+                          step="0.01"
+                          value={originalPriceDraft}
+                          onChange={(e) => setOriginalPriceDraft(e.target.value)}
+                          placeholder="--"
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-hidden focus:border-[#14532D]"
+                        />
+                      </div>
+                      <div className="flex items-end gap-1.5 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => void saveProductMedia(product)}
+                          className="h-9 flex-1 rounded-lg bg-[#14532D] px-3 text-xs font-bold text-white hover:bg-[#0F3F22] transition"
+                        >
+                          {locale === "ar" ? "حفظ" : "Save"}
+                        </button>
+                        {product.imageUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => void clearProductPhoto(product.id)}
+                            className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 transition"
+                            title={locale === "ar" ? "إزالة الصورة المخصصة" : "Clear custom photo"}
+                          >
+                            ✕
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

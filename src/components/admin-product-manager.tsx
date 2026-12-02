@@ -1,6 +1,6 @@
 "use client";
 
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { formatSar } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import type { CategoryId, Product, StockStatus, Store } from "@/lib/types";
@@ -27,6 +27,8 @@ type FormState = {
   brandEn: string;
   brandAr: string;
   priceSar: string;
+  originalPriceSar: string;
+  imageUrl: string;
   stock: StockStatus;
   keywords: string;
 };
@@ -41,6 +43,8 @@ const EMPTY_FORM: FormState = {
   brandEn: "",
   brandAr: "",
   priceSar: "",
+  originalPriceSar: "",
+  imageUrl: "",
   stock: "IN_STOCK",
   keywords: "",
 };
@@ -110,6 +114,8 @@ export function AdminProductManager() {
       brandEn: product.brand.en,
       brandAr: product.brand.ar,
       priceSar: (product.priceHalalas / 100).toFixed(2),
+      originalPriceSar: product.originalPriceHalalas ? (product.originalPriceHalalas / 100).toFixed(2) : "",
+      imageUrl: product.imageUrl ?? "",
       stock: product.stock,
       keywords: product.keywords.join(", "),
     });
@@ -122,6 +128,18 @@ export function AdminProductManager() {
     if (!editing || !form.categoryId) return;
     const priceHalalas = Math.round(Number(form.priceSar) * 100);
     if (!Number.isFinite(priceHalalas) || priceHalalas < 50) return setError(t("productValidation"));
+    const trimmedOriginal = form.originalPriceSar.trim();
+    const originalPriceHalalas = trimmedOriginal ? Math.round(Number(trimmedOriginal) * 100) : undefined;
+    if (
+      originalPriceHalalas !== undefined &&
+      (!Number.isFinite(originalPriceHalalas) || originalPriceHalalas <= priceHalalas)
+    ) {
+      return setError(
+        locale === "ar"
+          ? "السعر الأصلي قبل الخصم يجب أن يكون أعلى من السعر الحالي."
+          : "Original price must be higher than current selling price.",
+      );
+    }
     setPending(true);
     setError(null);
     setNotice(null);
@@ -132,6 +150,8 @@ export function AdminProductManager() {
       description: { en: form.descriptionEn, ar: form.descriptionAr },
       brand: { en: form.brandEn, ar: form.brandAr },
       priceHalalas,
+      ...(originalPriceHalalas ? { originalPriceHalalas } : {}),
+      ...(form.imageUrl.trim() ? { imageUrl: form.imageUrl.trim() } : {}),
       stock: form.stock,
       keywords: form.keywords.split(",").map((item) => item.trim()).filter(Boolean),
     };
@@ -293,11 +313,15 @@ export function AdminProductManager() {
                   <tr key={product.id} className="hover:bg-slate-50/70 transition">
                     <Td>
                       <div className="flex items-center gap-3">
-                        <img
-                          src={productImage(product.id, product.categoryId)}
-                          alt=""
-                          className="size-11 rounded-xl bg-slate-50 object-contain p-1 border border-slate-200/60 shadow-2xs shrink-0"
-                        />
+                        <span className="size-11 shrink-0 overflow-hidden rounded-xl bg-slate-50 p-1 border border-slate-200/60 shadow-2xs">
+                          <ProductImage
+                            productId={product.id}
+                            categoryId={product.categoryId}
+                            imageUrl={product.imageUrl}
+                            compact
+                            alt={textOf(product.name, locale)}
+                          />
+                        </span>
                         <div className="min-w-0">
                           <p className="max-w-64 truncate font-bold text-slate-900">
                             {textOf(product.name, locale)}
@@ -396,6 +420,7 @@ export function AdminProductManager() {
 
       {editing ? (
         <ProductEditor
+          editingProductId={editing === "new" ? undefined : editing.id}
           form={form}
           setForm={setForm}
           stores={data?.stores ?? []}
@@ -411,6 +436,7 @@ export function AdminProductManager() {
 }
 
 function ProductEditor({
+  editingProductId,
   form,
   setForm,
   stores,
@@ -420,6 +446,7 @@ function ProductEditor({
   close,
   save,
 }: {
+  editingProductId?: string;
   form: FormState;
   setForm: (form: FormState) => void;
   stores: Store[];
@@ -432,7 +459,30 @@ function ProductEditor({
   const t = useTranslations("Admin");
   const categoryText = useTranslations("Categories");
   const locale = useAppLocale();
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const field = (key: keyof FormState) => (value: string) => setForm({ ...form, [key]: value });
+
+  async function handleFileUpload(file: File) {
+    setUploadingPhoto(true);
+    setUploadError(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/uploads/product-image", { method: "POST", body });
+      if (!res.ok) {
+        setUploadError(locale === "ar" ? "فشل رفع الصورة" : "Failed to upload photo");
+        return;
+      }
+      const data = (await res.json()) as { imageUrl?: string; url?: string };
+      const uploadedUrl = data.imageUrl ?? data.url;
+      if (uploadedUrl) {
+        setForm({ ...form, imageUrl: uploadedUrl });
+      }
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
 
   return (
     <div
@@ -548,6 +598,18 @@ function ProductEditor({
                 className={inputClass}
               />
             </Field>
+            <Field label={locale === "ar" ? "السعر السابق قبل الخصم (اختياري)" : "Original Price Before Discount (optional)"}>
+              <input
+                min="0.5"
+                step="0.01"
+                type="number"
+                inputMode="decimal"
+                placeholder="--"
+                value={form.originalPriceSar}
+                onChange={(e) => field("originalPriceSar")(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
             <Field label={t("inventory")}>
               <select
                 value={form.stock}
@@ -561,6 +623,60 @@ function ProductEditor({
                 ))}
               </select>
             </Field>
+
+            <div className="sm:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="size-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
+                  <ProductImage
+                    productId={editingProductId}
+                    categoryId={(form.categoryId || "home") as CategoryId}
+                    imageUrl={form.imageUrl.trim() || null}
+                    alt={form.nameEn || "Product"}
+                  />
+                </span>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <label className="block text-xs font-bold text-slate-800">
+                    {locale === "ar" ? "صورة المنتج الحقيقية (رفع ملف أو رابط رسمي HTTPS)" : "Genuine Product Photo (Upload file or paste HTTPS URL)"}
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#14532D] hover:text-[#14532D] transition">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={uploadingPhoto}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleFileUpload(file);
+                          e.currentTarget.value = "";
+                        }}
+                      />
+                      <span>
+                        {uploadingPhoto
+                          ? (locale === "ar" ? "جاري الرفع..." : "Uploading...")
+                          : (locale === "ar" ? "رفع صورة" : "Upload Photo")}
+                      </span>
+                    </label>
+                    {form.imageUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, imageUrl: "" })}
+                        className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-rose-600 hover:bg-rose-50 transition"
+                      >
+                        {locale === "ar" ? "إزالة الرابط" : "Clear URL"}
+                      </button>
+                    ) : null}
+                  </div>
+                  <input
+                    value={form.imageUrl}
+                    onChange={(e) => field("imageUrl")(e.target.value)}
+                    placeholder="https://... or /api/uploads/product-image/..."
+                    className={inputClass}
+                  />
+                  {uploadError ? <p className="text-xs font-bold text-rose-600">{uploadError}</p> : null}
+                </div>
+              </div>
+            </div>
 
             <Field label={t("descriptionEnglish")} className="sm:col-span-2">
               <textarea

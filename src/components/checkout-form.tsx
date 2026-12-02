@@ -8,7 +8,7 @@ import { ViewBeacon } from "@/components/view-beacon";
 import { formatNumber } from "@/lib/format";
 import { getLocation } from "@/lib/locations";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import { isSaudiMobile } from "@/lib/validate";
 import Link from "next/link";
@@ -151,7 +151,7 @@ export function CheckoutForm() {
       <BackButton />
 
       {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(11,59,54,0.03)]">
+      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(20,83,45,0.03)]">
         <div className="flex items-center gap-2">
           <span className="flex size-6 items-center justify-center rounded-full bg-[#16A34A] text-xs font-bold text-white">
             <CheckIcon className="size-3.5" />
@@ -160,7 +160,7 @@ export function CheckoutForm() {
         </div>
         <span className="h-px w-8 bg-[#16A34A]" />
         <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#0B3B36] text-xs font-extrabold text-[#A5E838]">
+          <span className="flex size-6 items-center justify-center rounded-full bg-[#14532D] text-xs font-extrabold text-[#FDE68A]">
             2
           </span>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F2320]">
@@ -237,7 +237,7 @@ export function CheckoutForm() {
               type="checkbox"
               checked={ecoDelivery}
               onChange={(e) => setEcoDelivery(e.target.checked)}
-              className="size-4 rounded accent-[#0B3B36]"
+              className="size-4 rounded accent-[#14532D]"
             />
             <span>{isAr ? "توصيل بالمركبات الكهربائية / الدراجات (خصم 2 ريال)" : "EV / Bicycle Dispatch (Save 2 SAR)"}</span>
           </label>
@@ -246,7 +246,7 @@ export function CheckoutForm() {
               type="checkbox"
               checked={noPlastic}
               onChange={(e) => setNoPlastic(e.target.checked)}
-              className="size-4 rounded accent-[#0B3B36]"
+              className="size-4 rounded accent-[#14532D]"
             />
             <span>{isAr ? "أكياس ورقية قابلة للتحلل بدون بلاستيك" : "Biodegradable paper packaging, no plastic"}</span>
           </label>
@@ -255,7 +255,7 @@ export function CheckoutForm() {
               type="checkbox"
               checked={ecoPackaging}
               onChange={(e) => setEcoPackaging(e.target.checked)}
-              className="size-4 rounded accent-[#0B3B36]"
+              className="size-4 rounded accent-[#14532D]"
             />
             <span>{isAr ? "تغليف كرتوني قابل لإعادة التدوير" : "Recycled cardboard packaging"}</span>
           </label>
@@ -264,7 +264,7 @@ export function CheckoutForm() {
               type="checkbox"
               checked={digitalReceiptOnly}
               onChange={(e) => setDigitalReceiptOnly(e.target.checked)}
-              className="size-4 rounded accent-[#0B3B36]"
+              className="size-4 rounded accent-[#14532D]"
             />
             <span>{isAr ? "فاتورة إلكترونية رقمية فقط بدون ورق" : "Digital e-receipt only"}</span>
           </label>
@@ -274,18 +274,18 @@ export function CheckoutForm() {
       {/* Payment on Delivery Section */}
       <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
         <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("payment")}</legend>
-        <div className="flex items-start gap-3.5 rounded-2xl border-2 border-[#0B3B36] bg-[#ECFDF3] p-4">
+        <div className="flex items-start gap-3.5 rounded-2xl border-2 border-[#14532D] bg-[#ECFDF3] p-4">
           <input
             type="radio"
             name="payment"
             checked
             readOnly
-            className="mt-1 size-4 accent-[#0B3B36]"
+            className="mt-1 size-4 accent-[#14532D]"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-[#0F2320]">{t("cod")}</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#0B3B36] text-[#A5E838] font-extrabold text-[10px]">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#14532D] text-[#FDE68A] font-extrabold text-[10px]">
                 COD / MADA
               </span>
             </div>
@@ -308,15 +308,17 @@ export function CheckoutForm() {
           {summary.detailed.map((item) => (
             <div
               key={item.product.id}
-              className="relative size-14 shrink-0 rounded-xl border border-[#EAEFEA] bg-[#F8FAF8] p-1"
+              className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-[#EAEFEA] bg-white p-1"
               title={textOf(item.product.name, locale)}
             >
-              <img
-                src={productImage(item.product.id, item.product.categoryId)}
-                alt=""
-                className="size-full rounded-lg object-cover"
+              <ProductImage
+                productId={item.product.id}
+                categoryId={item.product.categoryId}
+                imageUrl={item.product.imageUrl}
+                compact
+                alt={textOf(item.product.name, locale)}
               />
-              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-[#0B3B36] text-[10px] font-extrabold text-[#A5E838]">
+              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-[#14532D] text-[10px] font-extrabold text-[#FDE68A]">
                 {item.line.quantity}
               </span>
             </div>

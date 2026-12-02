@@ -1,10 +1,36 @@
 import { currentUser } from "@/lib/current-user";
-import { updateProductStock } from "@/lib/records";
+import { updateMerchantProduct } from "@/lib/records";
 import { z } from "zod";
 
-const bodySchema = z.object({
-  stock: z.enum(["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]),
-});
+const validImageUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) =>
+      val === "" ||
+      val.startsWith("/products/") ||
+      val.startsWith("/api/uploads/product-image/") ||
+      val.startsWith("https://"),
+    "Must be a valid HTTPS URL or uploaded product image path",
+  );
+
+const bodySchema = z
+  .object({
+    stock: z.enum(["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]).optional(),
+    imageUrl: z.union([validImageUrl, z.null()]).optional(),
+    priceHalalas: z.number().int().min(50).max(10_000_000).optional(),
+    originalPriceHalalas: z.union([z.number().int().min(50).max(10_000_000), z.null()]).optional(),
+  })
+  .strict()
+  .refine(
+    (data) =>
+      data.stock !== undefined ||
+      data.imageUrl !== undefined ||
+      data.priceHalalas !== undefined ||
+      data.originalPriceHalalas !== undefined,
+    "At least one field is required",
+  );
 
 export async function PATCH(
   request: Request,
@@ -17,7 +43,7 @@ export async function PATCH(
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   const { id } = await context.params;
-  const product = await updateProductStock(user.storeId, id, parsed.data.stock);
+  const product = await updateMerchantProduct(user.storeId, id, parsed.data);
   if (!product) return Response.json({ error: "missing" }, { status: 404 });
   return Response.json({ product });
 }

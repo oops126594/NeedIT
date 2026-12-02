@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { formatNumber, formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import { ORDER_FLOW, arrivalMinutes, canCancel, canRate } from "@/lib/orders";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import { BackButton } from "@/components/back-button";
 import { LiveDelivery } from "@/components/live-delivery";
@@ -153,9 +153,9 @@ export function OrderTracker({ id }: { id: string }) {
                   <span
                     className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-all duration-300 ${
                       reached
-                        ? "bg-[#0B3B36] text-[#A5E838] shadow-[0_2px_8px_rgba(11,59,54,0.28)]"
+                        ? "bg-[#14532D] text-[#FDE68A] shadow-[0_2px_8px_rgba(20,83,45,0.28)]"
                         : "border border-[#E5E7EB] bg-[#F5F7F5] text-slate-400"
-                    } ${current ? "ring-4 ring-[#A5E838]/40 scale-110" : ""}`}
+                    } ${current ? "ring-4 ring-[#22C55E]/40 scale-110" : ""}`}
                   >
                     {reached ? "✓" : index + 1}
                   </span>
@@ -192,11 +192,13 @@ export function OrderTracker({ id }: { id: string }) {
           {order.lines.map((line) => (
             <li key={line.productId} className="flex items-center justify-between gap-3 pt-2.5 first:pt-0 text-slate-700">
               <div className="flex items-center gap-3 min-w-0">
-                <img
-                  src={productImage(line.productId)}
-                  alt=""
-                  className="size-11 shrink-0 rounded-xl img-stage p-1 product-shadow object-contain border border-slate-100"
-                />
+                <span className="size-11 shrink-0 overflow-hidden rounded-xl img-stage p-1 product-shadow border border-slate-100">
+                  <ProductImage
+                    productId={line.productId}
+                    compact
+                    alt={textOf(line.name, locale)}
+                  />
+                </span>
                 <span className="font-medium text-slate-900 truncate">
                   {textOf(line.name, locale)} <span className="text-muted text-xs font-normal">× {line.quantity}</span>
                 </span>
@@ -306,7 +308,7 @@ export function OrderTracker({ id }: { id: string }) {
                 <button
                   key={star}
                   type="button"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-lg text-[#0B3B36] hover:bg-[#A5E838] transition"
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-lg text-[#14532D] hover:bg-[#22C55E] transition"
                   aria-label={t("star", { count: star })}
                   onClick={() => {
                     if (order.persistedStatus) {

@@ -1,35 +1,48 @@
-import { categoryImage, productImage } from "@/lib/photos";
+import { hasVerifiedProductImage, categoryImage } from "@/lib/photos";
 import { RecentSearches } from "@/components/recent-searches";
 import { Link } from "@/i18n/navigation";
 import { CATEGORY_IDS } from "@/lib/catalog";
 import { readCatalog } from "@/lib/records";
 import { resolveLocale } from "@/lib/locale";
+import { textOf } from "@/lib/text";
+import { formatSar } from "@/lib/money";
 import {
   ArrowRightIcon,
   BagIcon,
+  CategoryIcon,
+  CategoryMark,
+  GridIcon,
   LightningIcon,
   PinIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   StoreIcon,
 } from "@/components/icons";
 import { getTranslations } from "next-intl/server";
 import { FlashDeals, type FlashDealItem } from "@/components/flash-deals";
 import { StorefrontShelf } from "@/components/storefront-shelf";
 import { ProductCard } from "@/components/product-card";
+import { ProductImage } from "@/components/product-image";
 import { StoreCard } from "@/components/store-card";
 import { MARKETPLACE_CATEGORIES } from "@/lib/commercial-marketplace-catalog";
 import type { CategoryId } from "@/lib/types";
 
-const HERO_CATEGORIES: Array<{
+const FEATURED_CATEGORIES: Array<{
   id: CategoryId;
   subEn: string;
   subAr: string;
 }> = [
-  { id: "groceries", subEn: "Local market", subAr: "بقالة محلية" },
-  { id: "bakery", subEn: "Fresh daily", subAr: "مخبز طازج" },
+  { id: "groceries", subEn: "Fresh Pantry", subAr: "بقالة طازجة" },
+  { id: "beverages", subEn: "Chilled Drinks", subAr: "مشروبات باردة" },
+  { id: "bakery", subEn: "Morning Oven", subAr: "مخبز يومي" },
   { id: "coffee", subEn: "Specialty V60", subAr: "قهوة مختصة" },
-  { id: "tech", subEn: "15m dispatch", subAr: "توصيل ١٥ د" },
-  { id: "perfume", subEn: "Oud & gifts", subAr: "عود وهدايا" },
+  { id: "tech", subEn: "Electronics", subAr: "تقنية وإلكترونيات" },
+  { id: "beauty", subEn: "Skin & Care", subAr: "العناية والجمال" },
+  { id: "perfume", subEn: "Oud & Fragrance", subAr: "عود وعطور" },
+  { id: "home", subEn: "Home & Living", subAr: "مستلزمات المنزل" },
+  { id: "snacks", subEn: "Fine Snacks", subAr: "وجبات خفيفة" },
+  { id: "wellness", subEn: "Health & Balance", subAr: "عافية وصحة" },
+  { id: "baby", subEn: "Family Care", subAr: "رعاية الأسرة" },
 ];
 
 const SERVICES = [
@@ -60,15 +73,14 @@ const SERVICES = [
 ] as const;
 
 function ServiceGlyph({ kind }: { kind: (typeof SERVICES)[number]["icon"] }) {
-  if (kind === "lightning") return <LightningIcon className="size-5" />;
-  if (kind === "pin") return <PinIcon className="size-5" />;
-  if (kind === "shield") return <ShieldCheckIcon className="size-5" />;
-  return <BagIcon className="size-5" />;
+  if (kind === "lightning") return <LightningIcon className="size-6" />;
+  if (kind === "pin") return <PinIcon className="size-6" />;
+  if (kind === "shield") return <ShieldCheckIcon className="size-6" />;
+  return <BagIcon className="size-6" />;
 }
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  await resolveLocale(params);
-  const { locale } = await params;
+  const locale = await resolveLocale(params);
   const isAr = locale === "ar";
   const t = await getTranslations("Home");
   const categories = await getTranslations("Categories");
@@ -80,22 +92,56 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     return [{ product, store }];
   });
 
-  // Curate 10 diverse items across categories for "You might need"
-  const featuredPicks: typeof available = [];
-  const seenCategories = new Set<string>();
-  for (const entry of available) {
-    if (featuredPicks.length >= 10) break;
-    if (!seenCategories.has(entry.product.categoryId)) {
-      seenCategories.add(entry.product.categoryId);
-      featuredPicks.push(entry);
+  const verifiedAvailable = available.filter(({ product }) =>
+    hasVerifiedProductImage(product.id, product.imageUrl),
+  );
+
+  const categoryCountMap = new Map<CategoryId, number>();
+  for (const { product } of available) {
+    categoryCountMap.set(product.categoryId, (categoryCountMap.get(product.categoryId) ?? 0) + 1);
+  }
+
+  const preferredHeroIds = ["salla-milk", "forn-croissant", "sawt-headphones", "dar-powerbank", "bun-v60"];
+  const heroItems = [
+    ...preferredHeroIds
+      .map((id) => verifiedAvailable.find(({ product }) => product.id === id))
+      .filter((x): x is (typeof verifiedAvailable)[number] => Boolean(x)),
+    ...verifiedAvailable,
+  ]
+    .filter((item, idx, arr) => arr.findIndex((x) => x.product.id === item.product.id) === idx)
+    .slice(0, 3);
+
+  const groceryFeature =
+    verifiedAvailable.find(({ product }) => product.categoryId === "bakery" || product.categoryId === "groceries") ??
+    heroItems[0];
+  const techFeature =
+    verifiedAvailable.find(
+      ({ product }) => product.categoryId === "tech" || product.categoryId === "gaming" || product.categoryId === "audio",
+    ) ?? heroItems[1];
+
+  const recommendedPool = [...verifiedAvailable, ...available];
+  const recommendedPicks: typeof available = [];
+  const seenCats = new Set<string>();
+  for (const entry of recommendedPool) {
+    if (recommendedPicks.length >= 10) break;
+    if (!seenCats.has(entry.product.categoryId)) {
+      seenCats.add(entry.product.categoryId);
+      recommendedPicks.push(entry);
     }
   }
-  for (const entry of available) {
-    if (featuredPicks.length >= 10) break;
-    if (!featuredPicks.some((pick) => pick.product.id === entry.product.id)) {
-      featuredPicks.push(entry);
+  for (const entry of recommendedPool) {
+    if (recommendedPicks.length >= 10) break;
+    if (!recommendedPicks.some((pick) => pick.product.id === entry.product.id)) {
+      recommendedPicks.push(entry);
     }
   }
+
+  const recIds = new Set(recommendedPicks.map((x) => x.product.id));
+  const recentlyUpdated = [...verifiedAvailable, ...available]
+    .filter((item, idx, arr) => arr.findIndex((x) => x.product.id === item.product.id) === idx)
+    .filter((item) => !recIds.has(item.product.id))
+    .sort((a, b) => b.product.inventoryUpdatedAt.localeCompare(a.product.inventoryUpdatedAt))
+    .slice(0, 5);
 
   const featuredStores = (
     catalog.stores.filter((store) => store.isOpen).length >= 4
@@ -103,258 +149,450 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       : catalog.stores
   ).slice(0, 4);
 
-  const flashTargetIds = [
-    "taib-royal-oud",
-    "pixel-keyboard",
-    "miqyas-chronograph",
-    "bun-v60",
-    "sawt-anc-earbuds",
+  const genuineDiscountDeals: FlashDealItem[] = available
+    .filter(({ product }) => product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas)
+    .map(({ product, store }) => ({
+      product,
+      store,
+      originalPriceHalalas: product.originalPriceHalalas,
+      discountPercent: Math.round(
+        (((product.originalPriceHalalas ?? product.priceHalalas) - product.priceHalalas) /
+          (product.originalPriceHalalas ?? product.priceHalalas)) *
+          100,
+      ),
+    }));
+
+  const expressOfferIds = [
     "tamr-chocolates",
+    "bun-v60",
+    "dar-powerbank",
+    "miqyas-chronograph",
+    "sawt-headphones",
+    "lamsa-moisturizer",
+    "pixel-keyboard",
     "quwa-whey",
-    "athir-bulb",
   ];
-  const discounts = [35, 40, 30, 25, 45, 30, 35, 20];
-  const claimedRates = [84, 91, 78, 65, 89, 72, 88, 62];
 
-  const flashDeals: FlashDealItem[] = flashTargetIds
-    .map((targetId, index) => {
-      const match = available.find(({ product }) => product.id === targetId);
-      if (!match) return null;
-      const discountPercent = discounts[index % discounts.length];
-      const originalPriceHalalas = Math.round(
-        match.product.priceHalalas / (1 - discountPercent / 100),
-      );
-      return {
-        product: match.product,
-        store: match.store,
-        discountPercent,
-        originalPriceHalalas,
-        claimedPercent: claimedRates[index % claimedRates.length],
-      };
-    })
-    .filter((item): item is FlashDealItem => Boolean(item));
-
-  if (flashDeals.length < 4) {
-    available.slice(0, 6).forEach((item, index) => {
-      if (flashDeals.length >= 6) return;
-      if (flashDeals.some((d) => d.product.id === item.product.id)) return;
-      const discountPercent = discounts[index % discounts.length];
-      flashDeals.push({
-        product: item.product,
-        store: item.store,
-        discountPercent,
-        originalPriceHalalas: Math.round(item.product.priceHalalas / (1 - discountPercent / 100)),
-        claimedPercent: claimedRates[index % claimedRates.length],
-      });
-    });
+  const flashDeals: FlashDealItem[] = [...genuineDiscountDeals];
+  for (const id of expressOfferIds) {
+    if (flashDeals.length >= 8) break;
+    const match = verifiedAvailable.find(({ product }) => product.id === id);
+    if (match && !flashDeals.some((d) => d.product.id === match.product.id)) {
+      flashDeals.push({ product: match.product, store: match.store });
+    }
+  }
+  for (const item of verifiedAvailable) {
+    if (flashDeals.length >= 8) break;
+    if (!flashDeals.some((d) => d.product.id === item.product.id)) {
+      flashDeals.push({ product: item.product, store: item.store });
+    }
   }
 
+  const collections = [
+    {
+      key: "essentials",
+      href: "/search?collection=essentials",
+      titleEn: "Everyday Essentials",
+      titleAr: "الأساسيات اليومية",
+      tagEn: "PANTRY & HOME CARE",
+      tagAr: "المقاضي والمنزل",
+      topBorder: "border-t-2 border-t-[#14532D]",
+      items: verifiedAvailable.filter(({ product }) =>
+        ["groceries", "bakery", "beverages", "cleaning", "snacks"].includes(product.categoryId),
+      ),
+    },
+    {
+      key: "under25",
+      href: "/search?maxPrice=25",
+      titleEn: "Curated Under SAR 25",
+      titleAr: "مختارات بأقل من ٢٥ ر.س",
+      tagEn: "EVERYDAY VALUE",
+      tagAr: "قيمة سريعة",
+      topBorder: "border-t-2 border-t-[#22C55E]",
+      items: verifiedAvailable.filter(({ product }) => product.priceHalalas <= 2500),
+    },
+    {
+      key: "under50",
+      href: "/search?maxPrice=50",
+      titleEn: "Curated Under SAR 50",
+      titleAr: "مختارات بأقل من ٥٠ ر.س",
+      tagEn: "POPULAR SELECTION",
+      tagAr: "الأكثر طلباً",
+      topBorder: "border-t-2 border-t-[#D97706]",
+      items: verifiedAvailable.filter(({ product }) => product.priceHalalas <= 5000),
+    },
+    {
+      key: "home",
+      href: "/search?collection=home",
+      titleEn: "Home Upgrade",
+      titleAr: "تطوير المنزل",
+      tagEn: "LIVING & SMART HOME",
+      tagAr: "مطبخ ومنزل ذكي",
+      topBorder: "border-t-2 border-t-[#14532D]",
+      items: verifiedAvailable.filter(({ product }) =>
+        ["home", "kitchen", "smart-home", "tools", "gardening"].includes(product.categoryId),
+      ),
+    },
+    {
+      key: "beauty",
+      href: "/search?collection=beauty",
+      titleEn: "Beauty & Care",
+      titleAr: "الجمال والعناية",
+      tagEn: "FRAGRANCE & WELLNESS",
+      tagAr: "عطور وعناية",
+      topBorder: "border-t-2 border-t-[#22C55E]",
+      items: verifiedAvailable.filter(({ product }) =>
+        ["beauty", "perfume", "wellness", "pharmacy"].includes(product.categoryId),
+      ),
+    },
+    {
+      key: "electronics",
+      href: "/search?collection=electronics",
+      titleEn: "Electronics & Gear",
+      titleAr: "التقنية والأجهزة",
+      tagEn: "APPLE, AUDIO & GAMING",
+      tagAr: "شواحن، صوتيات وقيمنق",
+      topBorder: "border-t-2 border-t-[#D97706]",
+      items: verifiedAvailable.filter(({ product }) =>
+        ["tech", "gaming", "audio", "mobile-accessories", "watches"].includes(product.categoryId),
+      ),
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      {/* Mobile Curved Forest Category Strip (Matches Mobile Reference Mockup) */}
-      <section className="-mx-4 -mt-4 md:hidden">
-        <div className="relative bg-[#0B3B36] pt-3 pb-11">
-          {/* Convex light dome rising at the bottom edge */}
-          <svg
-            viewBox="0 0 390 46"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-11 w-full fill-[#F5F7F5]"
-          >
-            <path d="M0,44 Q195,0 390,44 L390,46 L0,46 Z" />
-          </svg>
-        </div>
-
-        <div className="relative z-10 -mt-14 grid grid-cols-4 gap-2 px-3">
-          {HERO_CATEGORIES.slice(0, 4).map((cat) => (
+    <div className="flex flex-col gap-7 sm:gap-9">
+      {/* 1. MOBILE EXECUTIVE BANNER & QUICK DEPARTMENTS */}
+      <section className="flex flex-col gap-4 md:hidden">
+        <div className="rounded-2xl bg-[#14532D] p-5 text-white shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                <LightningIcon className="size-3" />
+                <span>{isAr ? "توصيل ١٥–٢٥ دقيقة" : "15–25 min dispatch"}</span>
+              </span>
+              <h1 className="mt-2 text-lg font-bold leading-snug tracking-tight">
+                {isAr ? "متاجر الرياض المعتمدة، إلى بابك" : "Verified Riyadh Stores, Delivered Rapidly"}
+              </h1>
+            </div>
             <Link
-              key={cat.id}
-              href={`/categories/${cat.id}`}
-              className="group flex flex-col items-center text-center"
+              href="/instant"
+              className="shrink-0 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-[#14532D] shadow-xs hover:bg-[#FDE68A]"
             >
-              <span className="flex size-16 items-center justify-center rounded-full border-4 border-[#F5F7F5] bg-[#FDEBC8] p-1.5 shadow-sm transition-transform group-active:scale-95">
-                <img
-                  src={categoryImage(cat.id)}
-                  alt=""
-                  className="size-full rounded-full object-cover"
-                />
-              </span>
-              <span className="mt-1.5 line-clamp-1 text-[11px] font-bold text-[#0F2320]">
-                {categories(cat.id)}
-              </span>
+              {isAr ? "تسوق" : "Explore"}
             </Link>
-          ))}
+          </div>
         </div>
 
-        {/* Indicator + Quick Links */}
-        <div className="mt-2.5 flex items-center justify-center gap-1.5">
-          <span className="h-1 w-4 rounded-full bg-[#CBD5E1]" />
-          <span className="size-1.5 rounded-full bg-[#C2410C]" />
-          <span className="h-1 w-4 rounded-full bg-[#CBD5E1]" />
+        <div className="grid grid-cols-4 gap-2">
+          {FEATURED_CATEGORIES.slice(0, 4).map((cat) => {
+            const catSrc = categoryImage(cat.id);
+            return (
+              <Link
+                key={cat.id}
+                href={`/categories/${cat.id}`}
+                className="group flex flex-col items-center rounded-xl border border-[#E5E7EB] bg-white p-2 text-center shadow-2xs"
+              >
+                <span className="flex size-12 items-center justify-center overflow-hidden rounded-lg bg-[#F8FAFC] p-1">
+                  {catSrc ? (
+                    <img src={catSrc} alt="" className="size-full rounded-md object-cover" />
+                  ) : (
+                    <CategoryIcon id={cat.id} className="size-6" />
+                  )}
+                </span>
+                <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#0F2320]">
+                  {categories(cat.id)}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* Desktop Gromuse Dark Forest Curved Hero */}
-      <section className="hidden md:block relative overflow-hidden rounded-[26px] bg-[#0B3B36] text-white shadow-sm">
-        {/* Subtle translucent outline background texture */}
-        <svg
+      {/* 2. DESKTOP ARCHITECTURAL HERO SECTION */}
+      <section className="hidden md:block relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#14532D] via-[#156035] to-[#0F3F22] text-white shadow-sm">
+        <div
           aria-hidden="true"
-          viewBox="0 0 900 340"
-          className="pointer-events-none absolute inset-0 size-full opacity-[0.07]"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <circle cx="90" cy="60" r="48" />
-          <circle cx="820" cy="70" r="62" />
-          <path d="M220 280 C250 220, 320 220, 350 280" />
-          <path d="M510 50 Q550 110 590 50 T670 50" />
-          <rect x="640" y="210" width="76" height="90" rx="18" transform="rotate(-12 640 210)" />
-        </svg>
+          className="pointer-events-none absolute -end-24 -top-24 size-80 rounded-full bg-[#22C55E]/15 blur-3xl"
+        />
 
-        <div className="relative z-10 grid items-center gap-8 px-10 pt-10 pb-16 lg:grid-cols-12 lg:px-14">
-          <div className="lg:col-span-7 space-y-5">
-            <h1 className="max-w-lg text-3xl font-extrabold tracking-tight text-white lg:text-[42px] lg:leading-[1.12]">
+        <div className="relative z-10 grid items-center gap-8 px-10 py-10 lg:grid-cols-12 lg:px-12">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+              <LightningIcon className="size-3.5" />
+              <span>{isAr ? "التجارة الفورية في الرياض · ١٥–٢٥ دقيقة" : "Riyadh Instant Commerce · 15–25 Min Dispatch"}</span>
+            </div>
+
+            <h1 className="max-w-xl text-3xl font-bold tracking-tight text-white lg:text-[40px] lg:leading-[1.14]">
               {isAr
-                ? "نوصّل المتاجر المحلية إلى باب بيتك"
-                : "We bring the store to your door"}
+                ? "تسوق من متاجر الرياض المعتمدة بسرعة ودقة"
+                : "Neighborhood Riyadh retail, fulfilled at enterprise speed."}
             </h1>
 
-            <p className="max-w-md text-sm leading-relaxed text-white/75">
+            <p className="max-w-lg text-sm leading-relaxed text-emerald-50/85">
               {t("bannerBody")}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/instant"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#A5E838] px-7 text-sm font-extrabold text-[#0B3B36] shadow-xs transition hover:bg-[#97DC28] active:scale-95"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-[#14532D] shadow-xs transition hover:bg-[#FDE68A] active:scale-98"
               >
-                <span>{isAr ? "تسوق الآن" : "Shop now"}</span>
+                <span>{isAr ? "تسوق الماركت الفوري" : "Explore Express Hub"}</span>
                 <ArrowRightIcon className="size-4 rtl:rotate-180" />
               </Link>
               <Link
                 href="/stores"
-                className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 text-xs font-bold text-white transition hover:bg-white/15"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-xs font-semibold text-white transition hover:bg-white/20"
               >
-                <StoreIcon className="size-4 text-[#A5E838]" />
-                <span>{isAr ? "استكشف المتاجر" : "Explore stores"}</span>
+                <StoreIcon className="size-4" />
+                <span>{isAr ? "تصفح المتاجر الشريكة" : "Browse Partner Stores"}</span>
               </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 border-t border-white/15 pt-4 text-xs font-medium text-emerald-50/90">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheckIcon className="size-4" />
+                <span>{isAr ? "٤٠+ متجر معتمد" : "40+ Verified Merchants"}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <BagIcon className="size-4" />
+                <span>{isAr ? "الدفع عند الاستلام أو مدى" : "Cash & Mada on Delivery"}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <PinIcon className="size-4" />
+                <span>{isAr ? "تتبع حي بالخريطة" : "Live GPS Courier Tracking"}</span>
+              </span>
             </div>
           </div>
 
-          {/* Right Bag / Essential Picks Visual Composition */}
-          <div className="lg:col-span-5 flex items-center justify-center">
-            <div className="relative flex w-full max-w-[330px] flex-col items-center">
-              {/* Popping Essentials Above Bag Rim */}
-              <div className="relative z-0 -mb-6 flex items-end justify-center gap-2 px-4">
-                <div className="size-20 -rotate-12 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg">
-                  <img
-                    src="/products/salla-milk.jpg"
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                </div>
-                <div className="size-24 -translate-y-2 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-xl">
-                  <img
-                    src="/products/forn-croissant.jpg"
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                </div>
-                <div className="size-20 rotate-12 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-lg">
-                  <img
-                    src="/products/salla-bananas.jpg"
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                </div>
+          {/* Structured 3-Product Catalog Frame */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-xs">
+              <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold text-emerald-50/90">
+                <span className="uppercase tracking-wider">{isAr ? "منتجات جاهزة للشحن" : "Ready for Immediate Dispatch"}</span>
+                <span className="rounded bg-[#FDE68A] px-2 py-0.5 text-[10px] font-bold text-[#14532D]">
+                  {available.length}+ SKUs
+                </span>
               </div>
-
-              {/* Signature Emerald Tote Bag Body */}
-              <div className="relative z-10 flex w-64 flex-col items-center rounded-b-3xl rounded-t-xl border border-white/15 bg-gradient-to-b from-[#166534] to-[#0E4A2C] px-5 pt-5 pb-6 shadow-2xl">
-                <div className="mb-3 h-2 w-16 rounded-full bg-white/20" />
-                <div className="flex items-center gap-2 rounded-full bg-[#0B3B36]/80 px-4 py-1.5 border border-[#A5E838]/30">
-                  <span className="size-2 rounded-full bg-[#A5E838]" />
-                  <span className="text-xs font-extrabold tracking-wide text-white">
-                    NeedIT Express
-                  </span>
-                </div>
-                <p className="mt-2.5 text-[11px] font-semibold text-[#A5E838]">
-                  {isAr ? "توصيل ١٥–٢٥ دقيقة · الدفع عند الاستلام" : "15-25 min delivery · Cash on delivery"}
-                </p>
+              <div className="grid grid-cols-3 gap-2.5">
+                {heroItems.map(({ product, store }) => (
+                  <Link
+                    key={product.id}
+                    href={`/products/${product.id}`}
+                    className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-2.5 text-[#0F2320] shadow-xs transition hover:border-[#22C55E]"
+                  >
+                    <div className="aspect-square w-full overflow-hidden rounded-lg bg-[#F8FAFC] p-1.5">
+                      <ProductImage
+                        productId={product.id}
+                        categoryId={product.categoryId}
+                        imageUrl={product.imageUrl}
+                        alt={textOf(product.name, locale)}
+                        loading="eager"
+                        className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="mt-2">
+                      <p className="line-clamp-1 text-[11px] font-semibold text-[#0F2320]">
+                        {textOf(product.name, locale)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-bold text-[#14532D] tabular-nums">
+                        {formatSar(product.priceHalalas, locale)}
+                      </p>
+                      <p className="text-[10px] text-[#5C6B67] truncate">
+                        {store.deliveryMinMinutes}m ETA
+                      </p>
+                    </div>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
         </div>
-
-        {/* Bottom Concave Curve Into Light Page Canvas */}
-        <svg
-          viewBox="0 0 1440 42"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 w-full fill-[#F5F7F5]"
-        >
-          <path d="M0,18 Q720,44 1440,18 L1440,42 L0,42 Z" />
-        </svg>
       </section>
 
-      {/* Desktop Category Cards + Bright Lime "See all" Tile */}
-      <section className="hidden md:grid grid-cols-6 gap-3.5">
-        {HERO_CATEGORIES.map((cat) => (
-          <Link
-            key={cat.id}
-            href={`/categories/${cat.id}`}
-            className="group relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl border border-[#EAEFEA] bg-white p-3.5 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition hover:-translate-y-0.5 hover:border-[#B9D4CA] hover:shadow-md"
-          >
-            <div>
-              <h2 className="line-clamp-1 text-sm font-extrabold text-[#0F2320] group-hover:text-[#14532D]">
-                {categories(cat.id)}
-              </h2>
-              <p className="text-[11px] font-medium text-[#5C6B67]">
-                {isAr ? cat.subAr : cat.subEn}
-              </p>
-            </div>
-            <div className="ms-auto size-12 overflow-hidden rounded-xl bg-[#F5F7F5]">
-              <img
-                src={categoryImage(cat.id)}
-                alt=""
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-110"
-              />
-            </div>
-          </Link>
-        ))}
-
-        {/* Vertical Bright Lime "See all" Card */}
-        <Link
-          href="/categories"
-          className="group flex h-28 flex-col items-center justify-center gap-2 rounded-2xl bg-[#A5E838] p-3 text-center text-[#0B3B36] shadow-xs transition hover:bg-[#97DC28] active:scale-95"
-        >
-          <span className="flex size-10 items-center justify-center rounded-full bg-white text-[#0B3B36] shadow-xs transition-transform group-hover:translate-x-0.5">
-            <ArrowRightIcon className="size-4 rtl:rotate-180" />
-          </span>
-          <span className="text-xs font-extrabold tracking-tight">
-            {isAr ? "عرض الكل" : "See all"}
-          </span>
-        </Link>
-      </section>
-
-      {/* "You might need" 5-Column Product Shelf */}
+      {/* 3. FEATURED CATEGORIES */}
       <section>
         <div className="mb-4 flex items-baseline justify-between gap-3">
-          <h2 className="text-xl font-extrabold tracking-tight text-[#0F2320] sm:text-2xl">
-            {isAr ? "قد تحتاج أيضاً" : "You might need"}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <GridIcon className="size-5 shrink-0" />
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
+                {isAr ? "الأقسام الرئيسية" : "Featured Departments"}
+              </h2>
+            </div>
+          </div>
+          <Link
+            href="/categories"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
+          >
+            <span>{isAr ? `جميع الأقسام (${CATEGORY_IDS.length})` : `View all ${CATEGORY_IDS.length} departments`}</span>
+            <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          {FEATURED_CATEGORIES.map((cat) => {
+            const catSrc = categoryImage(cat.id);
+            const count = categoryCountMap.get(cat.id) ?? 0;
+            return (
+              <Link
+                key={cat.id}
+                href={`/categories/${cat.id}`}
+                className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#14532D] hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="line-clamp-1 text-sm font-bold text-[#0F2320] group-hover:text-[#14532D]">
+                      {categories(cat.id)}
+                    </h3>
+                    <p className="text-[11px] font-medium text-[#5C6B67]">
+                      {isAr ? cat.subAr : cat.subEn}
+                    </p>
+                  </div>
+                  <CategoryMark id={cat.id} className="size-8 rounded-lg" iconClassName="size-4.5" />
+                </div>
+
+                <div className="mt-3 flex items-end justify-between">
+                  <span className="rounded-md border border-[#E5E7EB] bg-[#F5F7F5] px-2 py-0.5 text-[10px] font-semibold text-[#14532D]">
+                    {count} {isAr ? "منتج" : "items"}
+                  </span>
+                  <div className="size-11 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F8FAFC]">
+                    {catSrc ? (
+                      <img
+                        src={catSrc}
+                        alt=""
+                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <CategoryIcon id={cat.id} className="size-6 m-auto mt-2.5" />
+                    )}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+
+          <Link
+            href="/categories"
+            className="group flex flex-col items-center justify-center gap-2 rounded-xl border border-[#14532D] bg-[#14532D] p-4 text-center text-white shadow-xs transition hover:bg-[#0F3F22]"
+          >
+            <span className="flex size-10 items-center justify-center rounded-lg bg-white text-[#14532D] shadow-xs transition-transform group-hover:translate-x-0.5">
+              <ArrowRightIcon className="size-5 rtl:rotate-180" />
+            </span>
+            <div>
+              <span className="block text-sm font-bold text-[#FDE68A]">
+                {isAr ? "جميع الأقسام" : "All 40 Departments"}
+              </span>
+              <span className="text-[11px] font-medium text-emerald-100/80">
+                {isAr ? "تصفح الدليل الكامل" : "Full catalog index"}
+              </span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* 4. SHOP BY COLLECTION (Formal Amazon-Inspired 2x2 Merchandising Grids) */}
+      <section>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <SparklesIcon className="size-5 shrink-0" />
+            <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
+              {isAr ? "مجموعات التسوق المختارة" : "Shop by Collection"}
+            </h2>
+          </div>
+          <Link
+            href="/search?maxPrice=50"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
+          >
+            <span>{isAr ? "استعراض الكل" : "Browse collections"}</span>
+            <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {collections.map((col) => {
+            const previewItems = col.items.slice(0, 4);
+            return (
+              <Link
+                key={col.key}
+                href={col.href}
+                className={`group flex flex-col justify-between rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5 shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition hover:-translate-y-0.5 hover:border-[#14532D] hover:shadow-md ${col.topBorder}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#5C6B67]">
+                      {isAr ? col.tagAr : col.tagEn}
+                    </p>
+                    <h3 className="mt-0.5 text-base font-bold text-[#0F2320] group-hover:text-[#14532D]">
+                      {isAr ? col.titleAr : col.titleEn}
+                    </h3>
+                  </div>
+                  <span className="rounded-md border border-[#E5E7EB] bg-[#F5F7F5] px-2 py-0.5 text-[11px] font-bold text-[#14532D]">
+                    {col.items.length} {isAr ? "صنف" : "items"}
+                  </span>
+                </div>
+
+                <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+                  {previewItems.map(({ product }) => (
+                    <div
+                      key={product.id}
+                      className="flex flex-col rounded-xl border border-[#E5E7EB]/80 bg-[#F8FAFC] p-2.5"
+                    >
+                      <div className="aspect-square w-full overflow-hidden rounded-lg bg-white p-1.5">
+                        <ProductImage
+                          productId={product.id}
+                          categoryId={product.categoryId}
+                          imageUrl={product.imageUrl}
+                          compact
+                          alt={textOf(product.name, locale)}
+                          className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#0F2320]">
+                        {textOf(product.name, locale)}
+                      </span>
+                      <span className="text-[11px] font-bold text-[#14532D] tabular-nums">
+                        {formatSar(product.priceHalalas, locale)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#14532D] group-hover:underline">
+                  <span>{isAr ? "عرض المجموعة" : "View collection"}</span>
+                  <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. FEATURED DEALS & EXPRESS PICKS */}
+      <FlashDeals deals={flashDeals} />
+
+      {/* 6. RECOMMENDED PRODUCTS GRID */}
+      <section>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
+              {isAr ? "توصيات مختارة لك" : "Recommended Products"}
+            </h2>
+            <p className="text-xs text-[#5C6B67]">
+              {isAr ? "منتجات متوفرة مباشرة من متاجر الرياض" : "In-stock selections from open verified Riyadh merchants"}
+            </p>
+          </div>
           <Link
             href="/instant"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline sm:text-sm"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
           >
-            <span>{isAr ? "المزيد" : "See more"}</span>
+            <span>{isAr ? "عرض المزيد" : "View more"}</span>
             <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
           </Link>
         </div>
 
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {featuredPicks.map(({ product, store }) => (
+          {recommendedPicks.map(({ product, store }) => (
             <li key={product.id}>
               <ProductCard product={product} store={store} layout="shelf" />
             </li>
@@ -362,68 +600,116 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </ul>
       </section>
 
-      {/* Dual Pastel Promotional Cards (Gromuse Beige & Rose Split) */}
+      {/* 7. EXECUTIVE EDITORIAL PROMOTIONAL BANNERS */}
       <section className="grid gap-4 md:grid-cols-2">
         <Link
           href="/categories/groceries"
-          className="group flex items-center justify-between overflow-hidden rounded-2xl bg-[#FBE7C6] p-5 shadow-xs transition hover:shadow-md sm:p-6"
+          className="group flex items-center justify-between overflow-hidden rounded-2xl border border-[#14532D] bg-[#14532D] p-5 text-white shadow-xs transition hover:bg-[#0F3F22] sm:p-6"
         >
           <div className="space-y-1.5 pe-3">
-            <h3 className="text-xl font-extrabold tracking-tight text-[#0F2320]">
-              {isAr ? "السوبرماركت والمخبز" : "Grocery & Bakery"}
+            <span className="inline-flex rounded-md bg-[#FDE68A] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#14532D]">
+              {isAr ? "طازج يومياً" : "DAILY FRESH"}
+            </span>
+            <h3 className="text-xl font-bold tracking-tight text-white">
+              {isAr ? "السوبرماركت والمخبوزات" : "Grocery & Artisan Bakery"}
             </h3>
-            <p className="text-xs font-semibold text-[#5C4A2D]">
-              {isAr ? "توصيل خلال ١٥ دقيقة" : "Delivered in 15–20 mins"}
+            <p className="text-xs font-medium text-emerald-100/85">
+              {isAr ? "توصيل مبرد خلال ١٥–٢٥ دقيقة" : "Temperature-checked delivery in 15–25 minutes"}
             </p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#14532D]">
-              {isAr ? "توصيل مجاني لأول طلب" : "Free first delivery"}
+            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+              {isAr ? "توصيل مجاني للطلبات +٧٥ ر.س" : "Complimentary delivery over SAR 75"}
             </span>
           </div>
-          <div className="size-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-sm sm:size-28">
-            <img
-              src={productImage("forn-croissant", "bakery")}
-              alt=""
-              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
+          {groceryFeature ? (
+            <div className="size-24 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-white p-2 shadow-sm sm:size-28">
+              <ProductImage
+                productId={groceryFeature.product.id}
+                categoryId={groceryFeature.product.categoryId}
+                imageUrl={groceryFeature.product.imageUrl}
+                alt={textOf(groceryFeature.product.name, locale)}
+                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+          ) : null}
         </Link>
 
         <Link
-          href="/instant"
-          className="group flex items-center justify-between overflow-hidden rounded-2xl bg-[#FECDD3] p-5 shadow-xs transition hover:shadow-md sm:p-6"
+          href="/search?collection=electronics"
+          className="group flex items-center justify-between overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white p-5 text-[#0F2320] shadow-xs transition hover:border-[#14532D] hover:shadow-md sm:p-6"
         >
           <div className="space-y-1.5 pe-3">
-            <h3 className="text-xl font-extrabold tracking-tight text-[#0F2320]">
-              {isAr ? "الماركت الفوري والجملة" : "Express & Bundles"}
+            <span className="inline-flex rounded-md border border-[#14532D]/20 bg-[#ECFDF3] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#14532D]">
+              {isAr ? "إلكترونيات أصلية" : "CERTIFIED TECH"}
+            </span>
+            <h3 className="text-xl font-bold tracking-tight text-[#0F2320]">
+              {isAr ? "الإلكترونيات والصوتيات والقيمنق" : "Chargers, Audio & Pro Accessories"}
             </h3>
-            <p className="text-xs font-semibold text-[#7F1D1D]">
-              {isAr ? "٢٠ قسماً جاهزاً بالرياض" : "20 Riyadh aisles live"}
+            <p className="text-xs font-medium text-[#5C6B67]">
+              {isAr ? "منتجات أصلية من موزعين معتمدين بالرياض" : "Genuine Apple, Sony & gaming hardware near you"}
             </p>
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold text-[#9A3412]">
-              {isAr ? "الدفع عند الاستلام" : "Pay on delivery"}
+            <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#14532D] px-3 py-1 text-[11px] font-semibold text-white">
+              {isAr ? "الدفع عند الاستلام أو مدى" : "Cash or Mada on delivery"}
             </span>
           </div>
-          <div className="size-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-white shadow-sm sm:size-28">
-            <img
-              src="/products/tech-keyboard.jpg"
-              alt=""
-              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
+          {techFeature ? (
+            <div className="size-24 shrink-0 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-2 sm:size-28">
+              <ProductImage
+                productId={techFeature.product.id}
+                categoryId={techFeature.product.categoryId}
+                imageUrl={techFeature.product.imageUrl}
+                alt={textOf(techFeature.product.name, locale)}
+                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+          ) : null}
         </Link>
       </section>
 
-      {/* "Featured stores" Section with Scalloped Shop Awnings */}
+      {/* 8. POPULAR NEAR YOU & RECENTLY ADDED */}
+      {recentlyUpdated.length > 0 && (
+        <section>
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
+                {isAr ? "أُضيف حديثاً" : "Recently Added & Trending"}
+              </h2>
+              <p className="text-xs text-[#5C6B67]">
+                {isAr ? "أحدث المنتجات المتوفرة في أحياء الرياض" : "Latest catalog updates across Riyadh neighborhoods"}
+              </p>
+            </div>
+            <Link
+              href="/search"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
+            >
+              <span>{isAr ? "تصفح الكل" : "View all"}</span>
+              <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+            </Link>
+          </div>
+
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {recentlyUpdated.map(({ product, store }) => (
+              <li key={product.id}>
+                <ProductCard product={product} store={store} layout="shelf" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* 9. EXPLORE NEARBY STORES */}
       <section>
         <div className="mb-4 flex items-baseline justify-between gap-3">
-          <h2 className="text-xl font-extrabold tracking-tight text-[#0F2320] sm:text-2xl">
-            {isAr ? "المتاجر المميزة" : "Featured stores"}
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <StoreIcon className="size-5 shrink-0" />
+            <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
+              {isAr ? "المتاجر القريبة" : "Explore Partner Stores"}
+            </h2>
+          </div>
           <Link
             href="/stores"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline sm:text-sm"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
           >
-            <span>{isAr ? "عرض الكل" : "See all"}</span>
+            <span>{isAr ? "عرض جميع المتاجر" : "All partner stores"}</span>
             <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
           </Link>
         </div>
@@ -439,30 +725,27 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* Live Flash Deals */}
-      <FlashDeals deals={flashDeals} />
-
-      {/* Express Hub 20 Aisles */}
-      <section className="rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
+      {/* 10. EXPRESS HUB 20 AISLES */}
+      <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+            <span className="flex size-10 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F5F7F5]">
               <LightningIcon className="size-5" />
             </span>
             <div>
-              <h2 className="text-base font-extrabold text-[#0F2320]">
-                {isAr ? "أقسام الماركت الفوري (توصيل ١٠-١٥ دقيقة)" : "Express Hub Aisles (10-15m Dispatch)"}
+              <h2 className="text-base font-bold text-[#0F2320]">
+                {isAr ? "أقسام الماركت الفوري (١٠–١٥ دقيقة)" : "Express Hub Aisles (10–15m Dispatch)"}
               </h2>
               <p className="text-xs text-[#5C6B67]">
-                {isAr ? "٢٠ قسماً متخصصاً عبر مستودعات الرياض" : "20 specialized aisles stocked across Riyadh hubs"}
+                {isAr ? "٢٠ قسماً متخصصاً عبر مستودعات الرياض" : "20 specialized departments stocked across Riyadh fulfillment hubs"}
               </p>
             </div>
           </div>
           <Link
             href="/instant"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#C2410C] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline"
           >
-            <span>{isAr ? "عرض الكل" : "Open Express Hub"}</span>
+            <span>{isAr ? "افتح الماركت" : "Open Express Hub"}</span>
             <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
           </Link>
         </div>
@@ -472,10 +755,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <Link
               key={cat.id}
               href={`/instant?category=${cat.id}`}
-              className="shrink-0 inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3.5 py-2 text-xs font-bold text-[#0F2320] transition hover:border-[#0B3B36] hover:bg-[#ECFDF3] hover:text-[#14532D]"
+              className="shrink-0 inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0F2320] transition hover:border-[#14532D] hover:bg-[#ECFDF3] hover:text-[#14532D]"
             >
               <span>{isAr ? cat.name_ar : cat.name_en}</span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#5C6B67] border border-[#E5E7EB]">
+              <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#5C6B67] border border-[#E5E7EB]">
                 {cat.itemCount}
               </span>
             </Link>
@@ -483,18 +766,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* Services Strip */}
+      {/* 11. RIYADH SERVICES STRIP */}
       <section>
         <div className="mb-3.5 flex items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#14532D]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#14532D]">
               {t("servicesEyebrow")}
             </p>
-            <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[#0F2320]">
+            <h2 className="mt-0.5 text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
               {t("servicesTitle")}
             </h2>
           </div>
-          <span className="rounded-full border border-[#EAEFEA] bg-white px-3 py-1 text-xs font-bold text-[#14532D]">
+          <span className="rounded-md border border-[#E5E7EB] bg-white px-3 py-1 text-xs font-semibold text-[#14532D]">
             {t("servicesSoon")}
           </span>
         </div>
@@ -503,13 +786,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <li key={service.title}>
               <Link
                 href={service.href}
-                className="group flex h-full flex-col justify-between rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition hover:border-[#0B3B36] hover:shadow-md sm:p-5"
+                className="group flex h-full flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition hover:border-[#14532D] hover:shadow-md sm:p-5"
               >
                 <div className="flex items-start justify-between">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-[#ECFDF3] text-[#14532D] border border-[#BBF7D0]">
+                  <span className="flex size-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] shadow-2xs">
                     <ServiceGlyph kind={service.icon} />
                   </span>
-                  <ArrowRightIcon className="size-4 text-[#5C6B67] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0B3B36] rtl:rotate-180" />
+                  <ArrowRightIcon className="size-4 text-[#5C6B67] transition-transform group-hover:translate-x-0.5 group-hover:text-[#14532D] rtl:rotate-180" />
                 </div>
                 <div className="mt-4">
                   <h3 className="text-sm font-bold text-[#0F2320] group-hover:text-[#14532D]">
@@ -527,10 +810,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <RecentSearches />
 
-      {/* Full Interactive Storefront Catalog Shelf */}
+      {/* 12. FULL INTERACTIVE STOREFRONT CATALOG SHELF */}
       <StorefrontShelf items={available} categories={CATEGORY_IDS} />
 
-      <div className="rounded-2xl border border-[#EAEFEA] bg-white p-4 text-center text-xs font-medium text-[#5C6B67]">
+      <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 text-center text-xs font-medium text-[#5C6B67]">
         {t("serviceArea")}
       </div>
     </div>

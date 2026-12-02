@@ -478,28 +478,77 @@ export async function readCatalog(): Promise<{ stores: Store[]; products: Produc
   return withFile(async (data) => ({ stores: data.stores, products: data.products }));
 }
 
+export type MerchantProductPatch = {
+  stock?: StockStatus;
+  imageUrl?: string | null;
+  priceHalalas?: number;
+  originalPriceHalalas?: number | null;
+};
+
+export async function updateMerchantProduct(
+  storeId: string,
+  productId: string,
+  patch: MerchantProductPatch,
+): Promise<Product | null> {
+  const updatedAt = new Date().toISOString();
+  if ((await mode()) === "mongo" && globalStore.mongo) {
+    const products = globalStore.mongo.collection<Product>("products");
+    const $set: Record<string, unknown> = { inventoryUpdatedAt: updatedAt };
+    const $unset: Record<string, ""> = {};
+
+    if (patch.stock !== undefined) $set.stock = patch.stock;
+    if (patch.priceHalalas !== undefined) $set.priceHalalas = patch.priceHalalas;
+
+    if (patch.imageUrl !== undefined) {
+      if (patch.imageUrl) $set.imageUrl = patch.imageUrl;
+      else $unset.imageUrl = "";
+    }
+    if (patch.originalPriceHalalas !== undefined) {
+      if (patch.originalPriceHalalas && patch.originalPriceHalalas > 0) {
+        $set.originalPriceHalalas = patch.originalPriceHalalas;
+      } else {
+        $unset.originalPriceHalalas = "";
+      }
+    }
+
+    const update: Record<string, unknown> = { $set };
+    if (Object.keys($unset).length > 0) update.$unset = $unset;
+
+    const result = await products.findOneAndUpdate(
+      { id: productId, storeId },
+      update,
+      { returnDocument: "after" },
+    );
+    return result ? (stripId(result) as Product) : null;
+  }
+
+  return withFile(async (data) => {
+    const product = data.products.find((item) => item.id === productId && item.storeId === storeId);
+    if (!product) return null;
+    if (patch.stock !== undefined) product.stock = patch.stock;
+    if (patch.priceHalalas !== undefined) product.priceHalalas = patch.priceHalalas;
+    if (patch.imageUrl !== undefined) {
+      if (patch.imageUrl) product.imageUrl = patch.imageUrl;
+      else delete product.imageUrl;
+    }
+    if (patch.originalPriceHalalas !== undefined) {
+      if (patch.originalPriceHalalas && patch.originalPriceHalalas > 0) {
+        product.originalPriceHalalas = patch.originalPriceHalalas;
+      } else {
+        delete product.originalPriceHalalas;
+      }
+    }
+    product.inventoryUpdatedAt = updatedAt;
+    return product;
+  });
+}
+
 export async function updateProductStock(
   storeId: string,
   productId: string,
   stock: StockStatus,
 ): Promise<Product | null> {
-  const updatedAt = new Date().toISOString();
-  if ((await mode()) === "mongo" && globalStore.mongo) {
-    const products = globalStore.mongo.collection<Product>("products");
-    const result = await products.findOneAndUpdate(
-      { id: productId, storeId },
-      { $set: { stock, inventoryUpdatedAt: updatedAt } },
-      { returnDocument: "after" },
-    );
-    return result ? (stripId(result) as Product) : null;
-  }
-  return withFile(async (data) => {
-    const product = data.products.find((item) => item.id === productId && item.storeId === storeId);
-    if (!product) return null;
-    product.stock = stock;
-    product.inventoryUpdatedAt = updatedAt;
-    return product;
-  });
+  return updateMerchantProduct(storeId, productId, { stock });
 }
 
 export type AdminProductInput = Omit<Product, "id" | "inventoryUpdatedAt">;

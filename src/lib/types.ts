@@ -70,6 +70,8 @@ export type Product = {
   categoryId: CategoryId;
   brand: LocalizedText;
   priceHalalas: number;
+  originalPriceHalalas?: number;
+  imageUrl?: string;
   stock: StockStatus;
   keywords: string[];
   /** Internal freshness marker. Not a live inventory feed. */

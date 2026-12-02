@@ -275,14 +275,14 @@ export function SearchForm({
           aria-describedby={error ? `${fieldId}-error` : phase !== "idle" ? `${fieldId}-listening` : undefined}
           className={
             variant === "bar"
-              ? "h-10.5 w-full rounded-full border border-[#E5E7EB] bg-[#F5F7F5] ps-10 pe-11 text-sm text-[#0F2320] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#0B3B36] focus:bg-white focus:ring-4 focus:ring-[#A5E838]/30 focus:outline-none"
-              : "h-14 w-full rounded-2xl border border-[#E5E7EB] bg-white ps-12 pe-14 text-base text-[#0F2320] shadow-[0_8px_30px_rgb(11,59,54,0.06)] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#0B3B36] focus:ring-4 focus:ring-[#A5E838]/30 focus:outline-none"
+              ? "h-10.5 w-full rounded-full border border-[#E5E7EB] bg-[#F5F7F5] ps-10 pe-11 text-sm text-[#0F2320] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#14532D] focus:bg-white focus:ring-4 focus:ring-[#22C55E]/30 focus:outline-none"
+              : "h-14 w-full rounded-2xl border border-[#E5E7EB] bg-white ps-12 pe-14 text-base text-[#0F2320] shadow-[0_8px_30px_rgb(20,83,45,0.06)] transition-all duration-200 placeholder:text-[#5C6B67] focus:border-[#14532D] focus:ring-4 focus:ring-[#22C55E]/30 focus:outline-none"
           }
         />
         <button
           type="submit"
           aria-label={t("searchSubmit")}
-          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#5C6B67] transition-colors group-focus-within:text-[#0B3B36]"
+          className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[#5C6B67] transition-colors group-focus-within:text-[#14532D]"
         >
           <SearchIcon className={variant === "bar" ? "size-4" : "size-5"} />
         </button>
@@ -293,12 +293,12 @@ export function SearchForm({
           onClick={() => void dictate()}
           className={`absolute end-2 top-1/2 inline-flex size-8.5 -translate-y-1/2 items-center justify-center rounded-full transition-all duration-200 ${
             phase !== "idle"
-              ? "bg-[#0B3B36] text-[#A5E838] shadow-[0_0_0_5px_rgba(165,232,56,0.3)] scale-105"
-              : "text-[#5C6B67] hover:bg-[#F2F4F3] hover:text-[#0B3B36] active:scale-95"
+              ? "bg-[#14532D] text-[#FDE68A] shadow-[0_0_0_5px_rgba(34,197,94,0.3)] scale-105"
+              : "text-[#5C6B67] hover:bg-[#F2F4F3] hover:text-[#14532D] active:scale-95"
           }`}
         >
           <MicIcon className="size-4" />
-          {phase === "listening" ? <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#A5E838]/80" aria-hidden="true" /> : null}
+          {phase === "listening" ? <span className="absolute inset-0 animate-ping rounded-full border-2 border-[#22C55E]/80" aria-hidden="true" /> : null}
         </button>
       </div>
       {phase !== "idle" ? (

@@ -126,55 +126,55 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
   if (!user) {
     return (
       <div className="space-y-8">
-        <div className="relative mx-auto min-h-[calc(100dvh-12rem)] max-w-6xl overflow-hidden rounded-3xl bg-[#0B3B36] text-white shadow-[0_24px_64px_rgba(11,59,54,0.2)]">
-          <div className="absolute -start-20 -top-24 size-72 rounded-full bg-[#A5E838]/15 blur-2xl" />
-          <div className="absolute -end-20 top-1/3 size-64 rounded-full bg-[#14532D]/60 blur-2xl" />
+        <div className="relative mx-auto min-h-[calc(100dvh-12rem)] max-w-6xl overflow-hidden rounded-2xl border border-[#14532D] bg-[#14532D] text-white shadow-[0_20px_50px_rgba(15,23,42,0.18)]">
+          <div className="absolute -start-20 -top-24 size-72 rounded-full bg-[#22C55E]/15 blur-2xl" />
+          <div className="absolute -end-20 top-1/3 size-64 rounded-full bg-[#0F3F22]/70 blur-2xl" />
           <div className="relative grid min-h-[calc(100dvh-12rem)] lg:grid-cols-[1.05fr_.95fr]">
             <section className="flex flex-col justify-between p-7 sm:p-10 lg:p-14">
               <div>
-                <div className="inline-flex items-center gap-3 rounded-2xl bg-white px-4 py-2.5 shadow-lg">
+                <div className="inline-flex items-center gap-3 rounded-xl bg-white px-4 py-2.5 shadow-md">
                   <Image src="/mark.png" alt="NEEDIT" width={36} height={36} priority className="size-8 object-contain" />
-                  <span className="text-lg font-extrabold tracking-tight text-[#0B3B36]">NeedIT</span>
+                  <span className="text-lg font-extrabold tracking-tight text-[#14532D]">NeedIT</span>
                 </div>
-                <p className="mt-8 inline-flex rounded-full bg-[#A5E838] px-3.5 py-1 text-xs font-extrabold text-[#0B3B36]">{t("welcomeEyebrow")}</p>
-                <h1 className="mt-4 max-w-xl text-3xl font-extrabold leading-tight sm:text-5xl">{t("welcomeTitle")}</h1>
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">{t("welcomeBody")}</p>
+                <p className="mt-8 inline-flex rounded-md border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">{t("welcomeEyebrow")}</p>
+                <h1 className="mt-4 max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t("welcomeTitle")}</h1>
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-emerald-50/80 sm:text-base">{t("welcomeBody")}</p>
               </div>
-              <div className="mt-10 grid grid-cols-3 gap-3 text-center text-xs font-bold text-white/85">
-                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
-                  <LightningIcon className="size-5 text-[#A5E838]" />
+              <div className="mt-10 grid grid-cols-3 gap-3 text-center text-xs font-semibold text-white/90">
+                <span className="rounded-xl border border-white/15 bg-white/10 p-3.5 flex flex-col items-center gap-2 backdrop-blur-xs">
+                  <LightningIcon className="size-5" />
                   <span>{t("benefitFast")}</span>
                 </span>
-                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
-                  <PinIcon className="size-5 text-[#FDE047]" />
+                <span className="rounded-xl border border-white/15 bg-white/10 p-3.5 flex flex-col items-center gap-2 backdrop-blur-xs">
+                  <PinIcon className="size-5" />
                   <span>{t("benefitTrack")}</span>
                 </span>
-                <span className="rounded-2xl border border-white/10 bg-white/5 p-3.5 flex flex-col items-center gap-1.5">
-                  <LeafIcon className="size-5 text-[#A5E838]" />
+                <span className="rounded-xl border border-white/15 bg-white/10 p-3.5 flex flex-col items-center gap-2 backdrop-blur-xs">
+                  <LeafIcon className="size-5" />
                   <span>{t("benefitLocal")}</span>
                 </span>
               </div>
             </section>
-            <section className="m-3 flex items-center rounded-3xl bg-white p-6 text-[#0F2320] shadow-2xl sm:m-5 sm:p-8 lg:m-6 lg:p-10">
+            <section className="m-3 flex items-center rounded-2xl bg-white p-6 text-[#0F2320] shadow-xl sm:m-5 sm:p-8 lg:m-6 lg:p-10">
               <div className="w-full">
                 <div className="mb-7 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-[#14532D]">{t("hello")}</p>
-                    <h2 className="mt-1 text-2xl font-extrabold text-[#0F2320] sm:text-3xl">{mode === "login" ? t("signIn") : t("register")}</h2>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#14532D]">{t("hello")}</p>
+                    <h2 className="mt-1 text-2xl font-bold text-[#0F2320] sm:text-3xl">{mode === "login" ? t("signIn") : t("register")}</h2>
                   </div>
                   <LanguageChoices />
                 </div>
-                <div className="mb-6 grid grid-cols-2 rounded-full bg-[#F2F4F3] p-1">
+                <div className="mb-6 grid grid-cols-2 rounded-xl border border-[#E5E7EB] bg-[#F5F7F5] p-1">
                   <button
                     type="button"
-                    className={`h-10 rounded-full text-sm font-bold transition-all ${mode === "login" ? "bg-[#0B3B36] text-[#A5E838] shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
+                    className={`h-10 rounded-lg text-sm font-bold transition-all ${mode === "login" ? "bg-[#14532D] text-white shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
                     onClick={() => { setMode("login"); setError(null); }}
                   >
                     {t("signIn")}
                   </button>
                   <button
                     type="button"
-                    className={`h-10 rounded-full text-sm font-bold transition-all ${mode === "register" ? "bg-[#0B3B36] text-[#A5E838] shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
+                    className={`h-10 rounded-lg text-sm font-bold transition-all ${mode === "register" ? "bg-[#14532D] text-white shadow-xs" : "text-[#5C6B67] hover:text-[#0F2320]"}`}
                     onClick={() => { setMode("register"); setError(null); }}
                   >
                     {t("register")}
@@ -227,9 +227,9 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
       <h1 className="text-2xl font-extrabold text-[#0F2320]">{t("title")}</h1>
       {!ready ? <p className="text-sm text-[#5C6B67]">{t("signIn")}</p> : null}
       {ready && user ? (
-        <section className="rounded-3xl border border-[#EAEFEA] bg-white p-6 shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
+        <section className="rounded-3xl border border-[#EAEFEA] bg-white p-6 shadow-[0_2px_10px_rgba(20,83,45,0.03)]">
           <div className="flex items-center gap-4">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#0B3B36] text-xl font-extrabold text-[#A5E838] shadow-sm">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#14532D] text-xl font-extrabold text-[#FDE68A] shadow-sm">
               {user.name.slice(0, 1).toUpperCase()}
             </span>
             <div>
@@ -251,11 +251,11 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
           <div className="mt-5 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-9 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-[#14532D] text-[#FDE68A]">
                   <LeafIcon className="size-5" />
                 </span>
                 <div>
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0B3B36]">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#14532D]">
                     {isAr ? "أثري البيئي ومكافآت الاستدامة" : "My Eco Impact & Rewards"}
                   </h3>
                   <p className="text-[11px] text-[#14532D] font-bold">
@@ -263,7 +263,7 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-[#0B3B36] px-3 py-1 text-[11px] font-extrabold text-[#A5E838]">
+              <span className="rounded-full bg-[#14532D] px-3 py-1 text-[11px] font-extrabold text-[#FDE68A]">
                 +180 Green Pts
               </span>
             </div>

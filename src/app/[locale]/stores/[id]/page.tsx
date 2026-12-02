@@ -49,15 +49,15 @@ export default async function StorePage({
       <BackButton />
 
       {/* Flagship Store Profile Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white shadow-[0_2px_10px_rgba(11,59,54,0.03)]">
+      <section className="relative overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white shadow-[0_2px_10px_rgba(20,83,45,0.03)]">
         {/* Flagship Store Cover Photography */}
-        <div className="relative h-44 w-full overflow-hidden bg-[#0B3B36] sm:h-52">
+        <div className="relative h-44 w-full overflow-hidden bg-[#14532D] sm:h-52">
           <img
             src={storeCoverImage(store.id)}
             alt=""
             className="size-full object-cover opacity-80 brightness-90 transition-transform duration-700 hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#072B27]/85 via-[#0B3B36]/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F3F22]/85 via-[#14532D]/30 to-transparent" />
           <div className="awning-scallops absolute inset-x-0 bottom-0 h-3" aria-hidden="true" />
         </div>
 
@@ -78,7 +78,7 @@ export default async function StorePage({
                     {textOf(store.name, locale)}
                   </h1>
                   <span
-                    className="flex size-5 items-center justify-center rounded-full bg-[#0B3B36] text-[#A5E838] shadow-xs"
+                    className="flex size-5 items-center justify-center rounded-full bg-[#14532D] text-[#FDE68A] shadow-xs"
                     title="Verified Partner"
                   >
                     <CheckIcon className="size-3" />
@@ -129,7 +129,7 @@ export default async function StorePage({
               <span>{t("distance", { distance: formatNumber(store.distanceKm, locale, 1) })}</span>
             </span>
             <span className="flex items-center gap-1.5 rounded-full bg-[#F5F7F5] px-3.5 py-1.5 border border-[#E5E7EB]">
-              <BagIcon className="size-3.5 text-[#0B3B36]" />
+              <BagIcon className="size-3.5 text-[#14532D]" />
               <span>{products.length} {locale === "ar" ? "منتج" : "Products"}</span>
             </span>
           </div>

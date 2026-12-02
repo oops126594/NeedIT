@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
 import { along, dropPoint, haversineKm, rideMinutes, storePoint, type LatLng } from "@/lib/geo";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import type { CustomerOrder, OrderStatus } from "@/lib/types";
 import { isSaudiMobile } from "@/lib/validate";
@@ -362,11 +362,9 @@ export function LiveDelivery({ order, onOrder }: { order: Tracked; onOrder: (ord
         <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
           {order.lines.map((lineItem) => (
             <div key={lineItem.productId} className="flex items-center gap-2 rounded-2xl bg-slate-50 border border-slate-100 p-2 shrink-0">
-              <img
-                src={productImage(lineItem.productId)}
-                alt=""
-                className="size-12 rounded-xl bg-white object-contain p-1 border border-slate-200/70"
-              />
+              <span className="size-12 shrink-0 overflow-hidden rounded-xl bg-white p-1 border border-slate-200/70">
+                <ProductImage productId={lineItem.productId} compact alt={textOf(lineItem.name, locale)} />
+              </span>
               <div className="text-xs">
                 <p className="font-bold text-slate-900 line-clamp-1 max-w-[120px]">{textOf(lineItem.name, locale)}</p>
                 <p className="text-muted">Qty: {lineItem.quantity}</p>

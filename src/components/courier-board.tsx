@@ -2,7 +2,7 @@
 
 import { along, dropPoint, storePoint, type LatLng } from "@/lib/geo";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import type { DeliveryAddress, OrderStatus } from "@/lib/types";
 import { useAppLocale } from "@/components/use-app-locale";
@@ -1249,7 +1249,7 @@ function JobDetailModal({
                 <li key={i} className="flex items-center gap-2.5 text-sm">
                   {line.productId ? (
                     <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-slate-800 p-0.5 shadow-xs">
-                      <img src={productImage(line.productId)} alt="" className="size-full object-contain" />
+                      <ProductImage productId={line.productId} compact alt={textOf(line.name, locale)} />
                     </span>
                   ) : null}
                   <span className="flex-1 text-slate-300 text-xs font-medium">{textOf(line.name, locale)}</span>

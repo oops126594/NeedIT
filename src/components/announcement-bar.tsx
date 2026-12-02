@@ -13,7 +13,7 @@ export function AnnouncementBar() {
   return (
     <aside
       aria-label="Announcement"
-      className="relative z-50 hidden md:flex items-center justify-center bg-[#072B27] px-4 py-1 text-center text-[11px] font-medium text-[#CBE3DF] border-b border-white/10"
+      className="relative z-50 hidden md:flex items-center justify-center bg-[#0F3F22] px-4 py-1 text-center text-[11px] font-medium text-[#CBE3DF] border-b border-white/10"
     >
       <div className="flex items-center justify-center gap-1.5">
         <LightningIcon className="size-3 text-[#FDE047] shrink-0" />

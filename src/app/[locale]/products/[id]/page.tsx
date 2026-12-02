@@ -56,6 +56,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           <ProductImageGallery
             productId={product.id}
             categoryId={product.categoryId}
+            imageUrl={product.imageUrl}
             productName={textOf(product.name, locale)}
             deliveryMinutes={store.deliveryMinMinutes}
             locale={locale}
@@ -63,7 +64,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           {photoCredit(product.id, locale) ? <p className="mt-2 text-xs text-slate-500">{photoCredit(product.id, locale)}</p> : null}
         </div>
 
-        <section className="flex flex-col gap-4 rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)] sm:p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(20,83,45,0.03)] sm:p-6">
           <div>
             <div className="flex items-center gap-2 text-xs">
               <span className="rounded-full bg-[#ECFDF3] px-3 py-0.5 font-bold text-[#14532D]">
@@ -114,10 +115,10 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
           <Link
             href={`/stores/${store.id}`}
-            className="mt-1 group flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-3.5 transition hover:border-[#0B3B36]"
+            className="mt-1 group flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-3.5 transition hover:border-[#14532D]"
           >
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-sm font-extrabold text-[#A5E838]">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#14532D] text-sm font-extrabold text-[#FDE68A]">
                 {initialLetter}
               </span>
               <div>
@@ -136,7 +137,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
         </section>
 
         {/* Sticky Commercial Buy Box */}
-        <aside className="rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(11,59,54,0.03)] lg:sticky lg:top-20">
+        <aside className="rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(20,83,45,0.03)] lg:sticky lg:top-20">
           <p className="text-2xl font-extrabold tabular-nums text-[#0F2320]">
             {formatSar(product.priceHalalas, locale)}
           </p>

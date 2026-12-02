@@ -100,7 +100,7 @@ export function OrderHistory() {
             <li key={order.id}>
               <Link
                 href={`/orders/${order.id}`}
-                className="group block rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B3B36] hover:shadow-md"
+                className="group block rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(20,83,45,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14532D] hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>

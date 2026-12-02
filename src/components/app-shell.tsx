@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import { getLocation, type LocationId } from "@/lib/locations";
 import { MapPicker } from "@/components/map-picker";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import type { AppNotification } from "@/lib/types";
 import type { AppLocale } from "@/i18n/routing";
@@ -92,7 +92,7 @@ export function LanguageChoices() {
           onClick={() => choose(id)}
           className={`min-h-11 rounded-full border text-sm font-semibold transition ${
             locale === id
-              ? "border-[#0B3B36] bg-[#0B3B36] text-white"
+              ? "border-[#14532D] bg-[#14532D] text-white"
               : "border-[#E5E7EB] bg-white text-[#0F2320] hover:bg-[#F5F7F5]"
           }`}
         >
@@ -190,12 +190,12 @@ function HeaderSearchBar({ className }: { className?: string }) {
               ? "ابحث عن المنتجات، المتاجر، القهوة أو المقاضي"
               : "Search for Grocery, Stores, Electronics or Deals"
           }
-          className="h-10 w-full rounded-full bg-white ps-4 pe-10 text-xs font-medium text-[#0F2320] placeholder:text-slate-400 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#A5E838]"
+          className="h-10 w-full rounded-full bg-white ps-4 pe-10 text-xs font-medium text-[#0F2320] placeholder:text-slate-400 shadow-2xs focus:outline-hidden focus:ring-2 focus:ring-[#22C55E]"
         />
         <button
           type="submit"
           aria-label="Search"
-          className="absolute end-1.5 top-1/2 -translate-y-1/2 flex size-7 items-center justify-center rounded-full text-slate-500 hover:bg-[#F5F7F5] hover:text-[#0B3B36]"
+          className="absolute end-1.5 top-1/2 -translate-y-1/2 flex size-7 items-center justify-center rounded-full text-slate-500 hover:bg-[#F5F7F5] hover:text-[#14532D]"
         >
           <SearchIcon className="size-4" />
         </button>
@@ -218,7 +218,7 @@ function HeaderSearchBar({ className }: { className?: string }) {
                       setOpen(false);
                       router.push(`/search?q=${encodeURIComponent(term)}`);
                     }}
-                    className="rounded-full bg-[#F5F7F5] px-3 py-1 text-xs font-semibold text-[#0B3B36] hover:bg-[#A5E838]"
+                    className="rounded-full bg-[#F5F7F5] px-3 py-1 text-xs font-semibold text-[#14532D] hover:bg-[#22C55E] hover:text-white"
                   >
                     {term}
                   </button>
@@ -236,7 +236,7 @@ function HeaderSearchBar({ className }: { className?: string }) {
                   onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-xl px-3 py-2 text-xs hover:bg-[#F5F7F5]"
                 >
-                  <span className="flex items-center gap-2 font-bold text-[#0B3B36]">
+                  <span className="flex items-center gap-2 font-bold text-[#14532D]">
                     <StoreIcon className="size-3.5" />
                     <span>{textOf(store.name, locale)}</span>
                   </span>
@@ -251,15 +251,19 @@ function HeaderSearchBar({ className }: { className?: string }) {
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs hover:bg-[#F5F7F5]"
                 >
-                  <img
-                    src={productImage(product.id, product.categoryId)}
-                    alt=""
-                    className="size-8 rounded-lg border border-slate-100 object-contain bg-white"
-                  />
+                  <span className="size-8 shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] bg-white p-0.5">
+                    <ProductImage
+                      productId={product.id}
+                      categoryId={product.categoryId}
+                      imageUrl={product.imageUrl}
+                      compact
+                      alt={textOf(product.name, locale)}
+                    />
+                  </span>
                   <span className="min-w-0 flex-1 truncate font-semibold text-[#0F2320]">
                     {textOf(product.name, locale)}
                   </span>
-                  <span className="font-bold tabular-nums text-[#0B3B36]">
+                  <span className="font-bold tabular-nums text-[#14532D]">
                     {formatSar(product.priceHalalas, locale)}
                   </span>
                 </Link>
@@ -273,7 +277,7 @@ function HeaderSearchBar({ className }: { className?: string }) {
                     addSearch(query.trim());
                     router.push(`/search?q=${encodeURIComponent(query.trim())}`);
                   }}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-xs font-semibold text-[#0B3B36] hover:bg-[#F5F7F5]"
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-start text-xs font-semibold text-[#14532D] hover:bg-[#F5F7F5]"
                 >
                   <SearchIcon className="size-3.5" />
                   <span>
@@ -358,14 +362,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <CelebrationLayer />
         <a
           href="#content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-full focus:bg-[#A5E838] focus:px-4 focus:py-2 focus:text-[#0B3B36]"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:rounded-full focus:bg-[#22C55E] focus:px-4 focus:py-2 focus:text-[#052E16]"
         >
           {tCommon("skip")}
         </a>
         <AnnouncementBar />
 
-        {/* Desktop & Mobile Deep Forest Header (#0B3B36 — matching Gromuse screenshot) */}
-        <header className="sticky top-0 z-40 bg-[#0B3B36] text-white shadow-sm">
+        {/* Desktop & Mobile Primary Green Header (#14532D) */}
+        <header className="sticky top-0 z-40 bg-[#14532D] text-white shadow-sm">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-3">
             {/* Desktop Row */}
             <div className="hidden md:flex items-center justify-between gap-4">
@@ -397,14 +401,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <HeaderSearchBar className="relative w-full" />
               </div>
 
-              {/* Right Cluster: Yellow Promise + Location + Actions + Circular White Cart & Avatar */}
-              <div className="flex items-center gap-2.5 shrink-0">
+              {/* Right Cluster: Yellow Accent Badge + Location + Orders + Actions + Cart */}
+              <div className="flex items-center gap-2 shrink-0">
                 <Link
                   href="/instant"
-                  className="hidden xl:inline-flex items-center gap-1.5 text-xs font-medium text-[#FDE047] hover:underline"
+                  className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-[#FDE68A]/15 border border-[#FDE68A]/35 px-3 py-1 text-xs font-bold text-[#FDE68A] hover:bg-[#FDE68A]/25 transition"
                 >
                   <LightningIcon className="size-3.5 shrink-0" />
-                  <span>{isAr ? "اطلب الآن ويصلك خلال ١٥ دقيقة!" : "Order now and get it within 15 min!"}</span>
+                  <span>{isAr ? "توصيل ١٥ دقيقة" : "15 min express"}</span>
                 </Link>
 
                 <button
@@ -413,12 +417,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-expanded={panel === "location"}
                   onClick={() => setPanel((current) => (current === "location" ? null : "location"))}
                 >
-                  <PinIcon className="size-3.5 text-[#FDE047]" />
+                  <PinIcon className="size-3.5" />
                   <span className="max-w-[115px] truncate">
                     {place?.label?.split(",")[0] ?? textOf(location.name, locale)}
                   </span>
                   <ChevronDownIcon className={`size-3 transition-transform ${panel === "location" ? "rotate-180" : ""}`} />
                 </button>
+
+                <Link
+                  href="/orders"
+                  className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition"
+                >
+                  <BagIcon className="size-3.5" />
+                  <span>{t("orders")}</span>
+                </Link>
 
                 <LocaleSwitch className="inline-flex h-9 items-center justify-center rounded-full border border-white/20 bg-white/10 px-3 text-[11px] font-bold text-white hover:bg-white/20 transition" />
 
@@ -437,7 +449,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <BellIcon className="size-4.5" />
                   {ready && alerts.unread > 0 ? (
-                    <span className="absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#A5E838] text-[9px] font-extrabold text-[#0B3B36]">
+                    <span className="absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#FDE68A] text-[9px] font-extrabold text-[#14532D]">
                       {alerts.unread > 9 ? "9+" : alerts.unread}
                     </span>
                   ) : null}
@@ -448,7 +460,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setCartDrawerOpen(true)}
                   aria-label={t("cart")}
-                  className="relative inline-flex size-9.5 items-center justify-center rounded-full bg-white text-[#0B3B36] shadow-xs hover:bg-[#A5E838] transition active:scale-95"
+                  className="relative inline-flex size-9.5 items-center justify-center rounded-full bg-white text-[#14532D] shadow-xs hover:bg-[#FDE68A] transition active:scale-95"
                 >
                   <CartIcon className="size-4.5" />
                   {ready && cartCount > 0 ? (
@@ -458,18 +470,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ) : null}
                 </button>
 
-                {/* Circular Profile Avatar Button */}
+                {/* Refined Account Profile Button */}
                 <Link
                   href="/account"
                   aria-label={t("account")}
-                  className="inline-flex size-9.5 items-center justify-center rounded-full border border-white/25 bg-[#A5E838] text-[#0B3B36] font-extrabold text-xs shadow-xs hover:bg-[#97DC28] transition"
+                  className="inline-flex size-9.5 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white font-semibold text-xs shadow-xs hover:bg-white/25 transition"
                 >
                   <UserIcon className="size-4.5" />
                 </Link>
               </div>
             </div>
 
-            {/* Mobile Header Row (Matched directly to right phone in Gromuse screenshot) */}
+            {/* Mobile Header Row */}
             <div className="flex flex-col gap-2.5 md:hidden">
               <div className="flex items-center gap-2.5">
                 <button
@@ -485,7 +497,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setCartDrawerOpen(true)}
                   aria-label={t("cart")}
-                  className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-[#0B3B36] shadow-xs"
+                  className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-[#14532D] shadow-xs"
                 >
                   <CartIcon className="size-4.5" />
                   {ready && cartCount > 0 ? (
@@ -502,10 +514,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onClick={() => setPanel((c) => (c === "location" ? null : "location"))}
                   className="mx-auto flex flex-col items-center pb-0.5 text-center"
                 >
-                  <span className="text-[10px] font-medium text-[#A8C9C4]">
+                  <span className="text-[10px] font-medium text-emerald-100/80">
                     {isAr ? "موقع التوصيل الحالي" : "Current Location"}
                   </span>
-                  <span className="flex items-center gap-1 text-xs font-bold text-[#FDE047]">
+                  <span className="flex items-center gap-1 text-xs font-bold text-[#FDE68A]">
                     <span>{place?.label?.split(",")[0] ?? textOf(location.name, locale)}</span>
                     <PinIcon className="size-3" />
                   </span>
@@ -572,9 +584,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Slide-Over Navigation Menu Drawer */}
         {menuOpen && (
           <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menu">
-            <div className="fixed inset-0 bg-[#0B3B36]/55 backdrop-blur-xs" onClick={() => setMenuOpen(false)} />
+            <div className="fixed inset-0 bg-[#14532D]/55 backdrop-blur-xs" onClick={() => setMenuOpen(false)} />
             <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col bg-white text-[#0F2320] shadow-2xl">
-              <div className="flex items-center justify-between bg-[#0B3B36] px-5 py-4 text-white">
+              <div className="flex items-center justify-between bg-[#14532D] px-5 py-4 text-white">
                 <div className="flex items-center gap-2.5">
                   <Image src="/mark.png" alt="NeedIT" width={28} height={28} className="rounded bg-white p-0.5" />
                   <span className="text-base font-extrabold">NeedIT Menu</span>
@@ -600,7 +612,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={item.href}
                       href={item.href}
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold text-[#0F2320] hover:bg-[#F5F7F5] hover:text-[#0B3B36]"
+                      className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold text-[#0F2320] hover:bg-[#F5F7F5] hover:text-[#14532D]"
                     >
                       <Icon className="size-4 text-[#14532D]" />
                       <span>{item.label}</span>
@@ -631,7 +643,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[#E5E7EB] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(11,59,54,0.06)] md:hidden">
+        <nav className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[#E5E7EB] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(20,83,45,0.06)] md:hidden">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
@@ -640,10 +652,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={tab.href}
                 aria-current={tab.active ? "page" : undefined}
                 className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] transition-colors ${
-                  tab.active ? "font-bold text-[#0B3B36]" : "font-medium text-slate-500 hover:text-[#0B3B36]"
+                  tab.active ? "font-bold text-[#14532D]" : "font-medium text-slate-500 hover:text-[#14532D]"
                 }`}
               >
-                <span className={`flex items-center justify-center rounded-full px-3 py-0.5 ${tab.active ? "bg-[#A5E838]/40" : ""}`}>
+                <span className={`flex items-center justify-center rounded-full px-3 py-0.5 ${tab.active ? "bg-[#22C55E]/25" : ""}`}>
                   <Icon className="size-4.5" />
                 </span>
                 <span>{tab.label}</span>
@@ -671,7 +683,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {toast ? (
           <p
             role="status"
-            className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit rounded-full bg-[#0B3B36] px-4 py-2 text-xs font-bold text-[#A5E838] shadow-lg"
+            className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit rounded-full bg-[#14532D] px-4 py-2 text-xs font-bold text-[#FDE68A] shadow-lg"
           >
             {toast === "wishlisted"
               ? (isAr ? "تمت الإضافة للمفضلة" : "Saved to wishlist")
@@ -695,15 +707,15 @@ function CourierShell({ children }: { children: ReactNode }) {
     router.refresh();
   }
   return (
-    <div className="min-h-dvh bg-[#072B27] sm:py-6 flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#0B3B36] text-white shadow-2xl relative sm:rounded-[2.5rem] sm:border sm:border-white/15 overflow-hidden flex flex-col">
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B3B36]/95 backdrop-blur-xl">
+    <div className="min-h-dvh bg-[#0F3F22] sm:py-6 flex justify-center">
+      <div className="w-full max-w-[430px] min-h-dvh bg-[#14532D] text-white shadow-2xl relative sm:rounded-[2.5rem] sm:border sm:border-white/15 overflow-hidden flex flex-col">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#14532D]/95 backdrop-blur-xl">
           <div className="flex h-13 items-center justify-between px-4">
             <div className="flex items-center gap-2.5">
               <Link href="/" dir="ltr" className="flex items-center gap-2 transition hover:opacity-80 cursor-pointer">
                 <Image src="/mark.png" alt="" width={30} height={30} className="size-7 rounded-lg bg-white p-0.5 shadow-sm pointer-events-none" />
                 <span className="text-sm font-black tracking-tight text-white">NEEDIT</span>
-                <span className="rounded-full bg-[#A5E838]/20 px-2 py-0.5 text-[10px] font-bold text-[#A5E838] border border-[#A5E838]/30">
+                <span className="rounded-full bg-[#22C55E]/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A] border border-[#22C55E]/30">
                   Partner App
                 </span>
               </Link>
@@ -741,13 +753,13 @@ function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-[#F5F7F5] text-[#0F2320]">
       <a href="#admin-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[200] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 shadow-lg">{t("skipAdmin")}</a>
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 flex-col bg-[#0B3B36] text-white lg:flex border-e border-white/10 shadow-xl">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 flex-col bg-[#14532D] text-white lg:flex border-e border-white/10 shadow-xl">
         <NextLink href={`/${locale}/admin`} dir="ltr" className="flex h-20 items-center gap-3 border-b border-white/10 px-6 transition hover:bg-white/5">
           <Image src="/mark.png" alt="" width={42} height={42} className="size-10 rounded-xl bg-white p-1 shadow-md" />
           <span>
             <span className="block text-base font-black tracking-tight text-white">NEEDIT</span>
-            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#A5E838]">
-              <span className="size-1.5 rounded-full bg-[#A5E838] animate-pulse" />
+            <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
+              <span className="size-1.5 rounded-full bg-[#22C55E] animate-pulse" />
               <span>{t("console")} · Ops</span>
             </span>
           </span>
@@ -757,7 +769,7 @@ function AdminShell({ children }: { children: ReactNode }) {
           <div className="rounded-xl bg-white/5 p-3 border border-white/10">
             <p className="text-[11px] font-bold uppercase tracking-wider text-white/50">{t("signedInAs")}</p>
             <p className="mt-0.5 truncate text-xs font-bold text-white">admin@needit.test</p>
-            <span className="mt-1 inline-flex items-center rounded-full bg-[#A5E838]/20 px-2 py-0.5 text-[10px] font-bold text-[#A5E838]">
+            <span className="mt-1 inline-flex items-center rounded-full bg-[#22C55E]/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A]">
               Super Admin
             </span>
           </div>
@@ -775,7 +787,7 @@ function AdminShell({ children }: { children: ReactNode }) {
             <Link href="/" className="hidden h-9 items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-xs font-bold text-[#0F2320] hover:bg-[#F5F7F5] transition sm:inline-flex">
               <span>{t("viewStorefront")}</span>
             </Link>
-            <span className="flex size-9 items-center justify-center rounded-xl bg-[#0B3B36] text-sm font-bold text-[#A5E838]">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[#14532D] text-sm font-bold text-[#FDE68A]">
               A
             </span>
           </div>
@@ -807,9 +819,7 @@ function AdminNavigation({ mobile = false }: { mobile?: boolean }) {
             aria-current={isCurrent ? "page" : undefined}
             className={`flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all duration-200 ${
               isCurrent
-                ? mobile
-                  ? "bg-[#A5E838] text-[#0B3B36]"
-                  : "bg-[#A5E838] text-[#0B3B36]"
+                ? "bg-[#22C55E] text-[#052E16]"
                 : mobile
                   ? "text-slate-600 hover:bg-slate-100"
                   : "text-white/75 hover:bg-white/10 hover:text-white"
@@ -855,12 +865,14 @@ function NotificationRow({ note }: { note: AppNotification }) {
   const locale = useAppLocale();
 
   return (
-    <Link href={noteHref(note)} className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F5F7F5] p-2.5 transition hover:border-[#0B3B36]/30 hover:bg-white">
-      <img
-        src={note.productId ? productImage(note.productId) : "/mark.png"}
-        alt=""
-        className="size-11 shrink-0 rounded-lg bg-white object-contain shadow-2xs"
-      />
+    <Link href={noteHref(note)} className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F5F7F5] p-2.5 transition hover:border-[#14532D]/30 hover:bg-white">
+      <span className="size-11 shrink-0 overflow-hidden rounded-lg bg-white p-0.5 shadow-2xs">
+        {note.productId ? (
+          <ProductImage productId={note.productId} compact alt="" />
+        ) : (
+          <img src="/mark.png" alt="" className="size-full object-contain" />
+        )}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate text-sm font-semibold">{noteTitle(note, locale, tOrder)}</span>
@@ -908,7 +920,7 @@ function AlertOptIn({
   return (
     <div className="mt-3 rounded-xl border border-[#E5E7EB] px-3 py-3">
       <p className="text-sm text-muted">{t("enableHelp")}</p>
-      <button type="button" onClick={onEnable} className="mt-2 h-10 rounded-full bg-[#A5E838] px-4 text-xs font-bold text-[#0B3B36]">
+      <button type="button" onClick={onEnable} className="mt-2 h-10 rounded-full bg-[#22C55E] px-4 text-xs font-bold text-[#14532D]">
         {t("enable")}
       </button>
     </div>

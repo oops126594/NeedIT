@@ -2,7 +2,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { MAX_QUANTITY } from "@/lib/orders";
 import { textOf } from "@/lib/text";
 import { BackButton } from "@/components/back-button";
@@ -46,9 +46,9 @@ export function CartView() {
       <BackButton />
 
       {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(11,59,54,0.03)]">
+      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(20,83,45,0.03)]">
         <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#0B3B36] text-xs font-extrabold text-[#A5E838]">
+          <span className="flex size-6 items-center justify-center rounded-full bg-[#14532D] text-xs font-extrabold text-[#FDE68A]">
             1
           </span>
           <span className="text-xs font-bold text-[#0F2320]">{t("title")}</span>
@@ -81,13 +81,13 @@ export function CartView() {
                   : `Add ${formatSar(7500 - summary.subtotal, locale)} more for FREE delivery`}
               </span>
             </span>
-            <span className="tabular-nums text-[#0B3B36]">
+            <span className="tabular-nums text-[#14532D]">
               {Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%
             </span>
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D1FAE5]">
             <div
-              className="h-full rounded-full bg-[#0B3B36] transition-all duration-300"
+              className="h-full rounded-full bg-[#14532D] transition-all duration-300"
               style={{ width: `${Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%` }}
             />
           </div>
@@ -122,11 +122,15 @@ export function CartView() {
             className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-3.5 transition hover:border-[#B9D4CA]"
           >
             <div className="flex items-center gap-3.5">
-              <img
-                src={productImage(item.product.id, item.product.categoryId)}
-                alt=""
-                className="size-16 shrink-0 rounded-xl border border-[#EAEFEA] bg-[#F8FAF8] object-cover"
-              />
+              <span className="size-16 shrink-0 overflow-hidden rounded-xl border border-[#EAEFEA] bg-white p-1">
+                <ProductImage
+                  productId={item.product.id}
+                  categoryId={item.product.categoryId}
+                  imageUrl={item.product.imageUrl}
+                  compact
+                  alt={textOf(item.product.name, locale)}
+                />
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-sm text-[#0F2320] leading-snug">{textOf(item.product.name, locale)}</p>
                 <p className="mt-0.5 text-xs text-[#5C6B67] tabular-nums">
@@ -142,7 +146,7 @@ export function CartView() {
               <div className="flex items-center gap-1 rounded-full bg-[#F2F4F3] p-0.5">
                 <button
                   type="button"
-                  className="flex size-7 items-center justify-center rounded-full bg-[#A5E838] text-[#0B3B36] transition hover:bg-[#97DC28] active:scale-90"
+                  className="flex size-7 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90"
                   aria-label={tProduct("decrease")}
                   onClick={() => setQuantity(item.product.id, item.line.quantity - 1)}
                 >
@@ -153,7 +157,7 @@ export function CartView() {
                 </span>
                 <button
                   type="button"
-                  className="flex size-7 items-center justify-center rounded-full bg-[#A5E838] text-[#0B3B36] transition hover:bg-[#97DC28] active:scale-90 disabled:opacity-40"
+                  className="flex size-7 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90 disabled:opacity-40"
                   aria-label={tProduct("increase")}
                   disabled={item.line.quantity >= MAX_QUANTITY}
                   onClick={() => setQuantity(item.product.id, item.line.quantity + 1)}

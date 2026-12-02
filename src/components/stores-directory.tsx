@@ -45,7 +45,7 @@ export function StoresDirectory({
   return (
     <div className="space-y-5">
       {/* Search + Controls Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(11,59,54,0.03)] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(20,83,45,0.03)] sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[#5C6B67]" />
           <input
@@ -57,7 +57,7 @@ export function StoresDirectory({
                 ? "ابحث باسم المتجر، الحي (العليا، الورود)..."
                 : "Filter stores by name, district (Al Olaya, Al Wurud)..."
             }
-            className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F5F7F5] ps-10 pe-4 text-xs font-medium text-[#0F2320] placeholder:text-[#5C6B67] focus:border-[#0B3B36] focus:bg-white focus:outline-none"
+            className="h-10 w-full rounded-full border border-[#E5E7EB] bg-[#F5F7F5] ps-10 pe-4 text-xs font-medium text-[#0F2320] placeholder:text-[#5C6B67] focus:border-[#14532D] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -67,7 +67,7 @@ export function StoresDirectory({
             onClick={() => setOpenOnly((prev) => !prev)}
             className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition ${
               openOnly
-                ? "border-[#0B3B36] bg-[#0B3B36] text-[#A5E838]"
+                ? "border-[#14532D] bg-[#14532D] text-[#FDE68A]"
                 : "border-[#E5E7EB] bg-white text-[#0F2320] hover:bg-[#F5F7F5]"
             }`}
           >
@@ -79,7 +79,7 @@ export function StoresDirectory({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as StoreSort)}
             aria-label={isAr ? "ترتيب المتاجر" : "Sort stores"}
-            className="h-10 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-bold text-[#0F2320] focus:border-[#0B3B36] focus:outline-none"
+            className="h-10 rounded-full border border-[#E5E7EB] bg-white px-4 text-xs font-bold text-[#0F2320] focus:border-[#14532D] focus:outline-none"
           >
             <option value="open-fastest">{isAr ? "الأسرع توصيلاً" : "Fastest delivery"}</option>
             <option value="rating">{isAr ? "الأعلى تقييماً" : "Top rated"}</option>
@@ -107,7 +107,7 @@ export function StoresDirectory({
               setQuery("");
               setOpenOnly(false);
             }}
-            className="mt-3 rounded-full bg-[#A5E838] px-5 py-2 text-xs font-extrabold text-[#0B3B36] hover:bg-[#97DC28]"
+            className="mt-3 rounded-full bg-[#22C55E] px-5 py-2 text-xs font-extrabold text-[#14532D] hover:bg-[#16A34A]"
           >
             {isAr ? "إعادة ضبط" : "Reset filters"}
           </button>

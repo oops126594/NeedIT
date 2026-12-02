@@ -86,7 +86,7 @@ export function CategoryProductBrowser({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isAr ? "ابحث داخل هذا القسم..." : "Search within this category..."}
-            className="w-full rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs text-[#0F2320] placeholder-[#5C6B67] focus:border-[#0B3B36] focus:ring-2 focus:ring-[#A5E838]/40 focus:outline-hidden"
+            className="w-full rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs text-[#0F2320] placeholder-[#5C6B67] focus:border-[#14532D] focus:ring-2 focus:ring-[#22C55E]/40 focus:outline-hidden"
           />
           {searchQuery && (
             <button
@@ -106,7 +106,7 @@ export function CategoryProductBrowser({
           <select
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as SortOption)}
-            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-bold text-[#0F2320] focus:border-[#0B3B36] focus:outline-hidden"
+            className="rounded-full border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-bold text-[#0F2320] focus:border-[#14532D] focus:outline-hidden"
           >
             <option value="recommended">{isAr ? "المقترح (الأقرب والمتوفر)" : "Recommended (Fastest & Stock)"}</option>
             <option value="price-asc">{isAr ? "السعر: من الأقل للأعلى" : "Price: Low to High"}</option>
@@ -123,8 +123,8 @@ export function CategoryProductBrowser({
             onClick={() => setSelectedSubcat("all")}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
               selectedSubcat === "all"
-                ? "bg-[#0B3B36] text-[#A5E838] shadow-2xs"
-                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36] hover:bg-[#F5F7F5]"
+                ? "bg-[#14532D] text-[#FDE68A] shadow-2xs"
+                : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#14532D] hover:bg-[#F5F7F5]"
             }`}
           >
             <span>{isAr ? "الكل" : "All"} ({items.length})</span>
@@ -140,8 +140,8 @@ export function CategoryProductBrowser({
                 onClick={() => setSelectedSubcat(sub.id)}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   isSelected
-                    ? "bg-[#0B3B36] text-[#A5E838] shadow-2xs"
-                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#0B3B36] hover:bg-[#F5F7F5]"
+                    ? "bg-[#14532D] text-[#FDE68A] shadow-2xs"
+                    : "border border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#14532D] hover:bg-[#F5F7F5]"
                 }`}
               >
                 <span>{isAr ? sub.name.ar : sub.name.en}</span>
@@ -177,7 +177,7 @@ export function CategoryProductBrowser({
               setSelectedSubcat("all");
               setSearchQuery("");
             }}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#A5E838] px-5 py-2 text-xs font-extrabold text-[#0B3B36] hover:bg-[#97DC28]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#22C55E] px-5 py-2 text-xs font-extrabold text-[#14532D] hover:bg-[#16A34A]"
           >
             {isAr ? "إعادة تعيين الفلاتر" : "Reset Filters"}
           </button>

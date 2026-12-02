@@ -8,12 +8,39 @@ import { currentUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/format";
 import { resolveLocale } from "@/lib/locale";
 import { formatSar } from "@/lib/money";
-import { productImage } from "@/lib/photos";
+import { ProductImage } from "@/components/product-image";
 import { readCatalog, recordSearchQuery } from "@/lib/records";
 import { searchCatalog } from "@/lib/search";
 import { textOf } from "@/lib/text";
+import type { CategoryId } from "@/lib/types";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+
+const COLLECTION_RULES: Record<
+  string,
+  { en: string; ar: string; categories?: CategoryId[]; maxHalalas?: number }
+> = {
+  essentials: {
+    en: "Everyday Essentials",
+    ar: "الأساسيات اليومية",
+    categories: ["groceries", "bakery", "beverages", "cleaning", "snacks"],
+  },
+  home: {
+    en: "Home Upgrade",
+    ar: "تطوير المنزل والمطبخ",
+    categories: ["home", "kitchen", "smart-home", "tools", "gardening"],
+  },
+  beauty: {
+    en: "Beauty & Self-Care",
+    ar: "الجمال والعناية الشخصية",
+    categories: ["beauty", "perfume", "wellness", "pharmacy"],
+  },
+  electronics: {
+    en: "Electronics & Gadgets",
+    ar: "الإلكترونيات والتقنية",
+    categories: ["tech", "gaming", "audio", "mobile-accessories", "watches"],
+  },
+};
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -26,39 +53,120 @@ export default async function SearchPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; collection?: string | string[]; maxPrice?: string | string[] }>;
 }) {
   const locale = await resolveLocale(params);
   const t = await getTranslations("Search");
   const tCommon = await getTranslations("Common");
   const categories = await getTranslations("Categories");
-  const raw = (await searchParams).q;
-  const query = typeof raw === "string" ? raw : "";
+  const sp = await searchParams;
+  const query = typeof sp.q === "string" ? sp.q : "";
+  const collectionKey = typeof sp.collection === "string" ? sp.collection : "";
+  const maxPriceNum = typeof sp.maxPrice === "string" ? Number(sp.maxPrice) : NaN;
+  const maxHalalas = Number.isFinite(maxPriceNum) && maxPriceNum > 0 ? Math.round(maxPriceNum * 100) : null;
+  const activeCollection = COLLECTION_RULES[collectionKey];
+
   const [catalog, user] = await Promise.all([readCatalog(), currentUser()]);
   if (query.trim()) {
     void recordSearchQuery(query.trim(), user?.id);
   }
-  const result = searchCatalog(query, catalog.products, catalog.stores);
+
+  let baseProducts = catalog.products.filter((p) => p.stock !== "OUT_OF_STOCK");
+  if (activeCollection?.categories?.length) {
+    const allowed = new Set(activeCollection.categories);
+    baseProducts = baseProducts.filter((p) => allowed.has(p.categoryId));
+  }
+  if (maxHalalas !== null) {
+    baseProducts = baseProducts.filter((p) => p.priceHalalas <= maxHalalas);
+  }
+
+  const hasFilterMode = Boolean(activeCollection || maxHalalas !== null);
+  const result = query.trim()
+    ? searchCatalog(query, baseProducts, catalog.stores)
+    : hasFilterMode
+      ? {
+          query: "",
+          hits: baseProducts
+            .flatMap((product) => {
+              const store = catalog.stores.find((s) => s.id === product.storeId);
+              return store?.isOpen ? [{ product, store }] : [];
+            })
+            .sort((a, b) => a.product.priceHalalas - b.product.priceHalalas)
+            .slice(0, 60),
+        }
+      : searchCatalog("", catalog.products, catalog.stores);
   const best = result.hits[0];
+
+  const filterTitle =
+    maxHalalas !== null
+      ? locale === "ar"
+        ? `منتجات بأقل من ${maxPriceNum} ر.س`
+        : `Everything Under SAR ${maxPriceNum}`
+      : activeCollection
+        ? activeCollection[locale]
+        : null;
 
   return (
     <div className="flex flex-col gap-4 px-4 py-5">
       <BackButton />
-      <h1 className="text-[1.75rem] font-semibold tracking-tight">
-        {best ? t("found") : result.query ? t("resultsFor", { query: result.query }) : t("prompt")}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[1.75rem] font-semibold tracking-tight text-[#0F2320]">
+          {filterTitle && !query.trim()
+            ? filterTitle
+            : best
+              ? t("found")
+              : result.query
+                ? t("resultsFor", { query: result.query })
+                : t("prompt")}
+        </h1>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/search?maxPrice=25"
+            className={`rounded-full px-3 py-1 text-xs font-bold border transition ${
+              maxPriceNum === 25
+                ? "border-[#14532D] bg-[#14532D] text-white"
+                : "border-[#E5E7EB] bg-white text-[#14532D] hover:bg-[#ECFDF3]"
+            }`}
+          >
+            {locale === "ar" ? "أقل من ٢٥ ر.س" : "Under SAR 25"}
+          </Link>
+          <Link
+            href="/search?maxPrice=50"
+            className={`rounded-full px-3 py-1 text-xs font-bold border transition ${
+              maxPriceNum === 50
+                ? "border-[#14532D] bg-[#14532D] text-white"
+                : "border-[#E5E7EB] bg-white text-[#14532D] hover:bg-[#ECFDF3]"
+            }`}
+          >
+            {locale === "ar" ? "أقل من ٥٠ ر.س" : "Under SAR 50"}
+          </Link>
+          {Object.entries(COLLECTION_RULES).map(([slug, col]) => (
+            <Link
+              key={slug}
+              href={`/search?collection=${slug}`}
+              className={`rounded-full px-3 py-1 text-xs font-bold border transition ${
+                collectionKey === slug
+                  ? "border-[#14532D] bg-[#14532D] text-white"
+                  : "border-[#E5E7EB] bg-white text-[#0F2320] hover:border-[#22C55E]"
+              }`}
+            >
+              {col[locale]}
+            </Link>
+          ))}
+        </div>
+      </div>
       {result.query ? <ViewBeacon event="search_completed" id={result.query} count={result.hits.length} /> : null}
-      {result.query && result.hits.length === 0 ? (
-        <div className="rounded-2xl border border-[#EAEFEA] bg-white px-5 py-8 text-center">
+      {(result.query || hasFilterMode) && result.hits.length === 0 ? (
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white px-5 py-8 text-center">
           <p className="font-bold text-[#0F2320]">{t("empty")}</p>
           <p className="mt-1 text-sm text-[#5C6B67]">{t("emptyHint")}</p>
         </div>
       ) : null}
       {best ? (
         <>
-          <section className="overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-[0_12px_32px_-12px_rgba(11,59,54,0.1)] sm:p-7">
-            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#0B3B36] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#A5E838]">
-              <StarIcon className="size-3.5 fill-[#A5E838] text-[#A5E838]" />
+          <section className="overflow-hidden rounded-3xl border border-[#E5E7EB] bg-white p-5 shadow-[0_12px_32px_-12px_rgba(20,83,45,0.12)] sm:p-7">
+            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#14532D] px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#FDE68A]">
+              <StarIcon className="size-3.5 fill-amber-400" />
               <span>{t("bestMatch")}</span>
             </div>
             <div className="grid gap-6 md:grid-cols-[minmax(240px,.85fr)_1.15fr] md:items-center">
@@ -66,9 +174,12 @@ export default async function SearchPage({
                 href={`/products/${best.product.id}`}
                 className="group relative flex aspect-square max-h-80 items-center justify-center overflow-hidden rounded-2xl bg-[#F8FAF8] p-6 border border-[#EAEFEA]"
               >
-                <img
-                  src={productImage(best.product.id, best.product.categoryId)}
+                <ProductImage
+                  productId={best.product.id}
+                  categoryId={best.product.categoryId}
+                  imageUrl={best.product.imageUrl}
                   alt={textOf(best.product.name, locale)}
+                  loading="eager"
                   className="relative size-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
                 />
               </Link>

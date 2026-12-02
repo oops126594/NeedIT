@@ -52,19 +52,18 @@ export function AddToCart({
     }
   }
 
-  // Gromuse signature card footer capsule: gray bar + bright lime circular -/+ controls
   if (compact && inCart > 0 && !unavailable && !closed) {
     return (
-      <div className="flex h-9 w-full items-center justify-between rounded-xl bg-[#F2F4F3] p-1 text-[#0F2320]">
+      <div className="flex h-9 w-full items-center justify-between rounded-lg border border-[#14532D]/20 bg-[#F5F7F5] p-1 text-[#0F2320]">
         <button
           type="button"
           aria-label={t("decrease")}
           onClick={(e) => adjustQuantity(-1, e)}
-          className="flex size-7 items-center justify-center rounded-full bg-[#A5E838] text-[#0B3B36] shadow-2xs transition hover:bg-[#97DC28] active:scale-90"
+          className="flex size-7 items-center justify-center rounded-md bg-white text-[#14532D] border border-[#E5E7EB] shadow-2xs transition hover:bg-[#14532D] hover:text-white active:scale-95"
         >
-          <MinusIcon className="size-3.5 stroke-[2.5]" />
+          <MinusIcon className="size-3.5 stroke-[2.2]" />
         </button>
-        <span className="min-w-6 text-center text-xs font-extrabold tabular-nums text-[#0F2320]">
+        <span className="min-w-6 text-center text-xs font-bold tabular-nums text-[#0F2320]">
           {inCart}
         </span>
         <button
@@ -72,9 +71,9 @@ export function AddToCart({
           aria-label={t("increase")}
           disabled={inCart >= MAX_QUANTITY}
           onClick={(e) => adjustQuantity(1, e)}
-          className="flex size-7 items-center justify-center rounded-full bg-[#A5E838] text-[#0B3B36] shadow-2xs transition hover:bg-[#97DC28] active:scale-90 disabled:opacity-40"
+          className="flex size-7 items-center justify-center rounded-md bg-[#14532D] text-white shadow-2xs transition hover:bg-[#16A34A] active:scale-95 disabled:opacity-40"
         >
-          <PlusIcon className="size-3.5 stroke-[2.5]" />
+          <PlusIcon className="size-3.5 stroke-[2.2]" />
         </button>
       </div>
     );
@@ -93,18 +92,18 @@ export function AddToCart({
               type="button"
               aria-label={t("decrease")}
               onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-              className="flex size-8 items-center justify-center rounded-full bg-[#A5E838] font-bold text-[#0B3B36] transition hover:bg-[#97DC28] active:scale-95"
+              className="flex size-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white font-bold text-[#14532D] transition hover:bg-[#14532D] hover:text-white active:scale-95"
             >
-              <MinusIcon className="size-3.5 stroke-[2.5]" />
+              <MinusIcon className="size-3.5 stroke-[2.2]" />
             </button>
-            <span className="min-w-6 text-center text-sm font-extrabold tabular-nums text-[#0F2320]">{quantity}</span>
+            <span className="min-w-6 text-center text-sm font-bold tabular-nums text-[#0F2320]">{quantity}</span>
             <button
               type="button"
               aria-label={t("increase")}
               onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
-              className="flex size-8 items-center justify-center rounded-full bg-[#A5E838] font-bold text-[#0B3B36] transition hover:bg-[#97DC28] active:scale-95"
+              className="flex size-8 items-center justify-center rounded-lg bg-[#14532D] font-bold text-white transition hover:bg-[#16A34A] active:scale-95"
             >
-              <PlusIcon className="size-3.5 stroke-[2.5]" />
+              <PlusIcon className="size-3.5 stroke-[2.2]" />
             </button>
           </div>
         </div>
@@ -115,7 +114,7 @@ export function AddToCart({
         aria-label={t("add")}
         className={
           compact
-            ? "flex h-9 w-full items-center justify-center rounded-xl bg-[#F2F4F3] text-[#0B3B36] transition hover:bg-[#A5E838] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            ? "flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#14532D]/20 bg-white text-xs font-bold text-[#14532D] transition hover:bg-[#14532D] hover:text-white active:scale-98 disabled:cursor-not-allowed disabled:opacity-40"
             : withQuantity
               ? primaryButtonClass
               : `${primaryButtonClass} min-h-11 w-auto px-5 text-sm`

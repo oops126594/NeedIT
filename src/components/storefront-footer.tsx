@@ -29,7 +29,7 @@ export function StorefrontFooter() {
         <div className="mx-auto max-w-6xl px-4">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#14532D] text-[#FDE68A]">
                 <LightningIcon className="size-5" />
               </span>
               <div>
@@ -38,7 +38,7 @@ export function StorefrontFooter() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#14532D] text-[#FDE68A]">
                 <ShieldCheckIcon className="size-5" />
               </span>
               <div>
@@ -47,7 +47,7 @@ export function StorefrontFooter() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#14532D] text-[#FDE68A]">
                 <BagIcon className="size-5" />
               </span>
               <div>
@@ -56,7 +56,7 @@ export function StorefrontFooter() {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-[#0B3B36] text-[#A5E838]">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#14532D] text-[#FDE68A]">
                 <PinIcon className="size-5" />
               </span>
               <div>
@@ -89,7 +89,7 @@ export function StorefrontFooter() {
                 {t("securePayments")}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="flex h-7 items-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 text-[11px] font-bold text-[#0B3B36]">
+                <span className="flex h-7 items-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 text-[11px] font-bold text-[#14532D]">
                   Cash on Delivery (COD)
                 </span>
                 <span className="flex h-7 items-center rounded-full border border-[#E5E7EB] bg-white px-3 text-[11px] font-semibold text-slate-600">
@@ -206,7 +206,7 @@ export function StorefrontFooter() {
             {t("copyright", { year: currentYear })}
           </p>
           <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 py-1 text-[11px] font-semibold text-[#0B3B36]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-3 py-1 text-[11px] font-semibold text-[#14532D]">
               Riyadh, Saudi Arabia
             </span>
             <LocaleSwitch />

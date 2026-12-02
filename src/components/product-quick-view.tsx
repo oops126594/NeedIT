@@ -8,6 +8,7 @@ import { formatSar } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
+import { ProductImage } from "@/components/product-image";
 import { useShop } from "@/components/shop-provider";
 import {
   CloseIcon,
@@ -18,7 +19,6 @@ import {
   HeartIcon,
   LightningIcon,
 } from "@/components/icons";
-import { productImage, categoryImage } from "@/lib/photos";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 
@@ -80,7 +80,7 @@ export function ProductQuickView({
       onClick={onClose}
     >
       <div
-        className="fixed inset-0 bg-[#0B3B36]/55 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-[#14532D]/55 backdrop-blur-xs transition-opacity duration-200"
         aria-hidden="true"
       />
 
@@ -94,7 +94,7 @@ export function ProductQuickView({
             onClick={() => toggleWishlist(product.id)}
             aria-label="Wishlist"
             className={`flex size-9 items-center justify-center rounded-full border transition ${
-              isSaved ? "border-red-200 bg-red-50 text-red-600" : "border-[#E5E7EB] bg-white text-slate-500 hover:text-[#0B3B36]"
+              isSaved ? "border-red-200 bg-red-50 text-red-600" : "border-[#E5E7EB] bg-white text-slate-500 hover:text-[#14532D]"
             }`}
           >
             <HeartIcon className={`size-4 ${isSaved ? "fill-red-500" : ""}`} />
@@ -103,7 +103,7 @@ export function ProductQuickView({
             type="button"
             onClick={onClose}
             aria-label={t("quickViewClose")}
-            className="flex size-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-slate-500 transition hover:bg-[#F5F7F5] hover:text-[#0B3B36]"
+            className="flex size-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-slate-500 transition hover:bg-[#F5F7F5] hover:text-[#14532D]"
           >
             <CloseIcon className="size-4" />
           </button>
@@ -112,22 +112,15 @@ export function ProductQuickView({
         <div className="overflow-y-auto p-5 sm:p-7">
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="relative aspect-square flex items-center justify-center overflow-hidden rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-6">
-              <img
-                src={productImage(product.id, product.categoryId)}
+              <ProductImage
+                productId={product.id}
+                categoryId={product.categoryId}
+                imageUrl={product.imageUrl}
                 alt={textOf(product.name, locale)}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  const fallback = categoryImage(product.categoryId);
-                  if (target.src !== fallback && !target.src.endsWith(fallback)) {
-                    target.src = fallback;
-                  } else {
-                    target.src = "/mark.png";
-                  }
-                }}
                 className="size-full object-contain product-shadow-lg"
               />
 
-              <div className="absolute start-3 top-3 flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-bold text-[#0B3B36]">
+              <div className="absolute start-3 top-3 flex items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-bold text-[#14532D]">
                 <ClockIcon className="size-3 text-[#14532D]" />
                 <span>
                   {t("deliveryWindow", {
@@ -178,7 +171,7 @@ export function ProductQuickView({
                 )}
 
                 <div className="mt-4 flex items-baseline gap-2 border-y border-[#E5E7EB] py-3">
-                  <span className="text-2xl font-extrabold tabular-nums text-[#0B3B36]">
+                  <span className="text-2xl font-extrabold tabular-nums text-[#14532D]">
                     {formatSar(product.priceHalalas, locale)}
                   </span>
                   <span className="text-xs text-[#5C6B67]">VAT included</span>
@@ -186,13 +179,13 @@ export function ProductQuickView({
 
                 <div className="mt-4 space-y-2 rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-3 text-xs font-semibold text-[#0F2320]">
                   <div className="flex items-center gap-2">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#A5E838] text-[#0B3B36]">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16]">
                       <ShieldCheckIcon className="size-3.5" />
                     </span>
                     <span>{t("verifiedStore")} · {textOf(store.area, locale)}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[#0B3B36]">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#FDE68A] text-[#14532D]">
                       <LightningIcon className="size-3.5" />
                     </span>
                     <span>{t("fastDeliveryGuarantee")}</span>

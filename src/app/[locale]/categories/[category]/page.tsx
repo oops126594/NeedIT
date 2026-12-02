@@ -1,5 +1,6 @@
 import { BackButton } from "@/components/back-button";
 import { CategoryProductBrowser } from "@/components/category-product-browser";
+import { CategoryIcon } from "@/components/icons";
 import { isAppLocale } from "@/i18n/routing";
 import { CATEGORY_IDS, isCategoryId, stockRank } from "@/lib/catalog";
 import { categoryImage } from "@/lib/photos";
@@ -40,23 +41,29 @@ export default async function CategoryPage({
       (a, b) => stockRank(a.product.stock) - stockRank(b.product.stock) || a.store.distanceKm - b.store.distanceKm,
     );
 
+  const catImg = categoryImage(category);
+
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
       <BackButton />
 
       {/* Category Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#EAEFEA] bg-white p-6 shadow-[0_2px_10px_rgba(11,59,54,0.03)] sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-[0_2px_10px_rgba(20,83,45,0.04)] sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-5">
-            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#EAEFEA] bg-[#FDEBC8] p-1.5 shadow-sm sm:size-24">
-              <img
-                src={categoryImage(category)}
-                alt=""
-                className="size-full rounded-xl object-cover transition-transform duration-500 hover:scale-105"
-              />
+            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#FDE68A]/50 p-1.5 shadow-sm sm:size-24">
+              {catImg ? (
+                <img
+                  src={catImg}
+                  alt=""
+                  className="size-full rounded-xl object-cover transition-transform duration-500 hover:scale-105"
+                />
+              ) : (
+                <CategoryIcon id={category} className="size-10 text-[#14532D]" />
+              )}
             </span>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-0.5 text-xs font-extrabold text-[#14532D]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-extrabold text-[#14532D]">
                 {locale === "ar" ? "قسم التوصيل الفوري" : "Riyadh Instant Category"}
               </span>
               <h1 className="mt-1.5 text-2xl font-extrabold text-[#0F2320] sm:text-4xl">
@@ -69,7 +76,7 @@ export default async function CategoryPage({
           </div>
           <Link
             href="/categories"
-            className="inline-flex h-9 w-fit items-center rounded-full border border-[#EAEFEA] bg-[#F5F7F5] px-4 text-xs font-bold text-[#0B3B36] hover:bg-[#ECFDF3]"
+            className="inline-flex h-9 w-fit items-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] px-4 text-xs font-bold text-[#14532D] hover:bg-[#DCFCE7]"
           >
             {locale === "ar" ? "جميع الأقسام" : "All categories"}
           </Link>
@@ -84,8 +91,8 @@ export default async function CategoryPage({
                 href={`/categories/${catId}`}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                   catId === category
-                    ? "bg-[#0B3B36] text-[#A5E838] shadow-xs"
-                    : "border border-[#E5E7EB] bg-[#F5F7F5] text-[#0F2320] hover:bg-white hover:border-[#0B3B36]"
+                    ? "bg-[#14532D] text-[#FDE68A] shadow-xs"
+                    : "border border-[#E5E7EB] bg-[#F5F7F5] text-[#0F2320] hover:bg-white hover:border-[#14532D]"
                 }`}
               >
                 <span>{t(catId)}</span>
