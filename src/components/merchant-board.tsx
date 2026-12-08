@@ -1,16 +1,19 @@
 "use client";
 
+import { PaymentDetails, CodSummary } from "@/components/payment-details";
+
 import { formatSar } from "@/lib/money";
 import { formatTime } from "@/lib/format";
 import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
-import type { OrderStatus, PaymentMethod, Product, StockStatus } from "@/lib/types";
+import type { OrderStatus, OrderPaymentAudit, PaymentStatus, PaymentMethod, Product, StockStatus } from "@/lib/types";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-type MerchantOrder = {
+type MerchantOrder = OrderPaymentAudit & {
+  paymentStatus?: PaymentStatus;
   id: string;
   storeId: string;
   status: OrderStatus;
@@ -201,7 +204,7 @@ export function MerchantBoard() {
 
   const financials = useMemo(() => {
     if (!orders) return { gmvHalalas: 0, deliveredHalalas: 0, netPayoutHalalas: 0, codHalalas: 0, cardHalalas: 0, deliveredCount: 0, activeCount: 0 };
-    const delivered = orders.filter((o) => o.status === "DELIVERED");
+    const delivered = orders.filter((o) => o.status === "DELIVERED" && o.paymentStatus === "PAID");
     const active = orders.filter((o) => !["DELIVERED", "CANCELLED", "REJECTED", "FAILED"].includes(o.status));
     const gmvHalalas = orders.reduce((sum, o) => sum + (o.subtotalHalalas ?? o.totalHalalas), 0);
     const deliveredHalalas = delivered.reduce((sum, o) => sum + (o.subtotalHalalas ?? o.totalHalalas), 0);
@@ -246,6 +249,7 @@ export function MerchantBoard() {
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 max-w-6xl mx-auto">
+      <CodSummary orders={orders} locale={locale} />
       {/* Top Header */}
       <header className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -417,6 +421,7 @@ export function MerchantBoard() {
                   </div>
                 </div>
 
+                <PaymentDetails order={order} locale={locale} />
                 <ul className="my-3 flex flex-col gap-2.5">
                   {order.lines.map((line) => (
                     <li key={line.productId} className="flex items-center gap-3">
@@ -489,23 +494,13 @@ export function MerchantBoard() {
                     const gross = order.subtotalHalalas ?? order.totalHalalas;
                     const fee = Math.round(gross * 0.1);
                     const net = gross - fee;
-                    const isSettled = order.status === "DELIVERED";
+                    const isSettled = order.paymentStatus === "PAID";
                     return (
                       <tr key={order.id} className="hover:bg-slate-50/70 transition">
                         <td className="p-3 font-mono font-bold text-slate-900">{order.id}</td>
                         <td className="p-3 text-muted">{order.createdAt ? formatTime(order.createdAt, locale) : "—"}</td>
                         <td className="p-3">
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
-                            {order.paymentMethod === "MADA"
-                              ? `🇸🇦 Mada ···· ${order.cardLast4 ?? ""}`
-                              : order.paymentMethod === "APPLE_PAY"
-                                ? " Apple Pay"
-                                : order.paymentMethod === "STC_PAY"
-                                  ? "📱 STC Pay"
-                                  : order.paymentMethod === "CARD"
-                                    ? `💳 Card ···· ${order.cardLast4 ?? ""}`
-                                    : "💵 COD (Cash)"}
-                          </span>
+                          <PaymentDetails order={order} locale={locale} />
                         </td>
                         <td className="p-3 font-bold tabular-nums text-slate-900">{formatSar(gross, locale)}</td>
                         <td className="p-3 text-slate-500 tabular-nums">-{formatSar(fee, locale)}</td>
@@ -514,7 +509,7 @@ export function MerchantBoard() {
                           {isSettled ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 font-bold text-emerald-800 border border-emerald-200">
                               <span>✓</span>
-                              <span>{locale === "ar" ? "مسوى ومتاح للسحب" : "Settled / Payable"}</span>
+                              <span>{locale === "ar" ? "تم استلام الدفع" : "Payment received"}</span>
                             </span>
                           ) : order.status === "CANCELLED" || order.status === "REJECTED" ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 font-bold text-slate-500">
@@ -524,7 +519,7 @@ export function MerchantBoard() {
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 font-bold text-amber-800 border border-amber-200">
                               <span>⏳</span>
-                              <span>{locale === "ar" ? "قيد التسليم" : "Pending Delivery"}</span>
+                              <span>{locale === "ar" ? "الدفع قيد الانتظار" : "Payment pending"}</span>
                             </span>
                           )}
                         </td>

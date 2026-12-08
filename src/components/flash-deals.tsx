@@ -70,7 +70,7 @@ export function FlashDeals({ deals }: { deals: FlashDealItem[] }) {
                 {t("flashDeals")}
               </h2>
               <span className="rounded-md bg-[#FDE68A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#14532D]">
-                {locale === "ar" ? "الرياض السريع" : "RIYADH EXPRESS"}
+                {locale === "ar" ? "إكسبرس السعودية" : "SAUDI EXPRESS"}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-[#5C6B67]">

@@ -14,6 +14,7 @@ const bodySchema = z.object({
     lat: z.number().gte(-90).lte(90).optional(),
     lng: z.number().gte(-180).lte(180).optional(),
   }),
+  checkoutRequestId: z.string().uuid().optional(),
   paymentMethod: z.literal("COD").default("COD"),
   tipHalalas: z.number().int().nonnegative().optional(),
   ecoDelivery: z.boolean().optional(),
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "invalid" }, { status: 400 });
   const result = await createSavedOrder({
     customer: user,
+    checkoutRequestId: parsed.data.checkoutRequestId,
     lines: parsed.data.lines,
     address: parsed.data.address,
     paymentMethod: parsed.data.paymentMethod,

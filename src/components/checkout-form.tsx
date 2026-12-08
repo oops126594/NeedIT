@@ -7,7 +7,7 @@ import { useAppLocale } from "@/components/use-app-locale";
 import { ViewBeacon } from "@/components/view-beacon";
 import { formatNumber } from "@/lib/format";
 import { getLocation } from "@/lib/locations";
-import { formatSar } from "@/lib/money";
+import { calculateDeliveryFee, formatSar } from "@/lib/money";
 import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import { isSaudiMobile } from "@/lib/validate";
@@ -81,7 +81,7 @@ export function CheckoutForm() {
   }
 
   const range = `${formatNumber(summary.store.deliveryMinMinutes, locale)}–${formatNumber(summary.store.deliveryMaxMinutes, locale)}`;
-  const finalDelivery = ecoDelivery ? Math.max(0, summary.delivery - 200) : summary.delivery;
+  const finalDelivery = calculateDeliveryFee(summary.subtotal, { ecoDelivery });
   const finalTotal = summary.subtotal + finalDelivery;
   const carbonSavedGrams =
     (ecoDelivery ? 350 : 0) + (noPlastic ? 50 : 0) + (ecoPackaging ? 40 : 0);
@@ -299,26 +299,32 @@ export function CheckoutForm() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-[#0F2320]">{tCart("summary")}</h2>
           <span className="text-xs font-semibold text-[#5C6B67]">
-            {summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0)} {isAr ? "منتجات" : "items"}
+            {(() => {
+              const count = summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0);
+              if (isAr) return count === 1 ? "منتج واحد" : `${count} منتجات`;
+              return `${count} ${count === 1 ? "item" : "items"}`;
+            })()}
           </span>
         </div>
 
         {/* Compact item preview packshots */}
-        <div className="mb-4 flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="mb-4 flex items-center gap-2.5 overflow-x-auto pt-2 pb-1 scrollbar-none">
           {summary.detailed.map((item) => (
             <div
               key={item.product.id}
-              className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-[#EAEFEA] bg-white p-1"
+              className="relative size-14 shrink-0"
               title={textOf(item.product.name, locale)}
             >
-              <ProductImage
-                productId={item.product.id}
-                categoryId={item.product.categoryId}
-                imageUrl={item.product.imageUrl}
-                compact
-                alt={textOf(item.product.name, locale)}
-              />
-              <span className="absolute -top-1.5 -end-1.5 flex size-5 items-center justify-center rounded-full bg-[#14532D] text-[10px] font-extrabold text-[#FDE68A]">
+              <div className="size-full overflow-hidden rounded-xl border border-[#EAEFEA] bg-white p-1">
+                <ProductImage
+                  productId={item.product.id}
+                  categoryId={item.product.categoryId}
+                  imageUrl={item.product.imageUrl}
+                  compact
+                  alt={textOf(item.product.name, locale)}
+                />
+              </div>
+              <span className="absolute -top-1.5 -end-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-[#14532D] text-[10px] font-extrabold text-[#FDE68A] ring-2 ring-white">
                 {item.line.quantity}
               </span>
             </div>
@@ -354,6 +360,13 @@ export function CheckoutForm() {
         </div>
       )}
 
+      <fieldset className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+        <legend className="px-1 font-bold">{isAr ? "طريقة الدفع" : "Payment method"}</legend>
+        <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" value="COD" checked readOnly />
+          {isAr ? "الدفع النقدي عند الاستلام" : "Cash on Delivery"}
+        </label>
+        <p className="mt-2 text-xs">{isAr ? "يبقى الدفع قيد الانتظار حتى يؤكد المندوب استلام النقد." : "Payment stays pending until your courier confirms cash collection."}</p>
+      </fieldset>
       {/* Submit CTA Button */}
       <button
         type="submit"

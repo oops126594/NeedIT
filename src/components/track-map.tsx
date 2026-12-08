@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchRoadRoute, type RouteInfo } from "@/lib/map-services";
 import type { LatLng } from "@/lib/geo";
 import {
   attachMapResilience,
@@ -11,74 +12,6 @@ import type { GeoJSONSource, Map as MapLibreMap, Marker as MapLibreMarker } from
 import { useEffect, useRef, useState } from "react";
 
 type Pin = { point: LatLng; label: string; kind: "store" | "drop" | "courier" };
-
-type RouteInfo = {
-  coordinates: [number, number][];
-  distanceKm?: number;
-  durationMin?: number;
-};
-
-/**
- * Fetch real driving road route geometry & turn-by-turn ETA
- * 1. Checks Geoapify Routing API if NEXT_PUBLIC_GEOAPIFY_KEY is configured
- * 2. Falls back to OSRM (Open Source Routing Machine) driving API
- * 3. Falls back to straight line if offline/unreachable
- */
-async function fetchRoadRoute(start: LatLng, end: LatLng): Promise<RouteInfo> {
-  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
-
-  if (geoapifyKey) {
-    try {
-      const res = await fetch(
-        `https://api.geoapify.com/v1/routing?waypoints=${start.lat},${start.lng}|${end.lat},${end.lng}&mode=drive&apiKey=${geoapifyKey}`,
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const leg = data.features?.[0];
-        if (leg?.geometry?.coordinates) {
-          const coords = leg.geometry.coordinates[0] as [number, number][];
-          const distKm = (leg.properties?.distance || 0) / 1000;
-          const durMin = Math.round((leg.properties?.time || 0) / 60);
-          return {
-            coordinates: coords,
-            distanceKm: Number(distKm.toFixed(1)),
-            durationMin: durMin || 1,
-          };
-        }
-      }
-    } catch {
-      // Fall through to OSRM
-    }
-  }
-
-  // Open Source Routing Machine (OSRM) based on OpenStreetMap road network
-  try {
-    const res = await fetch(
-      `https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson`,
-    );
-    if (res.ok) {
-      const data = await res.json();
-      const route = data.routes?.[0];
-      if (route?.geometry?.coordinates && route.geometry.coordinates.length > 0) {
-        return {
-          coordinates: route.geometry.coordinates as [number, number][],
-          distanceKm: route.distance ? Number((route.distance / 1000).toFixed(1)) : undefined,
-          durationMin: route.duration ? Math.round(route.duration / 60) : undefined,
-        };
-      }
-    }
-  } catch {
-    // Network offline / fallback
-  }
-
-  // Fallback to straight-line connection
-  return {
-    coordinates: [
-      [start.lng, start.lat],
-      [end.lng, end.lat],
-    ],
-  };
-}
 
 function layoutSvg(pins: Pin[]) {
   const lats = pins.map((pin) => pin.point.lat);

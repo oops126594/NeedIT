@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_QUANTITY } from "@/lib/orders";
+import { isProductPurchasable } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import { useShop } from "@/components/shop-provider";
 import { darkButtonClass, primaryButtonClass, secondaryButtonClass } from "@/components/styles";
@@ -27,7 +28,7 @@ export function AddToCart({
   const product = productById(productId);
   const store = product ? storeById(product.storeId) : undefined;
   const inCart = summary.detailed.find((item) => item.product.id === productId)?.line.quantity ?? 0;
-  const unavailable = !product || product.stock === "OUT_OF_STOCK";
+  const unavailable = !product || !isProductPurchasable(product);
   const closed = Boolean(store && !store.isOpen);
 
   function submit(replace: boolean, target?: HTMLElement) {

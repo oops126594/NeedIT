@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
-import { formatSar } from "@/lib/money";
+import { effectivePriceStatus, formatSar } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
@@ -41,8 +41,12 @@ export function ProductCard({
   const { wishlist, toggleWishlist } = useShop();
   const [showQuickView, setShowQuickView] = useState(false);
   const isSaved = wishlist.includes(product.id);
+  const priceStatus = effectivePriceStatus(product);
+  const priceUnavailable = priceStatus === "UNAVAILABLE" || product.priceHalalas <= 0;
   const hasRealDiscount = Boolean(
-    product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas,
+    !priceUnavailable &&
+      product.originalPriceHalalas &&
+      product.originalPriceHalalas > product.priceHalalas,
   );
   const discountPct = hasRealDiscount && product.originalPriceHalalas
     ? Math.round(((product.originalPriceHalalas - product.priceHalalas) / product.originalPriceHalalas) * 100)
@@ -118,14 +122,32 @@ export function ProductCard({
               <Link href={`/products/${product.id}`}>{textOf(product.name, locale)}</Link>
             </h2>
 
-            <div className="my-2 flex items-baseline gap-1.5">
-              <SuperscriptPrice halalas={product.priceHalalas} locale={locale} />
-              {hasRealDiscount && product.originalPriceHalalas ? (
-                <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
-                  {formatSar(product.originalPriceHalalas, locale)}
+            <div className="my-2 flex flex-wrap items-baseline gap-1.5">
+              {priceUnavailable ? (
+                <span className="text-xs font-bold text-slate-500">
+                  {locale === "ar" ? "السعر غير متوفر" : "Price unavailable"}
                 </span>
-              ) : null}
+              ) : (
+                <>
+                  <SuperscriptPrice halalas={product.priceHalalas} locale={locale} />
+                  {hasRealDiscount && product.originalPriceHalalas ? (
+                    <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
+                      {formatSar(product.originalPriceHalalas, locale)}
+                    </span>
+                  ) : null}
+                  {priceStatus === "UNVERIFIED" ? (
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+                      {locale === "ar" ? "غير موثق" : "Unverified"}
+                    </span>
+                  ) : null}
+                </>
+              )}
             </div>
+            {product.variant ? (
+              <p className="mb-1 truncate text-[11px] font-medium text-slate-500">
+                {textOf(product.variant, locale)}
+              </p>
+            ) : null}
 
             <div className="mt-auto w-full">
               <AddToCart productId={product.id} compact />
@@ -186,15 +208,28 @@ export function ProductCard({
                 {textOf(store.name, locale)}
               </Link>
             </p>
-            <div className="mt-1.5 flex items-center gap-2">
-              <span className="font-extrabold tabular-nums text-[#0F2320]">
-                {formatSar(product.priceHalalas, locale)}
-              </span>
-              {hasRealDiscount && product.originalPriceHalalas ? (
-                <span className="text-xs text-slate-400 line-through tabular-nums">
-                  {formatSar(product.originalPriceHalalas, locale)}
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {priceUnavailable ? (
+                <span className="text-xs font-bold text-slate-500">
+                  {locale === "ar" ? "السعر غير متوفر" : "Price unavailable"}
                 </span>
-              ) : null}
+              ) : (
+                <>
+                  <span className="font-extrabold tabular-nums text-[#0F2320]">
+                    {formatSar(product.priceHalalas, locale)}
+                  </span>
+                  {hasRealDiscount && product.originalPriceHalalas ? (
+                    <span className="text-xs text-slate-400 line-through tabular-nums">
+                      {formatSar(product.originalPriceHalalas, locale)}
+                    </span>
+                  ) : null}
+                  {priceStatus === "UNVERIFIED" ? (
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
+                      {locale === "ar" ? "غير موثق" : "Unverified"}
+                    </span>
+                  ) : null}
+                </>
+              )}
               <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-slate-600 tabular-nums">
                 <StarIcon className="size-3 fill-amber-400 text-amber-500" />
                 {formatNumber(store.rating, locale, 1)}

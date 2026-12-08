@@ -12,6 +12,15 @@ export const STORE_POINTS: Record<string, LatLng> = {
   farah: { lat: 24.655, lng: 46.71 },
   sayyara: { lat: 24.658, lng: 46.732 },
   rafiq: { lat: 24.724, lng: 46.692 },
+  bun: { lat: 24.7165, lng: 46.669 },
+  tamr: { lat: 24.702, lng: 46.679 },
+  shifa: { lat: 24.731, lng: 46.662 },
+  lamsa: { lat: 24.719, lng: 46.683 },
+  diyafa: { lat: 24.695, lng: 46.688 },
+  taib: { lat: 24.711, lng: 46.671 },
+  nashat: { lat: 24.738, lng: 46.655 },
+  pixel: { lat: 24.775, lng: 46.635 },
+  "needit-express": { lat: 24.7136, lng: 46.6753 },
 };
 
 export const COURIER_BASES: Record<string, LatLng> = {
@@ -19,14 +28,14 @@ export const COURIER_BASES: Record<string, LatLng> = {
   "courier-fahad": { lat: 24.668, lng: 46.718 },
 };
 
-const RIYADH: LatLng = { lat: 24.711, lng: 46.674 };
+const SAUDI_DEFAULT: LatLng = { lat: 21.5169, lng: 39.167 };
 
 export function storePoint(storeId: string): LatLng {
-  return STORE_POINTS[storeId] ?? RIYADH;
+  return STORE_POINTS[storeId] ?? SAUDI_DEFAULT;
 }
 
 export function courierBase(id: string): LatLng {
-  return COURIER_BASES[id] ?? RIYADH;
+  return COURIER_BASES[id] ?? SAUDI_DEFAULT;
 }
 
 export function dropPoint(address: DeliveryAddress): LatLng {
@@ -38,7 +47,7 @@ export function dropPoint(address: DeliveryAddress): LatLng {
     const names = [location.district.en, location.district.ar, location.name.en, location.name.ar];
     return names.some((name) => haystack.includes(name.toLowerCase()));
   });
-  return match ? { lat: match.lat, lng: match.lng } : RIYADH;
+  return match ? { lat: match.lat, lng: match.lng } : SAUDI_DEFAULT;
 }
 
 export function haversineKm(from: LatLng, to: LatLng): number {
@@ -51,7 +60,7 @@ export function haversineKm(from: LatLng, to: LatLng): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-/** City pace, about 18 km/h, clamped for a short Riyadh trip. */
+/** City pace, about 18 km/h, clamped for a quick local trip. */
 export function rideMinutes(from: LatLng, to: LatLng): number {
   const minutes = (haversineKm(from, to) / 18) * 60;
   return Math.max(2, Math.min(45, Math.round(minutes)));

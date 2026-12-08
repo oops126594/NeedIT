@@ -46,8 +46,8 @@ export default async function ReturnsPage({
         </h1>
         <p className="mt-2 text-sm text-slate-300 sm:text-base">
           {isAr
-            ? "ضمان حقك وتجربة تسوق سريعة وموثوقة هي أولويتنا في كل طلب في الرياض."
-            : "Your consumer rights and seamless satisfaction are our core commitment across Riyadh."}
+            ? "ضمان حقك وتجربة تسوق سريعة وموثوقة هي أولويتنا في كل طلب في جميع أنحاء السعودية."
+            : "Your consumer rights and seamless satisfaction are our core commitment all over Saudi Arabia."}
         </p>
       </div>
 
@@ -155,7 +155,7 @@ export default async function ReturnsPage({
                 <li>Navigate to <Link href="/orders" className="font-bold text-accent-text underline">My Orders</Link> and select the relevant order.</li>
                 <li>Click &ldquo;Need Help / Report an Issue&rdquo;.</li>
                 <li>Attach a photo of the damaged or mismatched item with a brief description.</li>
-                <li>Our Riyadh support desk will resolve your claim within 60 minutes.</li>
+                <li>Our Saudi Arabia support desk will resolve your claim within 60 minutes.</li>
               </ol>
             </section>
           </>

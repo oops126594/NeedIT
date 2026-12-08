@@ -64,13 +64,13 @@ export default async function CategoryPage({
             </span>
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-0.5 text-xs font-extrabold text-[#14532D]">
-                {locale === "ar" ? "قسم التوصيل الفوري" : "Riyadh Instant Category"}
+                {locale === "ar" ? "قسم التوصيل الفوري" : "Saudi Instant Category"}
               </span>
               <h1 className="mt-1.5 text-2xl font-extrabold text-[#0F2320] sm:text-4xl">
                 {t(category)}
               </h1>
               <p className="mt-1 text-xs font-semibold text-[#5C6B67] sm:text-sm">
-                {items.length} {items.length === 1 ? "Product" : "Products"} available from local Riyadh shops
+                {items.length} {items.length === 1 ? "Product" : "Products"} available from verified shops all over Saudi Arabia
               </p>
             </div>
           </div>

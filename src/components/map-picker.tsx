@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppLocale } from "@/components/use-app-locale";
+import { reverseGeocode, searchAddresses, type Suggestion } from "@/lib/map-services";
 import { SERVICE_LOCATIONS, type MapPlace } from "@/lib/locations";
 import {
   attachMapResilience,
@@ -14,159 +15,6 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type LatLng = { lat: number; lng: number };
-
-type Suggestion = {
-  label: string;
-  district: string;
-  lat: number;
-  lng: number;
-};
-
-type GeoapifyItem = {
-  formatted?: string;
-  address_line1?: string;
-  suburb?: string;
-  district?: string;
-  city?: string;
-  street?: string;
-  lat: number;
-  lon: number;
-};
-
-type PhotonFeature = {
-  properties?: {
-    district?: string;
-    suburb?: string;
-    city?: string;
-    name?: string;
-    street?: string;
-  };
-  geometry: {
-    coordinates: [number, number];
-  };
-};
-
-/**
- * Reverse geocode coordinates to street / district name
- * Uses Geoapify if key is configured, else falls back to OpenStreetMap Nominatim
- */
-async function reverseGeocode(
-  lat: number,
-  lng: number,
-  locale: string,
-): Promise<{ label: string; district: string }> {
-  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
-
-  if (geoapifyKey) {
-    try {
-      const res = await fetch(
-        `https://api.geoapify.com/v1/geocode/reverse?lat=${lat}&lon=${lng}&lang=${locale}&format=json&apiKey=${geoapifyKey}`,
-      );
-      if (res.ok) {
-        const data = (await res.json()) as { results?: GeoapifyItem[] };
-        const item = data.results?.[0];
-        if (item) {
-          const district = item.suburb || item.district || item.city || "";
-          const label = item.formatted || [item.street, district].filter(Boolean).join(", ");
-          return {
-            label: label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
-            district,
-          };
-        }
-      }
-    } catch {
-      // Fallback to OSM
-    }
-  }
-
-  // OpenStreetMap Nominatim reverse geocode (no forbidden User-Agent header in browser CORS)
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=${locale}`,
-    );
-    if (res.ok) {
-      const data = await res.json();
-      const addr = data.address || {};
-      const district = addr.suburb || addr.neighbourhood || addr.quarter || addr.city || "";
-      const parts = [
-        addr.road,
-        district,
-        addr.city || (locale === "ar" ? "الرياض" : "Riyadh"),
-      ].filter(Boolean);
-      const label = parts.length > 0 ? parts.join(", ") : (data.display_name?.split(",").slice(0, 3).join(", ") || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
-      return { label, district };
-    }
-  } catch {
-    // Network offline / fallback
-  }
-
-  return {
-    label:
-      locale === "ar"
-        ? `الموقع المحدد (${lat.toFixed(4)}, ${lng.toFixed(4)})`
-        : `Selected Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
-    district: "",
-  };
-}
-
-/**
- * Search autocomplete query for addresses and landmarks in Riyadh/Saudi Arabia
- */
-async function searchAddresses(query: string, locale: string): Promise<Suggestion[]> {
-  const trimmed = query.trim();
-  if (!trimmed || trimmed.length < 2) return [];
-
-  const geoapifyKey = process.env.NEXT_PUBLIC_GEOAPIFY_KEY;
-
-  if (geoapifyKey) {
-    try {
-      const res = await fetch(
-        `https://api.geoapify.com/v1/geocode/autocomplete?text=${encodeURIComponent(trimmed)}&filter=countrycode:sa&bias=proximity:46.6753,24.7136&lang=${locale}&format=json&apiKey=${geoapifyKey}`,
-      );
-      if (res.ok) {
-        const data = (await res.json()) as { results?: GeoapifyItem[] };
-        if (Array.isArray(data.results)) {
-          return data.results.slice(0, 5).map((r) => ({
-            label: r.formatted || r.address_line1 || trimmed,
-            district: r.suburb || r.district || r.city || "",
-            lat: r.lat,
-            lng: r.lon,
-          }));
-        }
-      }
-    } catch {
-      // Fall through to Photon
-    }
-  }
-
-  // Photon (Komoot / OSM search biased to Riyadh coordinates)
-  try {
-    const res = await fetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(trimmed)}&lat=24.7136&lon=46.6753&limit=5`,
-    );
-    if (res.ok) {
-      const data = (await res.json()) as { features?: PhotonFeature[] };
-      if (Array.isArray(data.features)) {
-        return data.features.map((f) => {
-          const p = f.properties || {};
-          const district = p.district || p.suburb || p.city || "";
-          const name = p.name || p.street || trimmed;
-          const fullLabel = [name, district, p.city].filter(Boolean).join(", ");
-          return {
-            label: fullLabel,
-            district,
-            lat: f.geometry.coordinates[1],
-            lng: f.geometry.coordinates[0],
-          };
-        });
-      }
-    }
-  } catch {
-    // Network offline
-  }
-
-  return [];
-}
 
 function getCurrentPositionOnce(options: PositionOptions): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -494,7 +342,7 @@ export function MapPicker({
               onFocus={() => {
                 if (suggestions.length > 0) setShowSuggestions(true);
               }}
-              placeholder={isAr ? "ابحث عن شارع، حي، أو معلم في الرياض" : "Search street, district, or landmark in Riyadh"}
+              placeholder={isAr ? "ابحث عن شارع، حي، أو معلم في جميع أنحاء السعودية" : "Search street, district, or landmark all over Saudi Arabia"}
               className="h-11 w-full rounded-2xl border border-slate-200 bg-white ps-9 pe-8 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 shadow-sm"
             />
             {query && (
@@ -637,7 +485,7 @@ export function MapPicker({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="font-black text-slate-900 text-sm truncate">
-                  {draft.district || (isAr ? "الرياض" : "Riyadh")}
+                  {draft.district || (isAr ? "المملكة العربية السعودية" : "All Over Saudi Arabia")}
                 </span>
                 {resolving && (
                   <span className="size-3 rounded-full border border-rose-500 border-t-transparent animate-spin shrink-0" />

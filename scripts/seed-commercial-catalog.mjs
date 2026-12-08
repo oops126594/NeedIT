@@ -52,13 +52,13 @@ if (!expressStore) {
       ar: 'نييد ات إكسبريس - التوصيل الفوري',
     },
     description: {
-      en: 'High-speed dark store delivering fresh groceries, tech essentials, dairy, and household items in 10-15 minutes across Riyadh.',
-      ar: 'متجر سحابي فائق السرعة يوصل المقاضي الطازجة والأجهزة والإلكترونيات في 10-15 دقيقة في الرياض.',
+      en: 'High-speed dark store delivering fresh groceries, tech essentials, dairy, and household items in 10-15 minutes all over Saudi Arabia.',
+      ar: 'متجر سحابي فائق السرعة يوصل المقاضي الطازجة والأجهزة والإلكترونيات في 10-15 دقيقة في جميع أنحاء السعودية.',
     },
     location: {
-      lat: 24.7136,
-      lng: 46.6753,
-      district: 'Al Olaya, Riyadh',
+      lat: 21.5433,
+      lng: 39.1728,
+      district: 'Jeddah & All Over Saudi Arabia',
     },
     isOpen: true,
     openingHours: '24/7',

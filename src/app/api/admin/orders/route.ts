@@ -1,3 +1,4 @@
+import { summarizeCod } from "@/lib/payments";
 import { currentUser } from "@/lib/current-user";
 import { listOrders, readCatalog } from "@/lib/records";
 
@@ -11,6 +12,7 @@ export async function GET() {
   return Response.json({
     orders,
     summary: {
+      ...summarizeCod(orders),
       ordersToday: today.length,
       openOrders: orders.filter((order) => !["DELIVERED", "CANCELLED", "REJECTED", "FAILED"].includes(order.status)).length,
       stores: catalog.stores.length,

@@ -20,7 +20,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 
 export const metadata: Metadata = {
   title: "NEEDIT",
-  description: "We bring the store to your door. Instant local delivery across Riyadh.",
+  description: "We bring the store to your door. Instant local delivery all over Saudi Arabia.",
   icons: {
     icon: [{ url: "/logo.png", type: "image/png" }],
     apple: [{ url: "/logo.png", type: "image/png" }],

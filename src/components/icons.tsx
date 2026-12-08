@@ -896,3 +896,152 @@ export function TrashIcon({ className }: { className?: string }) {
     </Svg3D>
   );
 }
+
+export function WalletIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-wl`} x1="3" y1="5" x2="21" y2="19" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="60%" stopColor="#15803D" />
+          <stop offset="100%" stopColor="#14532D" />
+        </linearGradient>
+      </defs>
+      <VolumePath
+        d="M3.5 7.5a2 2 0 0 1 2-2h11.5a2 2 0 0 1 2 2v1h1a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-1v1a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2v-10Z"
+        fill={`url(#${id}-wl)`}
+        stroke="#0F3F22"
+      />
+      <rect x="14.5" y="10.2" width="6.5" height="4.6" rx="1.2" fill="#FDE68A" stroke="#0F3F22" strokeWidth="1.15" />
+      <circle cx="17.2" cy="12.5" r="0.95" fill="#14532D" />
+      <path d="M6.2 8.2h7.5" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="1.2" strokeLinecap="round" />
+    </Svg3D>
+  );
+}
+
+export function CourierScooterIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-sc`} x1="4" y1="6" x2="20" y2="17" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="65%" stopColor="#16A34A" />
+          <stop offset="100%" stopColor="#14532D" />
+        </linearGradient>
+      </defs>
+      <circle cx="6.5" cy="17.2" r="2.6" fill="#1E293B" stroke="#FFFFFF" strokeWidth="1.1" />
+      <circle cx="17.8" cy="17.2" r="2.6" fill="#1E293B" stroke="#FFFFFF" strokeWidth="1.1" />
+      <path
+        d="M4.2 14.5h8.2l1.8-4.5h3l1.6 4.5M14.5 6.5h2.5l.8 3.5"
+        transform="translate(0.55 0.9)"
+        stroke="#0F172A"
+        strokeOpacity="0.16"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.2 14.5h8.2l1.8-4.5h3l1.6 4.5M14.5 6.5h2.5l.8 3.5"
+        stroke="#14532D"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <rect x="4" y="9" width="6.2" height="4.8" rx="1.2" fill={`url(#${id}-sc)`} stroke="#0F3F22" strokeWidth="1.2" />
+      <path d="M5.5 11.4h3.2" stroke="#FDE68A" strokeWidth="1.3" strokeLinecap="round" />
+    </Svg3D>
+  );
+}
+
+export function BicycleIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-bc`} x1="3" y1="6" x2="21" y2="18" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#22C55E" />
+          <stop offset="100%" stopColor="#14532D" />
+        </linearGradient>
+      </defs>
+      <circle cx="6" cy="16.5" r="3.2" fill="#FFFFFF" stroke="#14532D" strokeWidth="1.6" />
+      <circle cx="18" cy="16.5" r="3.2" fill="#FFFFFF" stroke="#14532D" strokeWidth="1.6" />
+      <path
+        d="M6 16.5 10.5 10h4.2l3.3 6.5M10.5 10l-1-2.5H7.8M14.7 10l1.1-2.8h2"
+        stroke={`url(#${id}-bc)`}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="11.5" cy="16.5" r="1.1" fill="#22C55E" />
+    </Svg3D>
+  );
+}
+
+export function NavigationIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-nv`} x1="4" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#22C55E" />
+          <stop offset="60%" stopColor="#15803D" />
+          <stop offset="100%" stopColor="#14532D" />
+        </linearGradient>
+      </defs>
+      <VolumePath
+        d="M20.2 3.8 3.6 10.7l7.1 2.5 2.5 7.2 7-16.6Z"
+        fill={`url(#${id}-nv)`}
+        stroke="#0F3F22"
+      />
+      <path d="M11.6 12.2 17.5 6.4" stroke="#FDE68A" strokeWidth="1.35" strokeLinecap="round" />
+    </Svg3D>
+  );
+}
+
+export function PhoneIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-ph`} x1="5" y1="4" x2="19" y2="20" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="100%" stopColor="#14532D" />
+        </linearGradient>
+      </defs>
+      <VolumePath
+        d="M6.2 4.5h3.2l1.3 3.6-1.8 1.5a11.5 11.5 0 0 0 5.5 5.5l1.5-1.8 3.6 1.3v3.2a1.8 1.8 0 0 1-1.9 1.8A13.5 13.5 0 0 1 4.4 6.4 1.8 1.8 0 0 1 6.2 4.5Z"
+        fill={`url(#${id}-ph)`}
+        stroke="#0F3F22"
+      />
+      <path d="M14.2 6.5a3.8 3.8 0 0 1 3.3 3.3" stroke="#22C55E" strokeWidth="1.5" strokeLinecap="round" />
+    </Svg3D>
+  );
+}
+
+export function CopyIcon({ className }: { className?: string }) {
+  return (
+    <Svg3D className={className}>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="#ECFDF3" stroke="#14532D" strokeWidth="1.5" />
+      <path d="M5.5 15.5H5a1.8 1.8 0 0 1-1.8-1.8V5A1.8 1.8 0 0 1 5 3.2h8.7a1.8 1.8 0 0 1 1.8 1.8v.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </Svg3D>
+  );
+}
+
+export function BatteryEcoIcon({ className }: { className?: string }) {
+  const id = useId();
+  return (
+    <Svg3D className={className}>
+      <defs>
+        <linearGradient id={`${id}-bt`} x1="3" y1="7" x2="19" y2="17" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#22C55E" />
+        </linearGradient>
+      </defs>
+      <rect x="2.8" y="6.8" width="16.2" height="10.4" rx="2.4" fill="#FFFFFF" stroke="#14532D" strokeWidth="1.5" />
+      <rect x="5" y="9" width="10" height="6" rx="1.2" fill={`url(#${id}-bt)`} />
+      <path d="M20.5 10v4" stroke="#14532D" strokeWidth="2" strokeLinecap="round" />
+    </Svg3D>
+  );
+}

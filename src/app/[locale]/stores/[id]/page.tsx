@@ -85,7 +85,7 @@ export default async function StorePage({
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs font-semibold text-[#5C6B67]">
-                  {textOf(store.area, locale)} · Riyadh
+                  {textOf(store.area, locale)}
                 </p>
               </div>
             </div>

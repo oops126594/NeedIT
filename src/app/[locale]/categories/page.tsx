@@ -38,6 +38,7 @@ export default async function CategoriesDirectoryPage({
   for (const product of catalog.products) {
     countByCategory.set(product.categoryId, (countByCategory.get(product.categoryId) ?? 0) + 1);
   }
+  const activeCategoryIds = CATEGORY_IDS.filter((id) => (countByCategory.get(id) ?? 0) > 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,7 +60,7 @@ export default async function CategoriesDirectoryPage({
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDE68A] px-3 py-1 text-[11px] font-extrabold text-[#14532D]">
               <GridIcon className="size-3.5" />
               <span>
-                {CATEGORY_IDS.length} {isAr ? "قسماً فورياً" : "Departments"}
+                {activeCategoryIds.length} {isAr ? "قسماً نشطاً" : "Departments"}
               </span>
             </span>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
@@ -67,8 +68,8 @@ export default async function CategoriesDirectoryPage({
             </h1>
             <p className="mt-1.5 max-w-xl text-xs text-white/80 sm:text-sm">
               {isAr
-                ? "استكشف جميع الأقسام المتاحة للتوصيل السريع من متاجر الرياض مع الدفع عند الاستلام."
-                : "Browse all Riyadh instant-commerce departments stocked by verified local stores with cash on delivery."}
+                ? "استكشف جميع الأقسام المتاحة للتوصيل السريع من المتاجر في جميع أنحاء السعودية مع الدفع عند الاستلام."
+                : "Browse all instant-commerce departments stocked all over Saudi Arabia by verified local stores with cash on delivery."}
             </p>
           </div>
           <p className="text-xs font-semibold text-[#FDE68A]">
@@ -79,7 +80,7 @@ export default async function CategoriesDirectoryPage({
 
       {/* Categories Grid */}
       <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {CATEGORY_IDS.map((id) => {
+        {activeCategoryIds.map((id) => {
           const count = countByCategory.get(id) ?? 0;
           const catSrc = categoryImage(id);
           return (
@@ -113,7 +114,7 @@ export default async function CategoriesDirectoryPage({
                     {count > 0
                       ? isAr
                         ? `${count} منتج`
-                        : `${count} items`
+                        : `${count} ${count === 1 ? "item" : "items"}`
                       : isAr
                         ? "اطلبه الآن"
                         : "Request on demand"}

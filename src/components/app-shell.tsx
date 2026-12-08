@@ -39,6 +39,7 @@ import { CelebrationLayer } from "@/components/celebration-layer";
 import { PointerGlow } from "@/components/pointer-glow";
 import { AnnouncementBar } from "@/components/announcement-bar";
 import { CartDrawer } from "@/components/cart-drawer";
+import { StorefrontFooter } from "@/components/storefront-footer";
 
 export function LocaleSwitch({ className }: { className?: string }) {
   const locale = useAppLocale();
@@ -354,6 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   ] as const;
 
   const isHome = pathname === "/";
+  const showFooter = !pathname.startsWith("/merchant");
 
   return (
     <div className="min-h-dvh bg-[#F5F7F5] text-[#0F2320] flex flex-col">
@@ -621,7 +623,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 })}
                 <div className="my-3 border-t border-[#E5E7EB] pt-3">
                   <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {isAr ? "خدمات الرياض" : "Riyadh Services"}
+                    {isAr ? "خدمات السعودية" : "Saudi Arabia Services"}
                   </p>
                   <Link href="/services/delivery" onClick={() => setMenuOpen(false)} className="block rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-[#F5F7F5]">
                     {tHome("deliveryTitle")}
@@ -638,9 +640,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main id="content" className="w-full max-w-7xl mx-auto flex-1 px-4 sm:px-6 lg:px-8 pb-24 md:pb-16 pt-4">
+        <main
+          id="content"
+          className={`w-full max-w-7xl mx-auto flex-1 px-4 sm:px-6 lg:px-8 pt-4 ${
+            showFooter ? "pb-10 md:pb-12" : "pb-24 md:pb-16"
+          }`}
+        >
           {children}
         </main>
+        {showFooter ? <StorefrontFooter /> : null}
 
         {/* Mobile Bottom Navigation */}
         <nav className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-around border-t border-[#E5E7EB] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(20,83,45,0.06)] md:hidden">
@@ -698,6 +706,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function CourierShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("Courier");
+  const locale = useAppLocale();
+  const isAr = locale === "ar";
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   async function logout() {
@@ -707,34 +718,49 @@ function CourierShell({ children }: { children: ReactNode }) {
     router.refresh();
   }
   return (
-    <div className="min-h-dvh bg-[#0F3F22] sm:py-6 flex justify-center">
-      <div className="w-full max-w-[430px] min-h-dvh bg-[#14532D] text-white shadow-2xl relative sm:rounded-[2.5rem] sm:border sm:border-white/15 overflow-hidden flex flex-col">
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#14532D]/95 backdrop-blur-xl">
-          <div className="flex h-13 items-center justify-between px-4">
-            <div className="flex items-center gap-2.5">
-              <Link href="/" dir="ltr" className="flex items-center gap-2 transition hover:opacity-80 cursor-pointer">
-                <Image src="/mark.png" alt="" width={30} height={30} className="size-7 rounded-lg bg-white p-0.5 shadow-sm pointer-events-none" />
-                <span className="text-sm font-black tracking-tight text-white">NEEDIT</span>
-                <span className="rounded-full bg-[#22C55E]/20 px-2 py-0.5 text-[10px] font-bold text-[#FDE68A] border border-[#22C55E]/30">
-                  Partner App
+    <div className="min-h-dvh bg-[#EFF4F0] text-[#0F2320] flex flex-col">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-[#071D12] via-[#0B2919] to-[#0F3822] text-white backdrop-blur-xl shadow-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+          <Link href="/courier" dir="ltr" className="group flex min-w-0 items-center gap-2 sm:gap-3 transition hover:opacity-95 cursor-pointer">
+            <span className="relative flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-sm">
+              <span className="absolute -inset-0.5 rounded-xl border border-[#22C55E]/60 animate-pulse" />
+              <Image src="/mark.png" alt="NEEDIT" width={36} height={36} className="size-full object-contain pointer-events-none" />
+            </span>
+            <span className="flex flex-col min-w-0">
+              <span className="flex items-center gap-1.5">
+                <span className="text-sm sm:text-base font-black tracking-tight text-white">NEEDIT</span>
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#22C55E]/40 bg-[#22C55E]/15 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-[#86EFAC]">
+                  <span className="size-1.5 rounded-full bg-[#22C55E] animate-ping" />
+                  <span className="sm:hidden">{isAr ? "شريك" : "Partner"}</span>
+                  <span className="hidden sm:inline">{t("partnerApp")}</span>
                 </span>
-              </Link>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <LocaleSwitch className="inline-flex h-7 items-center rounded-lg border border-white/15 bg-white/5 px-2 text-[11px] font-bold text-white/80 hover:bg-white/10 transition" />
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={() => void logout()}
-                className="h-7 rounded-lg border border-white/15 bg-white/5 px-2 text-[11px] font-bold text-white/80 hover:bg-rose-500/20 hover:text-rose-300 transition disabled:opacity-50"
-              >
-                {loggingOut ? "..." : "Sign out"}
-              </button>
-            </div>
+              </span>
+              <span className="hidden text-[11px] font-medium text-emerald-100/75 sm:block">
+                {t("dispatchConsole")}
+              </span>
+            </span>
+          </Link>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-white transition hover:border-[#22C55E]/60 hover:bg-white/15 sm:inline-flex"
+            >
+              <span>{t("storefrontLink")}</span>
+            </Link>
+            <LocaleSwitch className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs font-bold text-white transition hover:bg-white/20" />
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => void logout()}
+              className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs font-bold text-emerald-50 transition hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-rose-200 disabled:opacity-50"
+            >
+              {loggingOut ? "..." : t("signOut")}
+            </button>
           </div>
-        </header>
-        <main className="flex-1 pb-16">{children}</main>
-      </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pb-12 lg:px-8">{children}</main>
     </div>
   );
 }

@@ -99,7 +99,7 @@ if (!html.includes('id="view-instant-mart"')) {
                       <span class="font-black text-xs text-slate-900">NEEDIT</span>
                       <span class="text-[8px] font-bold px-1 rounded bg-emerald-100 text-emerald-800">MART</span>
                     </div>
-                    <p class="text-[9px] text-slate-400 truncate max-w-[120px]">Al Olaya, Riyadh 📍</p>
+                    <p class="text-[9px] text-slate-400 truncate max-w-[120px]">Jeddah & All Over Saudi Arabia 📍</p>
                   </div>
                 </div>
 

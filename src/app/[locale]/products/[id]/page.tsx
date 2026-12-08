@@ -6,7 +6,7 @@ import { ProductImageGallery } from "@/components/product-image-gallery";
 import { ViewBeacon } from "@/components/view-beacon";
 import { Link } from "@/i18n/navigation";
 import { formatNumber, freshness } from "@/lib/format";
-import { formatSar } from "@/lib/money";
+import { effectivePriceStatus, formatSar } from "@/lib/money";
 import { photoCredit } from "@/lib/photos";
 import { readCatalog } from "@/lib/records";
 import { textOf } from "@/lib/text";
@@ -90,10 +90,23 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           </div>
 
-          <div className="flex items-baseline gap-3">
-            <p className="text-3xl font-extrabold tabular-nums text-[#0F2320]">
-              {formatSar(product.priceHalalas, locale)}
-            </p>
+          <div className="flex flex-wrap items-baseline gap-3">
+            {effectivePriceStatus(product) === "UNAVAILABLE" || product.priceHalalas <= 0 ? (
+              <p className="text-2xl font-extrabold text-slate-500">
+                {locale === "ar" ? "السعر غير متوفر حالياً" : "Price unavailable"}
+              </p>
+            ) : (
+              <>
+                <p className="text-3xl font-extrabold tabular-nums text-[#0F2320]">
+                  {formatSar(product.priceHalalas, locale)}
+                </p>
+                {product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas ? (
+                  <p className="text-base font-medium text-slate-400 line-through tabular-nums">
+                    {formatSar(product.originalPriceHalalas, locale)}
+                  </p>
+                ) : null}
+              </>
+            )}
             <span
               className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
                 product.stock === "OUT_OF_STOCK"
@@ -111,6 +124,41 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           <div className="border-t border-[#EAEFEA] pt-4">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0F2320]">{tp("aboutItem")}</h2>
             <p className="mt-2 text-sm leading-relaxed text-[#5C6B67]">{textOf(product.description, locale)}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+              {product.variant ? (
+                <span className="rounded-lg border border-[#EAEFEA] bg-[#F8FAF8] px-2.5 py-1 font-semibold text-[#0F2320]">
+                  {locale === "ar" ? "المقاس / الفئة:" : "Variant:"} {textOf(product.variant, locale)}
+                </span>
+              ) : null}
+              {product.sku ? (
+                <span className="rounded-lg border border-[#EAEFEA] bg-[#F8FAF8] px-2.5 py-1 font-mono text-[11px] text-[#5C6B67]">
+                  SKU: {product.sku}
+                </span>
+              ) : null}
+              {effectivePriceStatus(product) === "VERIFIED" ? (
+                <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800">
+                  {locale === "ar" ? "سعر موثق بالريال السعودي (SAR)" : "Verified Saudi Retailer Price (SAR)"}
+                </span>
+              ) : effectivePriceStatus(product) === "UNAVAILABLE" ? (
+                <span className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 font-semibold text-red-700">
+                  {locale === "ar" ? "السعر غير متوفر — يتعذر الطلب حالياً" : "Price unavailable — ordering disabled"}
+                </span>
+              ) : (
+                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">
+                  {locale === "ar" ? "سعر مضاف يدوياً — غير مرتبط بمصدر متجر موثق" : "Unverified price — not linked to a verified store listing"}
+                </span>
+              )}
+              {product.sourceUrl ? (
+                <a
+                  href={product.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-[#14532D]/20 bg-[#ECFDF3] px-2.5 py-1 font-bold text-[#14532D] hover:bg-[#14532D] hover:text-white transition"
+                >
+                  {locale === "ar" ? `التحقق في ${product.retailer?.domain ?? "موقع المتجر"} ↗` : `Verify at ${product.retailer?.domain ?? "retailer"} ↗`}
+                </a>
+              ) : null}
+            </div>
           </div>
 
           <Link
@@ -138,9 +186,22 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
         {/* Sticky Commercial Buy Box */}
         <aside className="rounded-2xl border border-[#EAEFEA] bg-white p-5 shadow-[0_2px_10px_rgba(20,83,45,0.03)] lg:sticky lg:top-20">
-          <p className="text-2xl font-extrabold tabular-nums text-[#0F2320]">
-            {formatSar(product.priceHalalas, locale)}
-          </p>
+          {effectivePriceStatus(product) === "UNAVAILABLE" || product.priceHalalas <= 0 ? (
+            <p className="text-xl font-extrabold text-slate-500">
+              {locale === "ar" ? "السعر غير متوفر" : "Price unavailable"}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="text-2xl font-extrabold tabular-nums text-[#0F2320]">
+                {formatSar(product.priceHalalas, locale)}
+              </p>
+              {product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas ? (
+                <p className="text-sm font-medium text-slate-400 line-through tabular-nums">
+                  {formatSar(product.originalPriceHalalas, locale)}
+                </p>
+              ) : null}
+            </div>
+          )}
           <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[#14532D]">
             <ClockIcon className="size-3.5" />
             <span>{t("deliveryWindow", { min: formatNumber(store.deliveryMinMinutes, locale), max: formatNumber(store.deliveryMaxMinutes, locale) })}</span>

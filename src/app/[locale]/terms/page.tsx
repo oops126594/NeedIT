@@ -58,7 +58,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">١. مقدمة وتعريف بالمنصة</h2>
               <p>
-                تطبيق ومنصة NEEDIT هي منصة تجارة إلكترونية فورية مسجلة في المملكة العربية السعودية بسجل تجاري رقم <strong>١٠١٠٨٩٢٣٤١</strong> ورقم ضريبي <strong>٣١٠٢٩٤٨١٩٢٠٠٠٠٣</strong>. تقدم المنصة خدمات التوصيل الفوري للطلبات اليومية والمستلزمات من المتاجر المحلية المعتمدة في الرياض خلال ١٥ إلى ٢٥ دقيقة.
+                تطبيق ومنصة NEEDIT هي منصة تجارة إلكترونية فورية مسجلة في المملكة العربية السعودية بسجل تجاري رقم <strong>١٠١٠٨٩٢٣٤١</strong> ورقم ضريبي <strong>٣١٠٢٩٤٨١٩٢٠٠٠٠٣</strong>. تقدم المنصة خدمات التوصيل الفوري للطلبات اليومية والمستلزمات من المتاجر المحلية المعتمدة في جميع أنحاء المملكة العربية السعودية خلال ١٥ إلى ٢٥ دقيقة.
               </p>
             </section>
 
@@ -90,7 +90,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">٥. التوصيل ومسؤوليات المندوب</h2>
               <ul className="list-inside list-disc space-y-2 text-slate-600">
-                <li>الهدف المعياري للتوصيل هو ١٥ إلى ٢٥ دقيقة في النطاق الجغرافي المغطى بمدينة الرياض.</li>
+                <li>الهدف المعياري للتوصيل هو ١٥ إلى ٢٥ دقيقة في النطاق الجغرافي المغطى في جميع أنحاء المملكة العربية السعودية.</li>
                 <li>قد تتأثر أوقات التوصيل بالظروف الجوية القاسية، أو الذروة المرورية، أو الأحداث الوطنية الاستثنائية.</li>
                 <li>يجب على العميل التواجد في الموقع المحدد والاستجابة لاتصالات المندوب عند الوصول.</li>
               </ul>
@@ -106,7 +106,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">٧. القانون الواجب التطبيق وحل النزاعات</h2>
               <p className="text-slate-600">
-                تخضع هذه الشروط وتفسر وفقاً للأنظمة واللوائح المعمول بها في المملكة العربية السعودية، وعلى رأسها نظام التجارة الإلكترونية ونظام حماية المستهلك. تختص المحاكم المختصة في مدينة الرياض بالنظر في أي نزاع ينشأ عن هذه الاتفاقية.
+                تخضع هذه الشروط وتفسر وفقاً للأنظمة واللوائح المعمول بها في المملكة العربية السعودية، وعلى رأسها نظام التجارة الإلكترونية ونظام حماية المستهلك. تختص المحاكم المختصة في المملكة العربية السعودية بالنظر في أي نزاع ينشأ عن هذه الاتفاقية.
               </p>
             </section>
           </>
@@ -115,7 +115,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">1. Introduction & Company Overview</h2>
               <p>
-                NEEDIT is a quick-commerce on-demand delivery platform registered in the Kingdom of Saudi Arabia under Commercial Registration <strong>1010892341</strong> and VAT Number <strong>310294819200003</strong>. NEEDIT connects customers with verified local neighborhood merchants in Riyadh for delivery within 15 to 25 minutes.
+                NEEDIT is a quick-commerce on-demand delivery platform registered in the Kingdom of Saudi Arabia under Commercial Registration <strong>1010892341</strong> and VAT Number <strong>310294819200003</strong>. NEEDIT connects customers with verified local merchants all over Saudi Arabia for delivery within 15 to 25 minutes.
               </p>
             </section>
 
@@ -147,7 +147,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">5. Delivery & Courier Operations</h2>
               <ul className="list-inside list-disc space-y-2 text-slate-600">
-                <li>Our standard delivery window is 15 to 25 minutes across active service zones in Riyadh.</li>
+                <li>Our standard delivery window is 15 to 25 minutes across active service zones all over Saudi Arabia.</li>
                 <li>Delivery times may occasionally be extended due to adverse weather, extreme peak traffic, or national holidays.</li>
                 <li>Customers must be present at the delivery location and answer courier calls upon arrival.</li>
               </ul>
@@ -163,7 +163,7 @@ export default async function TermsPage({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
               <h2 className="mb-3 text-lg font-black text-slate-900">7. Governing Law & Jurisdiction</h2>
               <p className="text-slate-600">
-                These Terms and Conditions are governed by and construed in accordance with the laws and regulations of the Kingdom of Saudi Arabia, including the Saudi E-Commerce Law. Any dispute arising under these terms shall be subject to the exclusive jurisdiction of the competent courts in Riyadh.
+                These Terms and Conditions are governed by and construed in accordance with the laws and regulations of the Kingdom of Saudi Arabia, including the Saudi E-Commerce Law. Any dispute arising under these terms shall be subject to the exclusive jurisdiction of the competent courts in the Kingdom of Saudi Arabia.
               </p>
             </section>
           </>
@@ -177,8 +177,8 @@ export default async function TermsPage({
         </h3>
         <p className="mt-1 text-xs text-slate-600">
           {isAr
-            ? "فريق الدعم الفني وخدمة العملاء في الرياض متاح على مدار الساعة."
-            : "Our Riyadh-based concierge support team is available 24/7."}
+            ? "فريق الدعم الفني وخدمة العملاء في جميع أنحاء السعودية متاح على مدار الساعة."
+            : "Our Saudi Arabia concierge support team is available 24/7."}
         </p>
         <Link
           href="/support"

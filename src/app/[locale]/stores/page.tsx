@@ -46,15 +46,15 @@ export default async function StoresDirectoryPage({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22C55E] px-3 py-1 text-[11px] font-extrabold text-[#14532D]">
               <StoreIcon className="size-3.5" />
-              <span>{isAr ? "شركاء الرياض" : "Riyadh Merchants"}</span>
+              <span>{isAr ? "شركاء المملكة" : "Saudi Merchants"}</span>
             </span>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
               {isAr ? "المتاجر والمحلات المعتمدة" : "Featured Stores & Local Merchants"}
             </h1>
             <p className="mt-1.5 max-w-xl text-xs text-white/75 sm:text-sm">
               {isAr
-                ? "تسوق مباشرة من أقرب متجر لك في الرياض مع توصيل فوري ودفع عند الاستلام."
-                : "Shop directly from neighborhood Riyadh stores with live open status, fast delivery estimates, and cash on delivery."}
+                ? "تسوق مباشرة من المتاجر المعتمدة في جميع أنحاء السعودية مع توصيل فوري ودفع عند الاستلام."
+                : "Shop directly from verified stores all over Saudi Arabia with live open status, fast delivery estimates, and cash on delivery."}
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs font-bold">

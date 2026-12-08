@@ -10,7 +10,6 @@ import type {
   CustomerOrder,
   DeliveryAddress,
   OrderStatus,
-  PaymentMethod,
   Product,
   Store,
   SupportIssue,
@@ -31,7 +30,7 @@ type AddResult = { ok: true } | AddFailure;
 
 type PlaceResult =
   | { ok: true; orderId: string }
-  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" | "payment-unverified" };
+  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" | "payment-disabled" | "idempotency-conflict" };
 
 type ShopContextValue = {
   ready: boolean;
@@ -55,10 +54,7 @@ type ShopContextValue = {
   setQuantity: (productId: string, quantity: number) => void;
   placeOrder: (input: {
     address: DeliveryAddress;
-    paymentMethod: PaymentMethod;
-    paymentId?: string;
-    paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
-    cardLast4?: string;
+    paymentMethod: "COD";
     ecoDelivery?: boolean;
     noPlastic?: boolean;
     ecoPackaging?: boolean;
@@ -97,6 +93,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [catalog, setCatalog] = useState<{ products: Product[]; stores: Store[] }>({ products: PRODUCTS, stores: STORES });
   const [now, setNow] = useState(0);
   const [toast, setToast] = useState<"added" | "replaced" | "wishlisted" | "unwishlisted" | null>(null);
+  const checkoutRequest = useRef<{ payload: string; id: string } | null>(null);
   const shopRef = useRef(shop);
   const deliveredTracked = useRef(new Set<string>());
   shopRef.current = shop;
@@ -326,9 +323,6 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     placeOrder: async ({
       address,
       paymentMethod,
-      paymentId,
-      paymentCardBrand,
-      cardLast4,
       ecoDelivery,
       noPlastic,
       ecoPackaging,
@@ -345,25 +339,24 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "unavailable" };
       }
 
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const payload = JSON.stringify({
           lines: cartSummary.detailed.map((item) => ({
             productId: item.product.id,
             quantity: item.line.quantity,
           })),
           address,
           paymentMethod,
-          paymentId,
-          paymentCardBrand,
-          cardLast4,
           ecoDelivery,
           noPlastic,
           ecoPackaging,
           digitalReceiptOnly,
           carbonSavedGrams,
-        }),
+        });
+      if (checkoutRequest.current?.payload !== payload) checkoutRequest.current = { payload, id: crypto.randomUUID() };
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...JSON.parse(payload), checkoutRequestId: checkoutRequest.current.id }),
       });
       const data = (await response.json().catch(() => null)) as {
         error?: PlaceResult extends { ok: false; reason: infer Reason } ? Reason : never;
@@ -378,13 +371,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           reason === "unavailable" ||
           reason === "mixed" ||
           reason === "invalid" ||
-          reason === "payment-unverified"
+          reason === "payment-disabled" || reason === "idempotency-conflict"
         ) {
           return { ok: false, reason };
         }
         return { ok: false, reason: "unavailable" };
       }
 
+      checkoutRequest.current = null;
       const saved = data.order;
       const order: CustomerOrder = {
         ...saved,

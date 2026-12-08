@@ -19,8 +19,11 @@ const bodySchema = z
   .object({
     stock: z.enum(["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK"]).optional(),
     imageUrl: z.union([validImageUrl, z.null()]).optional(),
-    priceHalalas: z.number().int().min(50).max(10_000_000).optional(),
+    priceHalalas: z.number().int().min(0).max(10_000_000).optional(),
     originalPriceHalalas: z.union([z.number().int().min(50).max(10_000_000), z.null()]).optional(),
+    sourceUrl: z.union([z.string().trim().url().max(500), z.literal(""), z.null()]).optional(),
+    variant: z.union([z.object({ en: z.string().trim().max(120), ar: z.string().trim().max(120) }), z.null()]).optional(),
+    priceStatus: z.enum(["VERIFIED", "UNVERIFIED", "UNAVAILABLE"]).optional(),
   })
   .strict()
   .refine(
@@ -28,7 +31,10 @@ const bodySchema = z
       data.stock !== undefined ||
       data.imageUrl !== undefined ||
       data.priceHalalas !== undefined ||
-      data.originalPriceHalalas !== undefined,
+      data.originalPriceHalalas !== undefined ||
+      data.sourceUrl !== undefined ||
+      data.variant !== undefined ||
+      data.priceStatus !== undefined,
     "At least one field is required",
   );
 

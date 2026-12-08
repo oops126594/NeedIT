@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
-import { formatSar } from "@/lib/money";
+import { effectivePriceStatus, formatSar } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
@@ -170,12 +170,61 @@ export function ProductQuickView({
                   </p>
                 )}
 
-                <div className="mt-4 flex items-baseline gap-2 border-y border-[#E5E7EB] py-3">
-                  <span className="text-2xl font-extrabold tabular-nums text-[#14532D]">
-                    {formatSar(product.priceHalalas, locale)}
-                  </span>
-                  <span className="text-xs text-[#5C6B67]">VAT included</span>
+                <div className="mt-4 flex flex-wrap items-baseline gap-2 border-y border-[#E5E7EB] py-3">
+                  {effectivePriceStatus(product) === "UNAVAILABLE" || product.priceHalalas <= 0 ? (
+                    <span className="text-lg font-extrabold text-slate-500">
+                      {locale === "ar" ? "السعر غير متوفر" : "Price unavailable"}
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-2xl font-extrabold tabular-nums text-[#14532D]">
+                        {formatSar(product.priceHalalas, locale)}
+                      </span>
+                      {product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas ? (
+                        <span className="text-sm text-slate-400 line-through tabular-nums">
+                          {formatSar(product.originalPriceHalalas, locale)}
+                        </span>
+                      ) : null}
+                      <span className="text-xs text-[#5C6B67]">
+                        {locale === "ar" ? "شامل الضريبة" : "VAT included"}
+                      </span>
+                      {effectivePriceStatus(product) === "VERIFIED" ? (
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {locale === "ar" ? "سعر موثق من المتجر" : "Verified store price"}
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          {locale === "ar" ? "سعر غير موثق" : "Unverified price"}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
+
+                {(product.variant || product.sku || product.sourceUrl) ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-[#5C6B67]">
+                    {product.variant ? (
+                      <span className="rounded-md bg-[#F5F7F5] px-2 py-0.5 font-semibold text-[#0F2320]">
+                        {textOf(product.variant, locale)}
+                      </span>
+                    ) : null}
+                    {product.sku ? (
+                      <span className="rounded-md bg-[#F5F7F5] px-2 py-0.5 font-mono text-[10px]">
+                        SKU: {product.sku}
+                      </span>
+                    ) : null}
+                    {product.sourceUrl ? (
+                      <a
+                        href={product.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#14532D] underline hover:text-emerald-700"
+                      >
+                        {locale === "ar" ? `المصدر (${product.retailer?.domain ?? "المتجر"}) ↗` : `Verify at ${product.retailer?.domain ?? "store"} ↗`}
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <div className="mt-4 space-y-2 rounded-2xl border border-[#EAEFEA] bg-[#F5F7F5] p-3 text-xs font-semibold text-[#0F2320]">
                   <div className="flex items-center gap-2">

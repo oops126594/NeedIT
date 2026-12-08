@@ -322,9 +322,17 @@ button:active, a:active {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 80% 60% at 80% 20%, rgba(16, 185, 129, 0.08), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 20% 80%, rgba(56, 189, 248, 0.06), transparent 60%);
+    radial-gradient(ellipse 80% 60% at 85% 15%, rgba(34, 197, 94, 0.16), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(253, 230, 138, 0.08), transparent 60%);
   pointer-events: none;
+}
+
+.courier-cockpit-grid {
+  background-image:
+    radial-gradient(rgba(134, 239, 172, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 20px 20px, 40px 40px, 40px 40px;
 }
 
 .courier-tabs::after {
@@ -334,5 +342,127 @@ button:active, a:active {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.35), transparent);
+}
+
+@keyframes courier-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes courier-sonar {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.25);
+    opacity: 0;
+  }
+}
+
+@keyframes courier-dash-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes courier-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes courier-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes courier-bar-grow {
+  from {
+    transform: scaleY(0.08);
+    opacity: 0.3;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes courier-speed-streak {
+  0%, 100% {
+    transform: translateX(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(3px);
+    opacity: 1;
+  }
+}
+
+@keyframes courier-ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 138);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+
+.animate-courier-radar {
+  animation: courier-radar-spin 4.5s linear infinite;
+}
+
+.animate-courier-sonar {
+  animation: courier-sonar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-courier-dash {
+  stroke-dasharray: 6 6;
+  animation: courier-dash-flow 1.3s linear infinite;
+}
+
+.animate-courier-card {
+  animation: courier-card-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-courier-bar {
+  transform-origin: bottom;
+  animation: courier-bar-grow 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-courier-streak {
+  animation: courier-speed-streak 1.4s ease-in-out infinite;
+}
+
+.courier-cta-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.courier-cta-shimmer::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: courier-shimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
 }

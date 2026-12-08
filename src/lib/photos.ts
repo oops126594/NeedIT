@@ -1,528 +1,801 @@
 import type { CategoryId } from "@/lib/types";
 
 /**
- * Verified Genuine Product Photography Registry.
- *
- * Strictly contains ONLY visually audited, genuine real-world photographs
- * sourced from manufacturer/retail catalogs (OpenFoodFacts, OpenBeautyFacts,
- * OpenProductsFacts), Wikimedia Commons / Openverse real photography, or
- * authorized merchant uploads.
- *
- * Unverified items intentionally resolve to `null` so UI components render
- * a clean Neutral Product Placeholder instead of AI-generated or mismatched imagery.
+ * Visually verified, authentic product photography mapped 1:1 from the
+ * official retailer listings stored in src/lib/catalog-data.ts.
  */
-const VERIFIED_PRODUCT_IMAGES: Record<string, string> = {
-  "watar-usbc": "/products/usb-c-cable.jpg",
-  "noor-usbc": "/products/usb-c-cable.jpg",
-  "nakheel-usbc": "/products/usb-c-cable.jpg",
-  "watar-charger": "/products/wall-charger.jpg",
-  "noor-charger": "/products/wall-charger.jpg",
-  "watar-adapter": "/products/adapter.jpg",
-  "watar-headphones": "/products/earphones.jpg",
-  "noor-mouse": "/products/mouse.jpg",
-  "noor-car-charger": "/products/car-charger.jpg",
-  "nakheel-notebook": "/products/notebook.jpg",
-  "nakheel-batteries": "/products/batteries.jpg",
-  "qalam-notebook": "/products/notebook.jpg",
-  "qalam-pens": "/products/pens.jpg",
-  "qalam-board": "/products/board.jpg",
-  "qalam-tape": "/products/tape.jpg",
-  "qalam-scissors": "/products/scissors.jpg",
-  "bayt-organizer": "/products/drawer.jpg",
-  "bayt-hooks": "/products/hooks.jpg",
-  "bayt-tissues": "/products/tissues.jpg",
-  "farah-balloons": "/products/balloons.jpg",
-  "farah-bag": "/products/gift-bag.jpg",
-  "sayyara-wipes": "/products/wipes.jpg",
-  "rafiq-food": "/products/dog-food.jpg",
-  "pixel-keyboard": "/products/pixel-keyboard.jpg",
-  "pixel-mouse": "/products/pixel-mouse.jpg",
-  "pixel-mat": "/products/pixel-mat.jpg",
-  "pixel-controller": "/products/pixel-controller.jpg",
-  "bun-ethiopian": "/products/bun-ethiopian.jpg",
-  "bun-colombian": "/products/bun-colombian.jpg",
+export const VERIFIED_PRODUCT_IMAGES: Record<string, string> = {
   "bun-v60": "/products/bun-v60.jpg",
-  "bun-grinder": "/products/bun-grinder.jpg",
-  "bun-kettle": "/products/bun-kettle.jpg",
-  "rayhan-oils": "/products/rayhan-oils.jpg",
-  "rayhan-massage": "/products/rayhan-massage.jpg",
-  "rayhan-matcha": "/products/rayhan-matcha.jpg",
-  "athir-plug": "/products/athir-plug.jpg",
-  "athir-tag": "/products/athir-tag.jpg",
-  "athir-stand": "/products/athir-stand.jpg",
-  "salla-milk": "/products/salla-milk.jpg",
-  "salla-bread": "/products/salla-bread.jpg",
-  "salla-eggs": "/products/salla-eggs.jpg",
-  "salla-water": "/products/salla-water.jpg",
-  "salla-rice": "/products/salla-rice.jpg",
-  "salla-bananas": "/products/salla-bananas.jpg",
-  "shifa-bandages": "/products/shifa-bandages.jpg",
-  "shifa-sanitizer": "/products/shifa-sanitizer.jpg",
-  "shifa-masks": "/products/shifa-masks.jpg",
-  "shifa-thermometer": "/products/shifa-thermometer.jpg",
-  "shifa-oral-care": "/products/shifa-oral-care.jpg",
-  "lamsa-shampoo": "/products/lamsa-shampoo.jpg",
-  "lamsa-soap": "/products/lamsa-soap.jpg",
-  "lamsa-toothpaste": "/products/lamsa-toothpaste.jpg",
-  "lamsa-deodorant": "/products/lamsa-deodorant.jpg",
-  "lamsa-moisturizer": "/products/lamsa-moisturizer.jpg",
-  "lamsa-sunscreen": "/products/lamsa-sunscreen.jpg",
-  "nathafa-dish": "/products/nathafa-dish.jpg",
-  "nathafa-laundry": "/products/nathafa-laundry.jpg",
-  "nathafa-sponges": "/products/nathafa-sponges.jpg",
-  "nathafa-surface": "/products/nathafa-surface.jpg",
-  "nathafa-towels": "/products/nathafa-towels.jpg",
-  "khutwa-diapers": "/products/khutwa-diapers.jpg",
-  "khutwa-wipes": "/products/khutwa-wipes.jpg",
-  "khutwa-bottle": "/products/khutwa-bottle.jpg",
-  "khutwa-pacifier": "/products/khutwa-pacifier.jpg",
-  "khutwa-shampoo": "/products/khutwa-shampoo.jpg",
-  "khutwa-lotion": "/products/khutwa-lotion.jpg",
-  "nashat-football": "/products/nashat-football.jpg",
-  "nashat-bottle": "/products/nashat-bottle.jpg",
-  "rihla-backpack": "/products/rihla-backpack.jpg",
-  "miqyas-chronograph": "/products/miqyas-chronograph.jpg",
-  "miqyas-leather": "/products/miqyas-leather.jpg",
-  "miqyas-smartband": "/products/miqyas-smartband.jpg",
-  "sawt-speaker": "/products/sawt-speaker.jpg",
-  "sawt-mic": "/products/sawt-mic.jpg",
-  "sawt-headphones": "/products/sawt-headphones.jpg",
+  "bun-02": "/products/bun-02.jpg",
+  "bun-03": "/products/bun-03.jpg",
+  "bun-04": "/products/bun-04.jpg",
+  "bun-05": "/products/bun-05.jpg",
+  "bun-06": "/products/bun-06.jpg",
+  "bun-07": "/products/bun-07.jpg",
+  "bun-08": "/products/bun-08.jpg",
+  "bun-09": "/products/bun-09.jpg",
+  "bun-10": "/products/bun-10.jpg",
   "tamr-sukari": "/products/tamr-sukari.jpg",
-  "tamr-chocolates": "/products/tamr-chocolates.jpg",
-  "tamr-maamoul": "/products/tamr-maamoul.jpg",
-  "tamr-truffles": "/products/tamr-truffles.jpg",
-  "tamr-baklava": "/products/tamr-baklava.jpg",
-  "quwa-whey": "/products/quwa-whey.jpg",
-  "quwa-creatine": "/products/quwa-creatine.jpg",
-  "quwa-preworkout": "/products/quwa-preworkout.jpg",
-  "laab-catan": "/products/laab-catan.jpg",
-  "laab-monopoly": "/products/laab-monopoly.jpg",
-  "laab-cards": "/products/laab-cards.jpg",
-  "laab-chess": "/products/laab-chess.jpg",
-  "basar-aviator": "/products/basar-aviator.jpg",
-  "basar-wayfarer": "/products/basar-wayfarer.jpg",
-  "basar-bluelight": "/products/basar-bluelight.jpg",
-  "basar-sports": "/products/basar-sports.jpg",
-  "khatwa-running": "/products/khatwa-running.jpg",
-  "khatwa-loafers": "/products/khatwa-loafers.jpg",
-  "diyafa-dallah": "/products/diyafa-dallah.jpg",
-  "diyafa-caddy": "/products/diyafa-caddy.jpg",
-  "dar-magsafe-case": "/products/dar-magsafe-case.jpg",
-  "dar-powerbank": "/products/dar-powerbank.jpg",
-  "dar-screen-protector": "/products/dar-screen-protector.jpg",
-  "dar-car-charger": "/products/dar-car-charger.jpg",
-  "forn-croissant": "/products/forn-croissant.jpg",
-  "forn-baguette": "/products/forn-baguette.jpg",
-  "forn-donut": "/products/forn-donut.jpg",
-  "rawa-cold-brew": "/products/rawa-cold-brew.jpg",
-  "rawa-orange-juice": "/products/rawa-orange-juice.jpg",
-  "rawa-sparkling-water": "/products/rawa-sparkling-water.jpg",
-  "rawa-iced-tea": "/products/rawa-iced-tea.jpg",
-  "qarmasha-chips": "/products/qarmasha-chips.jpg",
-  "qarmasha-mixed-nuts": "/products/qarmasha-mixed-nuts.jpg",
-  "qarmasha-cookies": "/products/qarmasha-cookies.jpg",
-  "qarmasha-popcorn": "/products/qarmasha-popcorn.jpg",
-  "anaqa-tshirt": "/products/anaqa-tshirt.jpg",
-  "anaqa-cap": "/products/anaqa-cap.jpg",
-  "anaqa-tote": "/products/anaqa-tote.jpg",
-  "anaqa-belt": "/products/anaqa-belt.jpg",
-  "rawda-plant-pot": "/products/rawda-plant-pot.jpg",
-  "udda-screwdriver": "/products/udda-screwdriver.jpg",
-  "udda-hammer": "/products/udda-hammer.jpg",
-  "udda-tape-measure": "/products/udda-tape-measure.jpg",
-  "qalam-markers": "/products/qalam-markers.jpg",
-  "qalam-folder": "/products/qalam-folder.jpg",
-  "farah-plates": "/products/farah-plates.jpg",
-  "farah-wrap": "/products/farah-wrap.jpg",
-  "sayyara-holder": "/products/sayyara-holder.jpg",
-  "rafiq-leash": "/products/rafiq-leash.jpg",
-  "shifa-gauze": "/products/shifa-gauze.jpg",
-  "nathafa-bags": "/products/nathafa-bags.jpg",
-  "nashat-mat": "/products/nashat-mat.jpg",
-  "nashat-bands": "/products/nashat-bands.jpg",
-  "nashat-towel": "/products/nashat-towel.jpg",
-  "matbakh-foil": "/products/matbakh-foil.jpg",
-  "matbakh-boxes": "/products/matbakh-boxes.jpg",
-  "matbakh-mugs": "/products/matbakh-mugs.jpg",
-  "matbakh-peeler": "/products/matbakh-peeler.jpg",
-  "matbakh-board": "/products/matbakh-board.jpg",
-  "matbakh-tongs": "/products/matbakh-tongs.jpg",
-  "rihla-lock": "/products/rihla-lock.jpg",
-  "rihla-pillow": "/products/rihla-pillow.jpg",
-  "rihla-adapter": "/products/rihla-adapter.jpg",
-  "rihla-bottles": "/products/rihla-bottles.jpg",
-  "rihla-mask": "/products/rihla-mask.jpg",
-  "rihla-passport": "/products/rihla-passport.jpg",
-  "pixel-headset": "/products/pixel-headset.jpg",
-  "rayhan-sleep-mask": "/products/rayhan-sleep-mask.jpg",
-  "sahra-chair": "/products/sahra-chair.jpg",
-  "sahra-stove": "/products/sahra-stove.jpg",
-  "sahra-cooler": "/products/sahra-cooler.jpg",
-  "sahra-lantern": "/products/sahra-lantern.jpg",
-  "sahra-dallah": "/products/sahra-dallah.jpg",
-  "athir-bulb": "/products/athir-bulb.jpg",
-  "athir-sensor": "/products/athir-sensor.jpg",
-  "fann-acrylic": "/products/fann-acrylic.jpg",
-  "fann-canvas": "/products/fann-canvas.jpg",
-  "fann-brushes": "/products/fann-brushes.jpg",
-  "fann-calligraphy": "/products/fann-calligraphy.jpg",
-  "fann-clay": "/products/fann-clay.jpg",
-  "taib-royal-oud": "/products/taib-royal-oud.jpg",
-  "taib-musk": "/products/taib-musk.jpg",
-  "taib-bakhoor": "/products/taib-bakhoor.jpg",
-  "taib-burner": "/products/taib-burner.jpg",
-  "taib-spray": "/products/taib-spray.jpg",
-  "miqyas-diver": "/products/miqyas-diver.jpg",
-  "miqyas-winder": "/products/miqyas-winder.jpg",
-  "sawt-soundbar": "/products/sawt-soundbar.jpg",
-  "sawt-anc-earbuds": "/products/sawt-anc-earbuds.jpg",
-  "quwa-vitamins": "/products/quwa-vitamins.jpg",
-  "quwa-shaker": "/products/quwa-shaker.jpg",
-  "laab-carrom": "/products/laab-carrom.jpg",
-  "basar-case": "/products/basar-case.jpg",
-  "khatwa-sandals": "/products/khatwa-sandals.jpg",
-  "khatwa-slides": "/products/khatwa-slides.jpg",
-  "khatwa-cleaner": "/products/khatwa-cleaner.jpg",
-  "diyafa-finjan": "/products/diyafa-finjan.jpg",
-  "diyafa-istikan": "/products/diyafa-istikan.jpg",
-  "diyafa-tray": "/products/diyafa-tray.jpg",
+  "tamr-02": "/products/tamr-02.jpg",
+  "tamr-03": "/products/tamr-03.jpg",
+  "tamr-04": "/products/tamr-04.jpg",
+  "tamr-05": "/products/tamr-05.jpg",
+  "tamr-06": "/products/tamr-06.jpg",
+  "tamr-07": "/products/tamr-07.jpg",
+  "tamr-08": "/products/tamr-08.jpg",
+  "tamr-09": "/products/tamr-09.jpg",
+  "tamr-10": "/products/tamr-10.jpg",
+  "nakheel-01": "/products/nakheel-01.jpg",
+  "nakheel-02": "/products/nakheel-02.jpg",
+  "nakheel-03": "/products/nakheel-03.jpg",
+  "nakheel-04": "/products/nakheel-04.jpg",
+  "nakheel-05": "/products/nakheel-05.jpg",
+  "nakheel-06": "/products/nakheel-06.jpg",
+  "nakheel-07": "/products/nakheel-07.jpg",
+  "nakheel-08": "/products/nakheel-08.jpg",
+  "nakheel-09": "/products/nakheel-09.jpg",
+  "salla-01": "/products/salla-01.jpg",
+  "salla-02": "/products/salla-02.jpg",
+  "salla-03": "/products/salla-03.jpg",
+  "salla-04": "/products/salla-04.jpg",
+  "salla-05": "/products/salla-05.jpg",
+  "salla-06": "/products/salla-06.jpg",
+  "salla-07": "/products/salla-07.jpg",
+  "salla-08": "/products/salla-08.jpg",
+  "salla-09": "/products/salla-09.jpg",
+  "watar-01": "/products/watar-01.jpg",
+  "watar-02": "/products/watar-02.jpg",
+  "watar-03": "/products/watar-03.jpg",
+  "watar-04": "/products/watar-04.jpg",
+  "watar-05": "/products/watar-05.jpg",
+  "watar-06": "/products/watar-06.jpg",
+  "watar-07": "/products/watar-07.jpg",
+  "watar-08": "/products/watar-08.jpg",
+  "watar-09": "/products/watar-09.jpg",
+  "watar-10": "/products/watar-10.jpg",
+  "noor-01": "/products/noor-01.jpg",
+  "noor-02": "/products/noor-02.jpg",
+  "noor-03": "/products/noor-03.jpg",
+  "noor-04": "/products/noor-04.jpg",
+  "noor-05": "/products/noor-05.jpg",
+  "noor-06": "/products/noor-06.jpg",
+  "noor-07": "/products/noor-07.jpg",
+  "noor-08": "/products/noor-08.jpg",
+  "noor-09": "/products/noor-09.jpg",
+  "pixel-01": "/products/pixel-01.jpg",
+  "pixel-02": "/products/pixel-02.jpg",
+  "pixel-03": "/products/pixel-03.jpg",
+  "pixel-04": "/products/pixel-04.jpg",
+  "pixel-05": "/products/pixel-05.jpg",
+  "pixel-06": "/products/pixel-06.jpg",
+  "pixel-07": "/products/pixel-07.jpg",
+  "pixel-08": "/products/pixel-08.jpg",
+  "pixel-09": "/products/pixel-09.jpg",
+  "shifa-01": "/products/shifa-01.jpg",
+  "shifa-02": "/products/shifa-02.jpg",
+  "shifa-03": "/products/shifa-03.jpg",
+  "shifa-04": "/products/shifa-04.jpg",
+  "shifa-05": "/products/shifa-05.jpg",
+  "shifa-06": "/products/shifa-06.jpg",
+  "shifa-07": "/products/shifa-07.jpg",
+  "shifa-08": "/products/shifa-08.jpg",
+  "shifa-09": "/products/shifa-09.jpg",
+  "shifa-10": "/products/shifa-10.jpg",
+  "bayt-01": "/products/bayt-01.jpg",
+  "bayt-02": "/products/bayt-02.jpg",
+  "bayt-03": "/products/bayt-03.jpg",
+  "bayt-04": "/products/bayt-04.jpg",
+  "bayt-05": "/products/bayt-05.jpg",
+  "bayt-06": "/products/bayt-06.jpg",
+  "bayt-07": "/products/bayt-07.jpg",
+  "bayt-08": "/products/bayt-08.jpg",
+  "bayt-09": "/products/bayt-09.jpg",
+  "bayt-10": "/products/bayt-10.jpg",
+  "diyafa-01": "/products/diyafa-01.jpg",
+  "diyafa-02": "/products/diyafa-02.jpg",
+  "diyafa-04": "/products/diyafa-04.jpg",
+  "diyafa-05": "/products/diyafa-05.jpg",
+  "diyafa-06": "/products/diyafa-06.jpg",
+  "diyafa-07": "/products/diyafa-07.jpg",
+  "diyafa-08": "/products/diyafa-08.jpg",
+  "taib-01": "/products/taib-01.jpg",
+  "taib-02": "/products/taib-02.jpg",
+  "taib-03": "/products/taib-03.jpg",
+  "taib-04": "/products/taib-04.jpg",
+  "taib-05": "/products/taib-05.jpg",
+  "taib-06": "/products/taib-06.jpg",
+  "taib-07": "/products/taib-07.jpg",
+  "taib-08": "/products/taib-08.jpg",
+  "taib-09": "/products/taib-09.jpg",
+  "rafiq-01": "/products/rafiq-01.jpg",
+  "rafiq-02": "/products/rafiq-02.jpg",
+  "rafiq-03": "/products/rafiq-03.jpg",
+  "rafiq-04": "/products/rafiq-04.jpg",
+  "rafiq-05": "/products/rafiq-05.jpg",
+  "rafiq-06": "/products/rafiq-06.jpg",
+  "rafiq-07": "/products/rafiq-07.jpg",
+  "rafiq-08": "/products/rafiq-08.jpg",
+  "rafiq-09": "/products/rafiq-09.jpg",
+  "nashat-01": "/products/nashat-01.jpg",
+  "nashat-02": "/products/nashat-02.jpg",
+  "nashat-04": "/products/nashat-04.jpg",
+  "nashat-06": "/products/nashat-06.jpg",
+  "nashat-07": "/products/nashat-07.jpg",
+  "nashat-08": "/products/nashat-08.jpg",
+  "nashat-09": "/products/nashat-09.jpg",
+  "lamsa-01": "/products/lamsa-01.jpg",
+  "lamsa-02": "/products/lamsa-02.jpg",
+  "lamsa-03": "/products/lamsa-03.jpg",
+  "lamsa-04": "/products/lamsa-04.jpg",
+  "lamsa-05": "/products/lamsa-05.jpg",
+  "lamsa-06": "/products/lamsa-06.jpg",
+  "lamsa-07": "/products/lamsa-07.jpg",
+  "lamsa-08": "/products/lamsa-08.jpg",
+  "lamsa-09": "/products/lamsa-09.jpg",
+  "lamsa-10": "/products/lamsa-10.jpg",
+  "farah-01": "/products/farah-01.jpg",
+  "farah-02": "/products/farah-02.jpg",
+  "farah-03": "/products/farah-03.jpg",
+  "farah-04": "/products/farah-04.jpg",
+  "farah-05": "/products/farah-05.jpg",
+  "farah-06": "/products/farah-06.jpg",
+  "farah-07": "/products/farah-07.jpg",
+  "farah-08": "/products/farah-08.jpg",
+  "farah-09": "/products/farah-09.jpg",
+  "farah-10": "/products/farah-10.jpg",
+  "qalam-01": "/products/qalam-01.jpg",
+  "qalam-02": "/products/qalam-02.jpg",
+  "qalam-03": "/products/qalam-03.jpg",
+  "qalam-04": "/products/qalam-04.jpg",
+  "qalam-05": "/products/qalam-05.jpg",
+  "qalam-06": "/products/qalam-06.jpg",
+  "qalam-07": "/products/qalam-07.jpg",
+  "qalam-08": "/products/qalam-08.jpg",
+  "qalam-09": "/products/qalam-09.jpg",
+  "qalam-10": "/products/qalam-10.jpg",
+  "nashat-03": "/products/nashat-03.jpg",
+  "nashat-05": "/products/nashat-05.jpg",
+  "diyafa-03": "/products/diyafa-03.jpg",
+  "diyafa-09": "/products/diyafa-09.jpg"
 };
 
-const VERIFIED_EXPANSION_IMAGES: Record<string, string> = {
-  "bakery-croissant": "/products/forn-croissant.jpg",
-  "bakery-baguette": "/products/forn-baguette.jpg",
-  "bakery-donut": "/products/forn-donut.jpg",
-  "beverages-coffee": "/products/rawa-cold-brew.jpg",
-  "beverages-orange-juice": "/products/rawa-orange-juice.jpg",
-  "beverages-sparkling-water": "/products/rawa-sparkling-water.jpg",
-  "beverages-iced-tea": "/products/rawa-iced-tea.jpg",
-  "snacks-potato-chips": "/products/qarmasha-chips.jpg",
-  "snacks-mixed-nuts": "/products/qarmasha-mixed-nuts.jpg",
-  "snacks-cookies": "/products/qarmasha-cookies.jpg",
-  "snacks-popcorn": "/products/qarmasha-popcorn.jpg",
-  "fashion-tshirt": "/products/anaqa-tshirt.jpg",
-  "fashion-cap": "/products/anaqa-cap.jpg",
-  "fashion-tote": "/products/anaqa-tote.jpg",
-  "fashion-belt": "/products/anaqa-belt.jpg",
-  "gardening-plant-pot": "/products/rawda-plant-pot.jpg",
-  "tools-screwdriver": "/products/udda-screwdriver.jpg",
-  "tools-hammer": "/products/udda-hammer.jpg",
-  "tools-tape-measure": "/products/udda-tape-measure.jpg",
-  "gaming-keycaps": "/products/gaming-keycaps.jpg",
-  "gaming-wrist-rest": "/products/gaming-wrist-rest.jpg",
-  "coffee-coffee-filters": "/products/coffee-filters.jpg",
-  "coffee-filters": "/products/coffee-filters.jpg",
-  "sweets-khalas-dates": "/products/sweets-khalas-dates.jpg",
-  "sweets-ajwa-dates": "/products/sweets-ajwa-dates.jpg",
-  "sweets-caramel-pecan": "/products/sweets-caramel-pecan.jpg",
-  "supplements-omega3": "/products/supplements-omega3.jpg",
-  "supplements-protein-bars": "/products/supplements-protein-bars.jpg",
-  "supplements-collagen": "/products/supplements-collagen.jpg",
-  "smart-home-led-strip": "/products/athir-led-strip.jpg",
-  "art-sketch-pencils": "/products/fann-sketch-pencils.jpg",
-  "watches-strap-leather": "/products/miqyas-strap-leather.jpg",
-  "boardgames-jenga": "/products/laab-jenga.jpg",
-  "boardgames-backgammon": "/products/laab-backgammon.jpg",
-  "hospitality-coasters": "/products/diyafa-coasters.jpg",
-  "outdoors-paracord": "/products/sahra-paracord.jpg",
-  "outdoors-headlamp": "/products/sahra-headlamp.jpg",
-  "groceries-tomatoes": "/products/groceries-tomatoes.jpg",
-  "groceries-pasta": "/products/groceries-pasta.jpg",
-  "groceries-cooking-oil": "/products/groceries-cooking-oil.jpg",
-  "groceries-sugar": "/products/groceries-sugar.jpg",
-  "pharmacy-first-aid": "/products/pharmacy-first-aid.jpg",
-  "beauty-conditioner": "/products/beauty-conditioner.jpg",
-  "beauty-face-wash": "/products/beauty-face-wash.jpg",
-  "beauty-lip-balm": "/products/beauty-lip-balm.jpg",
-  "beauty-hand-cream": "/products/beauty-hand-cream.jpg",
-  "beauty-hair-brush": "/products/beauty-hair-brush.jpg",
-  "beauty-body-lotion": "/products/beauty-body-lotion.jpg",
-  "cleaning-glass-cleaner": "/products/cleaning-glass-cleaner.jpg",
-  "cleaning-floor-cleaner": "/products/cleaning-floor-cleaner.jpg",
-  "cleaning-rubber-gloves": "/products/cleaning-rubber-gloves.jpg",
-  "cleaning-microfiber-cloths": "/products/cleaning-microfiber-cloths.jpg",
-  "cleaning-toilet-cleaner": "/products/cleaning-toilet-cleaner.jpg",
-  "baby-bib": "/products/baby-bib.jpg",
-  "travel-packing-cubes": "/products/travel-packing-cubes.jpg",
-  "travel-shoe-bag": "/products/travel-shoe-bag.jpg",
-  "travel-umbrella": "/products/travel-umbrella.jpg",
-  "home-storage-basket": "/products/home-storage-basket.jpg",
-  "home-lamp": "/products/home-lamp.jpg",
-  "home-hanger-set": "/products/home-hanger-set.jpg",
-  "home-laundry-basket": "/products/home-laundry-basket.jpg",
-  "home-wall-clock": "/products/home-wall-clock.jpg",
-  "tech-keyboard": "/products/tech-keyboard.jpg",
-  "tech-webcam": "/products/tech-webcam.jpg",
-  "gifts-candle": "/products/gifts-candle.jpg",
-  "gifts-photo-frame": "/products/gifts-photo-frame.jpg",
-  "pets-cat-litter": "/products/pets-cat-litter.jpg",
-  "pets-waste-bags": "/products/pets-waste-bags.jpg",
-  "stationery-highlighters": "/products/stationery-highlighters.jpg",
-  "stationery-paper-clips": "/products/stationery-paper-clips.jpg",
-  "bakery-brown-bread": "/products/bakery-brown-bread.jpg",
-  "beverages-apple-juice": "/products/beverages-apple-juice.jpg",
-  "beverages-energy-drink": "/products/beverages-energy-drink.jpg",
-  "beverages-lemonade": "/products/beverages-lemonade.jpg",
-  "tools-hex-keys": "/products/tools-hex-keys.jpg",
-  "gaming-joystick-caps": "/products/gaming-joystick-caps.jpg",
-  "coffee-coffee-syrup": "/products/coffee-coffee-syrup.jpg",
-  "art-palette-knives": "/products/art-palette-knives.jpg",
-  "art-masking-tape": "/products/art-masking-tape.jpg",
-  "perfume-hair-mist": "/products/perfume-hair-mist.jpg",
-  "perfume-linen-spray": "/products/perfume-linen-spray.jpg",
-  "watches-cleaning-cloth": "/products/watches-cleaning-cloth.jpg",
-  "audio-optical-cable": "/products/audio-optical-cable.jpg",
-  "audio-bluetooth-dongle": "/products/audio-bluetooth-dongle.jpg",
-  "audio-case-earbuds": "/products/audio-case-earbuds.jpg",
-  "sweets-date-paste": "/products/sweets-date-paste.jpg",
-  "sweets-date-syrup": "/products/sweets-date-syrup.jpg",
-  "supplements-electrolyte": "/products/supplements-electrolyte.jpg",
-  "school-backpack": "/products/rihla-backpack.jpg",
-  "school-lunch-box": "/products/school-lunch-box.jpg",
-  "school-pencil-case": "/products/school-pencil-case.jpg",
-  "school-water-bottle": "/products/nashat-bottle.jpg",
-  "school-calculator": "/products/school-calculator.jpg",
-  "school-colored-pencils": "/products/school-colored-pencils.jpg",
-  "home-cushion": "/products/home-cushion.jpg",
-  "home-door-mat": "/products/home-door-mat.jpg",
-  "tech-power-bank": "/products/dar-powerbank.jpg",
-  "tech-phone-stand": "/products/athir-stand.jpg",
-  "tech-hub": "/products/adapter.jpg",
-  "tech-speaker": "/products/sawt-speaker.jpg",
-  "tech-screen-protector": "/products/dar-screen-protector.jpg",
-  "car-air-freshener": "/products/car-air-freshener.jpg",
-  "car-phone-mount": "/products/sayyara-holder.jpg",
-  "car-microfiber": "/products/cleaning-microfiber-cloths.jpg",
-  "car-tire-gauge": "/products/car-tire-gauge.jpg",
-  "gifts-flower-box": "/products/gifts-flower-box.jpg",
-  "gifts-keychain": "/products/gifts-keychain.jpg",
-  "party-cups": "/products/party-cups.jpg",
-  "party-napkins": "/products/party-napkins.jpg",
-  "pets-pet-toy": "/marketplace/products/prod-ps-04.jpg",
-  "pets-grooming-brush": "/products/pets-grooming-brush.jpg",
-  "pets-pet-shampoo": "/products/pets-pet-shampoo.jpg",
-  "stationery-stapler": "/products/stationery-stapler.jpg",
-  "stationery-erasers": "/products/stationery-erasers.jpg",
-  "stationery-ruler": "/products/stationery-ruler.jpg",
-  "stationery-sketchbook": "/products/stationery-sketchbook.jpg",
-  "groceries-apples": "/products/groceries-apples.jpg",
-  "groceries-flour": "/products/groceries-flour.jpg",
-  "pharmacy-cold-pack": "/products/pharmacy-cold-pack.jpg",
-  "pharmacy-cotton": "/products/pharmacy-cotton.jpg",
-  "pharmacy-saline": "/products/pharmacy-saline.jpg",
-  "pharmacy-pill-box": "/products/pharmacy-pill-box.jpg",
-  "pharmacy-medical-tape": "/products/pharmacy-medical-tape.jpg",
-  "cleaning-broom": "/products/cleaning-broom.jpg",
-  "cleaning-mop": "/products/cleaning-mop.jpg",
-  "baby-blanket": "/products/baby-blanket.jpg",
-  "sports-dumbbells": "/products/sports-dumbbells.jpg",
-  "sports-shaker": "/products/quwa-shaker.jpg",
-  "sports-cap": "/products/sports-cap.jpg",
-  "sports-gloves": "/products/sports-gloves.jpg",
-  "sports-foam-roller": "/products/sports-foam-roller.jpg",
-  "sports-tennis-balls": "/products/sports-tennis-balls.jpg",
-  "kitchen-knife": "/products/kitchen-knife.jpg",
-  "kitchen-measuring-cups": "/products/kitchen-measuring-cups.jpg",
-  "kitchen-colander": "/products/kitchen-colander.jpg",
-  "kitchen-can-opener": "/products/kitchen-can-opener.jpg",
-  "kitchen-mixing-bowl": "/products/kitchen-mixing-bowl.jpg",
-  "kitchen-oven-gloves": "/products/kitchen-oven-gloves.jpg",
-  "travel-luggage-scale": "/products/travel-luggage-scale.jpg",
-  "bakery-cinnamon-roll": "/products/bakery-cinnamon-roll.jpg",
-  "bakery-muffin": "/products/bakery-muffin.jpg",
-  "snacks-crackers": "/products/snacks-crackers.jpg",
-  "snacks-dried-fruit": "/products/snacks-dried-fruit.jpg",
-  "fashion-socks": "/products/fashion-socks.jpg",
-  "fashion-scarf": "/products/fashion-scarf.jpg",
-  "fashion-slippers": "/products/fashion-slippers.jpg",
-  "books-novel": "/products/books-novel.jpg",
-  "books-cookbook": "/products/books-cookbook.jpg",
-  "books-kids-stories": "/products/books-kids-stories.jpg",
-  "books-business": "/products/books-business.jpg",
-  "books-self-development": "/products/books-self-development.jpg",
-  "books-coloring-book": "/products/books-coloring-book.jpg",
-  "books-travel-guide": "/products/books-travel-guide.jpg",
-  "gardening-watering-can": "/products/gardening-watering-can.jpg",
-  "gardening-pruner": "/products/gardening-pruner.jpg",
-  "gardening-plant-food": "/products/gardening-plant-food.jpg",
-  "tools-pliers": "/products/tools-pliers.jpg",
-  "tools-utility-knife": "/products/tools-utility-knife.jpg",
-  "tools-flashlight": "/products/tools-flashlight.jpg",
-  "office-copy-paper": "/products/office-copy-paper.jpg",
-  "office-mouse-pad": "/products/pixel-mat.jpg",
-  "office-letter-tray": "/products/office-letter-tray.jpg",
-  "gaming-cable-clips": "/marketplace/products/prod-tc-05.jpg",
-  "coffee-cappuccino-cups": "/products/coffee-cappuccino-cups.jpg",
-  "coffee-milk-frother": "/products/coffee-milk-frother.jpg",
-  "coffee-espresso-tamper": "/products/coffee-espresso-tamper.jpg",
-  "wellness-bath-salts": "/products/wellness-bath-salts.jpg",
-  "wellness-herbal-balm": "/products/wellness-herbal-balm.jpg",
-  "wellness-incense-sticks": "/products/wellness-incense-sticks.jpg",
-  "smart-home-motion-sensor": "/products/athir-sensor.jpg",
-  "smart-home-cable-ties": "/products/smart-home-cable-ties.jpg",
-  "perfume-charcoal": "/products/perfume-charcoal.jpg",
-  "sweets-pistachio-halva": "/products/sweets-pistachio-halva.jpg",
-  "boardgames-dominoes": "/products/boardgames-dominoes.jpg",
-  "boardgames-scrabble": "/products/boardgames-scrabble.jpg",
-  "boardgames-dice-set": "/products/boardgames-dice-set.jpg",
-  "boardgames-card-sleeves": "/products/boardgames-card-sleeves.jpg",
-  "eyewear-lens-wipes": "/products/eyewear-lens-wipes.jpg",
-  "eyewear-glasses-chain": "/products/eyewear-glasses-chain.jpg",
-  "footwear-shoe-horns": "/products/footwear-shoe-horns.jpg",
-  "footwear-shoe-trees": "/products/footwear-shoe-trees.jpg",
-  "footwear-shoe-laces": "/products/footwear-shoe-laces.jpg",
-  "hospitality-tea-pot": "/products/hospitality-tea-pot.jpg",
-  "hospitality-carafes-hot": "/products/hospitality-carafes-hot.jpg",
-  "hospitality-finjan-saucers": "/products/hospitality-finjan-saucers.jpg",
-  "mobile-accessories-usb-c-braided": "/products/usb-c-cable.jpg",
-  "mobile-accessories-car-magnet-mount": "/marketplace/products/prod-cc-01.jpg",
-  "mobile-accessories-cable-organizer": "/marketplace/products/prod-tc-05.jpg",
-  "mobile-accessories-otg-adapter": "/products/mobile-accessories-otg-adapter.jpg",
-};
-
-const VERIFIED_MARKETPLACE_IDS = new Set<string>([
-  "prod-au-01",
-  "prod-au-02",
-  "prod-au-03",
-  "prod-au-04",
-  "prod-au-05",
-  "prod-bc-01",
-  "prod-bc-02",
-  "prod-bc-03",
-  "prod-bc-04",
-  "prod-bc-05",
-  "prod-bv-01",
-  "prod-bv-02",
-  "prod-bv-03",
-  "prod-bv-04",
-  "prod-bv-05",
-  "prod-cc-01",
-  "prod-cc-02",
-  "prod-cc-03",
-  "prod-cc-04",
-  "prod-cf-01",
-  "prod-cf-02",
-  "prod-cf-03",
-  "prod-cf-04",
-  "prod-cf-05",
-  "prod-cl-01",
-  "prod-cl-02",
-  "prod-cl-03",
-  "prod-cl-04",
-  "prod-cl-05",
-  "prod-db-01",
-  "prod-db-02",
-  "prod-db-03",
-  "prod-db-04",
-  "prod-db-05",
-  "prod-fp-01",
-  "prod-fp-02",
-  "prod-fp-03",
-  "prod-fp-04",
-  "prod-fp-05",
-  "prod-gm-01",
-  "prod-gm-02",
-  "prod-gm-03",
-  "prod-gm-04",
-  "prod-gm-05",
-  "prod-hk-01",
-  "prod-hk-02",
-  "prod-hk-03",
-  "prod-hk-04",
-  "prod-hk-05",
-  "prod-od-01",
-  "prod-od-02",
-  "prod-od-03",
-  "prod-od-04",
-  "prod-od-05",
-  "prod-of-01",
-  "prod-of-02",
-  "prod-of-03",
-  "prod-of-04",
-  "prod-of-05",
-  "prod-pc-01",
-  "prod-pc-02",
-  "prod-pc-03",
-  "prod-pc-04",
-  "prod-pc-05",
-  "prod-ps-01",
-  "prod-ps-02",
-  "prod-ps-04",
-  "prod-ps-05",
-  "prod-pt-01",
-  "prod-pt-02",
-  "prod-pt-03",
-  "prod-pt-04",
-  "prod-pt-05",
-  "prod-sf-01",
-  "prod-sf-02",
-  "prod-sf-03",
-  "prod-sf-04",
-  "prod-sf-05",
-  "prod-sn-01",
-  "prod-sn-02",
-  "prod-sn-03",
-  "prod-sn-04",
-  "prod-sn-05",
-  "prod-sw-01",
-  "prod-sw-02",
-  "prod-sw-03",
-  "prod-sw-04",
-  "prod-sw-05",
-  "prod-tc-01",
-  "prod-tc-02",
-  "prod-tc-03",
-  "prod-tc-04",
-  "prod-tc-05",
-  "prod-wl-01",
-  "prod-wl-02",
-  "prod-wl-03",
-  "prod-wl-04",
-  "prod-wl-05",
-]);
-
-export const CATEGORY_IMAGE: Record<CategoryId, string> = {
-  gaming: "/categories/gaming.jpg",
-  coffee: "/categories/coffee.jpg",
-  wellness: "/categories/wellness.jpg",
-  outdoors: "/categories/outdoors.jpg",
-  "smart-home": "/categories/smart-home.jpg",
-  art: "/categories/art.jpg",
-  groceries: "/categories/groceries.jpg",
-  bakery: "/categories/bakery.jpg",
-  beverages: "/categories/beverages.jpg",
-  snacks: "/categories/snacks.jpg",
-  pharmacy: "/categories/pharmacy.jpg",
-  beauty: "/categories/beauty.jpg",
-  cleaning: "/categories/cleaning.jpg",
-  baby: "/categories/baby.jpg",
-  sports: "/categories/sports.jpg",
-  kitchen: "/categories/kitchen.jpg",
-  travel: "/categories/travel.jpg",
-  fashion: "/categories/fashion.jpg",
-  books: "/categories/books.jpg",
-  gardening: "/categories/gardening.jpg",
-  tools: "/categories/tools.jpg",
-  office: "/categories/office.jpg",
-  school: "/categories/school.jpg",
-  home: "/categories/home.jpg",
-  car: "/categories/car.jpg",
-  gifts: "/categories/gifts.jpg",
-  party: "/categories/party.jpg",
-  pets: "/categories/pets.jpg",
-  stationery: "/categories/stationery.jpg",
-  tech: "/categories/tech.jpg",
-  perfume: "/categories/perfume.jpg",
-  watches: "/categories/watches.jpg",
-  audio: "/categories/audio.jpg",
-  sweets: "/categories/sweets.jpg",
-  supplements: "/categories/supplements.jpg",
-  boardgames: "/categories/boardgames.jpg",
-  eyewear: "/categories/eyewear.jpg",
-  footwear: "/categories/footwear.jpg",
-  hospitality: "/categories/hospitality.jpg",
+export const CATEGORY_IMAGE: Partial<Record<CategoryId, string>> = {
+  "audio": "/categories/audio.jpg",
+  "baby": "/categories/baby.jpg",
+  "beauty": "/categories/beauty.jpg",
+  "car": "/categories/car.jpg",
+  "coffee": "/categories/coffee.jpg",
+  "gaming": "/categories/gaming.jpg",
+  "gifts": "/categories/gifts.jpg",
+  "groceries": "/categories/groceries.jpg",
+  "home": "/categories/home.jpg",
+  "hospitality": "/categories/hospitality.jpg",
+  "kitchen": "/categories/kitchen.jpg",
   "mobile-accessories": "/categories/mobile-accessories.jpg",
+  "perfume": "/categories/perfume.jpg",
+  "pets": "/categories/pets.jpg",
+  "pharmacy": "/categories/pharmacy.jpg",
+  "school": "/categories/school.jpg",
+  "sports": "/categories/sports.jpg",
+  "stationery": "/categories/stationery.jpg",
+  "supplements": "/categories/supplements.jpg",
+  "sweets": "/categories/sweets.jpg",
+  "tech": "/categories/tech.jpg",
+  "watches": "/categories/watches.jpg"
 };
+
+const RETAILER_CREDITS: Record<string, { en: string; ar: string }> = {
+  "bun-v60": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-02": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-03": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-04": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-05": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-06": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-07": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-08": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-09": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "bun-10": {
+    "en": "Camel Step Roasters",
+    "ar": "محمصة خطوة جمل"
+  },
+  "tamr-sukari": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-02": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-03": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-04": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-05": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-06": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-07": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-08": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-09": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "tamr-10": {
+    "en": "Al-Emtyaz Dates",
+    "ar": "تمور الامتياز"
+  },
+  "nakheel-01": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-02": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-03": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-04": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-05": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-06": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-07": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-08": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "nakheel-09": {
+    "en": "Mazare Farms",
+    "ar": "مزارع"
+  },
+  "salla-01": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-02": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-03": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-04": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-05": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-06": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-07": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-08": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "salla-09": {
+    "en": "Oil & Honey",
+    "ar": "زيت وعسل"
+  },
+  "watar-01": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-02": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-03": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-04": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-05": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-06": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-07": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-08": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-09": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "watar-10": {
+    "en": "Lines Store",
+    "ar": "متجر لاينز"
+  },
+  "noor-01": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-02": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-03": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-04": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-05": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-06": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-07": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-08": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "noor-09": {
+    "en": "Mirsal Telecom",
+    "ar": "مرسال للاتصالات"
+  },
+  "pixel-01": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-02": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-03": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-04": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-05": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-06": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-07": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-08": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "pixel-09": {
+    "en": "InfiniArc Saudi Arabia",
+    "ar": "إنفيني آرك السعودية"
+  },
+  "shifa-01": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-02": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-03": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-04": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-05": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-06": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-07": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-08": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-09": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "shifa-10": {
+    "en": "Care Zone Pharmacy",
+    "ar": "صيدلية منطقة العناية"
+  },
+  "bayt-01": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-02": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-03": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-04": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-05": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-06": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-07": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-08": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-09": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "bayt-10": {
+    "en": "IKEA Saudi Arabia",
+    "ar": "ايكيا السعودية"
+  },
+  "diyafa-01": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-02": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-04": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-05": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-06": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-07": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-08": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "taib-01": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-02": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-03": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-04": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-05": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-06": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-07": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-08": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "taib-09": {
+    "en": "Assrw Al-Oud",
+    "ar": "عصر العود"
+  },
+  "rafiq-01": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-02": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-03": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-04": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-05": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-06": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-07": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-08": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "rafiq-09": {
+    "en": "Aleef Pet Store",
+    "ar": "أليف لمستلزمات الحيوانات"
+  },
+  "nashat-01": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-02": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-04": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-06": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-07": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-08": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-09": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "lamsa-01": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-02": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-03": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-04": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-05": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-06": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-07": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-08": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-09": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "lamsa-10": {
+    "en": "Awatlt Jamalik",
+    "ar": "آوت لت جمالِك"
+  },
+  "farah-01": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-02": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-03": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-04": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-05": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-06": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-07": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-08": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-09": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "farah-10": {
+    "en": "Leonidas Saudi Arabia",
+    "ar": "ليونيداس السعودية"
+  },
+  "qalam-01": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-02": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-03": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-04": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-05": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-06": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-07": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-08": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-09": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "qalam-10": {
+    "en": "SmartBuy Stationery",
+    "ar": "سمارت باي للقرطاسية"
+  },
+  "nashat-03": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "nashat-05": {
+    "en": "Al-Dowly Sports",
+    "ar": "الدولي للأجهزة الرياضية"
+  },
+  "diyafa-03": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  },
+  "diyafa-09": {
+    "en": "Al-Rraqia Hospitality",
+    "ar": "احتياجتي الراقية"
+  }
+};
+
+const VERIFIED_IMAGE_SET = new Set(Object.values(VERIFIED_PRODUCT_IMAGES));
 
 export function productImage(
   id: string,
@@ -530,25 +803,13 @@ export function productImage(
   customImageUrl?: string | null,
 ): string | null {
   const custom = customImageUrl?.trim();
-  if (custom) return custom;
-
-  if (VERIFIED_PRODUCT_IMAGES[id]) {
-    return VERIFIED_PRODUCT_IMAGES[id];
-  }
-
-  if (id.startsWith("prod-") && VERIFIED_MARKETPLACE_IDS.has(id)) {
-    return `/marketplace/products/${id}.jpg`;
-  }
-
-  if (id.startsWith("more-")) {
-    const parts = id.split("-");
-    const slugKey = parts.slice(1, -1).join("-");
-    if (VERIFIED_EXPANSION_IMAGES[slugKey]) {
-      return VERIFIED_EXPANSION_IMAGES[slugKey];
+  if (custom) {
+    if (custom.startsWith("/products/") && !VERIFIED_IMAGE_SET.has(custom)) {
+      return VERIFIED_PRODUCT_IMAGES[id] ?? null;
     }
+    return custom;
   }
-
-  return null;
+  return VERIFIED_PRODUCT_IMAGES[id] ?? null;
 }
 
 export function categoryImage(id: CategoryId): string | null {
@@ -556,20 +817,18 @@ export function categoryImage(id: CategoryId): string | null {
 }
 
 export function hasVerifiedProductImage(id: string, customImageUrl?: string | null): boolean {
-  return Boolean(productImage(id, undefined, customImageUrl));
+  const custom = customImageUrl?.trim();
+  if (custom) {
+    if (custom.startsWith("/products/")) return VERIFIED_IMAGE_SET.has(custom) || Boolean(VERIFIED_PRODUCT_IMAGES[id]);
+    return true;
+  }
+  return Boolean(VERIFIED_PRODUCT_IMAGES[id]);
 }
 
-const PHOTO_CREDIT: Record<string, { en: string; ar: string }> = {
-  "bayt-hooks": {
-    en: "Photo: Wikimedia / Creative Commons",
-    ar: "الصورة: Wikimedia / المشاع الإبداعي",
-  },
-  "sayyara-holder": {
-    en: "Photo: Openverse CC",
-    ar: "الصورة: Openverse",
-  },
-};
-
 export function photoCredit(id: string, locale: "ar" | "en"): string | null {
-  return PHOTO_CREDIT[id]?.[locale] ?? null;
+  const credit = RETAILER_CREDITS[id];
+  if (!credit) return null;
+  return locale === "ar"
+    ? `صورة المنتج الأصلية من ${credit.ar}`
+    : `Official retailer listing photo — ${credit.en}`;
 }

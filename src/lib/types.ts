@@ -47,6 +47,23 @@ export type CategoryId =
 
 export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
 
+export type PriceVerificationStatus = "VERIFIED" | "UNVERIFIED" | "UNAVAILABLE";
+
+export type ProductRetailer = {
+  name: LocalizedText;
+  domain: string;
+};
+
+export type ProductVariant = {
+  id: string;
+  label: LocalizedText;
+  sku?: string;
+  priceHalalas: number;
+  originalPriceHalalas?: number;
+  stock?: StockStatus;
+  sourceUrl?: string;
+};
+
 export type Store = {
   id: string;
   name: LocalizedText;
@@ -60,6 +77,9 @@ export type Store = {
   isOpen: boolean;
   /** 0–1 merchant reliability used only for ranking. */
   reliability: number;
+  retailerDomain?: string;
+  websiteUrl?: string;
+  isVerifiedStore?: boolean;
 };
 
 export type Product = {
@@ -74,13 +94,22 @@ export type Product = {
   imageUrl?: string;
   stock: StockStatus;
   keywords: string[];
-  /** Internal freshness marker. Not a live inventory feed. */
+  /** Internal freshness marker / price verification timestamp. */
   inventoryUpdatedAt: string;
   isEcoFriendly?: boolean;
   ecoLabel?: LocalizedText;
+  sku?: string;
+  variant?: LocalizedText;
+  variants?: ProductVariant[];
+  retailer?: ProductRetailer;
+  sourceUrl?: string;
+  imageSourceUrl?: string;
+  priceStatus?: PriceVerificationStatus;
+  priceVerifiedAt?: string;
 };
 
-export type PaymentMethod = "COD" | "CARD" | "MADA" | "APPLE_PAY" | "STC_PAY";
+// BANK_TRANSFER is reserved; only COD is enabled for new checkout. Other values preserve historical orders.
+export type PaymentMethod = "BANK_TRANSFER" | "COD" | "CARD" | "MADA" | "APPLE_PAY" | "STC_PAY";
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
 
 export type PaymentRecord = {
@@ -142,7 +171,27 @@ export type OrderStatus =
 
 export type FrozenStatus = "CANCELLED" | "REJECTED" | "FAILED";
 
-export type CustomerOrder = {
+export type OrderAuditEvent = {
+  id: string;
+  at: number;
+  actorId: string;
+  actorRole: "CUSTOMER" | "MERCHANT" | "COURIER" | "ADMIN";
+  kind: "CREATED" | "STATUS_CHANGED" | "CASH_COLLECTED" | "AMOUNT_CHANGED";
+  fromStatus?: OrderStatus;
+  toStatus: OrderStatus;
+  fromPaymentStatus?: PaymentStatus;
+  toPaymentStatus: PaymentStatus;
+  amountHalalas: number;
+};
+
+export type OrderPaymentAudit = {
+  cashCollectedBy?: string;
+  cashCollectedAt?: number;
+  cashCollectedHalalas?: number;
+  history?: OrderAuditEvent[];
+};
+
+export type CustomerOrder = OrderPaymentAudit & {
   id: string;
   createdAt: number;
   storeId: string;
@@ -230,7 +279,10 @@ export type AnalyticsName =
   | "order_delivered"
   | "review_submitted";
 
-export type SavedOrder = {
+export type SavedOrder = OrderPaymentAudit & {
+  revision?: number;
+  checkoutRequestId?: string;
+  checkoutRequestHash?: string;
   id: string;
   customerId: string;
   customerName: string;

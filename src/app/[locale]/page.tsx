@@ -5,7 +5,7 @@ import { CATEGORY_IDS } from "@/lib/catalog";
 import { readCatalog } from "@/lib/records";
 import { resolveLocale } from "@/lib/locale";
 import { textOf } from "@/lib/text";
-import { formatSar } from "@/lib/money";
+import { formatSar, isProductPurchasable } from "@/lib/money";
 import {
   ArrowRightIcon,
   BagIcon,
@@ -32,17 +32,20 @@ const FEATURED_CATEGORIES: Array<{
   subEn: string;
   subAr: string;
 }> = [
-  { id: "groceries", subEn: "Fresh Pantry", subAr: "بقالة طازجة" },
-  { id: "beverages", subEn: "Chilled Drinks", subAr: "مشروبات باردة" },
-  { id: "bakery", subEn: "Morning Oven", subAr: "مخبز يومي" },
+  { id: "sweets", subEn: "Dates & Chocolate", subAr: "تمور وشوكولاتة" },
   { id: "coffee", subEn: "Specialty V60", subAr: "قهوة مختصة" },
-  { id: "tech", subEn: "Electronics", subAr: "تقنية وإلكترونيات" },
-  { id: "beauty", subEn: "Skin & Care", subAr: "العناية والجمال" },
+  { id: "groceries", subEn: "Honey & Olive Oil", subAr: "عسل وزيت زيتون" },
+  { id: "mobile-accessories", subEn: "Chargers & Power", subAr: "شواحن وبطاريات" },
+  { id: "gaming", subEn: "PC Peripherals", subAr: "ملحقات قيمنق" },
+  { id: "tech", subEn: "Monitors & Gear", subAr: "شاشات وتقنية" },
+  { id: "pharmacy", subEn: "Daily Care", subAr: "مستلزمات صيدلية" },
+  { id: "supplements", subEn: "Vitamins & Omega", subAr: "فيتامينات ومكملات" },
+  { id: "beauty", subEn: "Skin & Hair Care", subAr: "العناية والجمال" },
+  { id: "home", subEn: "Clocks & Home", subAr: "المنزل والديكور" },
+  { id: "kitchen", subEn: "Kitchen & Storage", subAr: "المطبخ والمائدة" },
   { id: "perfume", subEn: "Oud & Fragrance", subAr: "عود وعطور" },
-  { id: "home", subEn: "Home & Living", subAr: "مستلزمات المنزل" },
-  { id: "snacks", subEn: "Fine Snacks", subAr: "وجبات خفيفة" },
-  { id: "wellness", subEn: "Health & Balance", subAr: "عافية وصحة" },
-  { id: "baby", subEn: "Family Care", subAr: "رعاية الأسرة" },
+  { id: "sports", subEn: "Fitness Gear", subAr: "رياضة ولياقة" },
+  { id: "pets", subEn: "Pet Nutrition", subAr: "مستلزمات الحيوانات" },
 ];
 
 const SERVICES = [
@@ -88,7 +91,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   const available = catalog.products.flatMap((product) => {
     const store = catalog.stores.find((item) => item.id === product.storeId);
-    if (!store || !store.isOpen || product.stock === "OUT_OF_STOCK") return [];
+    if (!store || !store.isOpen || !isProductPurchasable(product)) return [];
     return [{ product, store }];
   });
 
@@ -101,7 +104,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     categoryCountMap.set(product.categoryId, (categoryCountMap.get(product.categoryId) ?? 0) + 1);
   }
 
-  const preferredHeroIds = ["salla-milk", "forn-croissant", "sawt-headphones", "dar-powerbank", "bun-v60"];
+  const preferredHeroIds = ["farah-02", "noor-01", "bun-v60", "salla-06", "tamr-sukari"];
   const heroItems = [
     ...preferredHeroIds
       .map((id) => verifiedAvailable.find(({ product }) => product.id === id))
@@ -112,7 +115,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     .slice(0, 3);
 
   const groceryFeature =
-    verifiedAvailable.find(({ product }) => product.categoryId === "bakery" || product.categoryId === "groceries") ??
+    verifiedAvailable.find(({ product }) => product.categoryId === "sweets" || product.categoryId === "groceries") ??
     heroItems[0];
   const techFeature =
     verifiedAvailable.find(
@@ -163,14 +166,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     }));
 
   const expressOfferIds = [
-    "tamr-chocolates",
+    "farah-02",
     "bun-v60",
-    "dar-powerbank",
-    "miqyas-chronograph",
-    "sawt-headphones",
-    "lamsa-moisturizer",
-    "pixel-keyboard",
-    "quwa-whey",
+    "tamr-sukari",
+    "watar-04",
+    "noor-01",
+    "pixel-02",
+    "shifa-02",
+    "lamsa-06",
   ];
 
   const flashDeals: FlashDealItem[] = [...genuineDiscountDeals];
@@ -271,7 +274,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <span>{isAr ? "توصيل ١٥–٢٥ دقيقة" : "15–25 min dispatch"}</span>
               </span>
               <h1 className="mt-2 text-lg font-bold leading-snug tracking-tight">
-                {isAr ? "متاجر الرياض المعتمدة، إلى بابك" : "Verified Riyadh Stores, Delivered Rapidly"}
+                {isAr ? "متاجر موثقة في جميع أنحاء السعودية، إلى بابك" : "Verified Stores All Over Saudi Arabia, Delivered Rapidly"}
               </h1>
             </div>
             <Link
@@ -319,13 +322,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <div className="lg:col-span-7 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
               <LightningIcon className="size-3.5" />
-              <span>{isAr ? "التجارة الفورية في الرياض · ١٥–٢٥ دقيقة" : "Riyadh Instant Commerce · 15–25 Min Dispatch"}</span>
+              <span>{isAr ? "التجارة الفورية في جميع أنحاء السعودية · ١٥–٢٥ دقيقة" : "Saudi Arabia Instant Commerce · 15–25 Min Dispatch"}</span>
             </div>
 
             <h1 className="max-w-xl text-3xl font-bold tracking-tight text-white lg:text-[40px] lg:leading-[1.14]">
               {isAr
-                ? "تسوق من متاجر الرياض المعتمدة بسرعة ودقة"
-                : "Neighborhood Riyadh retail, fulfilled at enterprise speed."}
+                ? "تسوق من المتاجر المعتمدة في جميع أنحاء السعودية بسرعة ودقة"
+                : "Verified retail all over Saudi Arabia, fulfilled at enterprise speed."}
             </h1>
 
             <p className="max-w-lg text-sm leading-relaxed text-emerald-50/85">
@@ -352,7 +355,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <div className="flex flex-wrap items-center gap-6 border-t border-white/15 pt-4 text-xs font-medium text-emerald-50/90">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheckIcon className="size-4" />
-                <span>{isAr ? "٤٠+ متجر معتمد" : "40+ Verified Merchants"}</span>
+                <span>{isAr ? `${catalog.stores.length} متجراً معتمداً` : `${catalog.stores.length} Verified Retailers`}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <BagIcon className="size-4" />
@@ -425,7 +428,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             href="/categories"
             className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] hover:underline sm:text-sm"
           >
-            <span>{isAr ? `جميع الأقسام (${CATEGORY_IDS.length})` : `View all ${CATEGORY_IDS.length} departments`}</span>
+            <span>{isAr ? `جميع الأقسام (${categoryCountMap.size})` : `View all ${categoryCountMap.size} departments`}</span>
             <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
           </Link>
         </div>
@@ -481,7 +484,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </span>
             <div>
               <span className="block text-sm font-bold text-[#FDE68A]">
-                {isAr ? "جميع الأقسام" : "All 40 Departments"}
+                {isAr ? `جميع الأقسام (${categoryCountMap.size})` : `All ${categoryCountMap.size} Departments`}
               </span>
               <span className="text-[11px] font-medium text-emerald-100/80">
                 {isAr ? "تصفح الدليل الكامل" : "Full catalog index"}
@@ -579,7 +582,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {isAr ? "توصيات مختارة لك" : "Recommended Products"}
             </h2>
             <p className="text-xs text-[#5C6B67]">
-              {isAr ? "منتجات متوفرة مباشرة من متاجر الرياض" : "In-stock selections from open verified Riyadh merchants"}
+              {isAr ? "منتجات متوفرة مباشرة من المتاجر في جميع أنحاء السعودية" : "In-stock selections from open verified merchants all over Saudi Arabia"}
             </p>
           </div>
           <Link
@@ -645,7 +648,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               {isAr ? "الإلكترونيات والصوتيات والقيمنق" : "Chargers, Audio & Pro Accessories"}
             </h3>
             <p className="text-xs font-medium text-[#5C6B67]">
-              {isAr ? "منتجات أصلية من موزعين معتمدين بالرياض" : "Genuine Apple, Sony & gaming hardware near you"}
+              {isAr ? "منتجات أصلية من موزعين معتمدين في جميع أنحاء السعودية" : "Genuine Apple, Sony & gaming hardware across Saudi Arabia"}
             </p>
             <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#14532D] px-3 py-1 text-[11px] font-semibold text-white">
               {isAr ? "الدفع عند الاستلام أو مدى" : "Cash or Mada on delivery"}
@@ -674,7 +677,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {isAr ? "أُضيف حديثاً" : "Recently Added & Trending"}
               </h2>
               <p className="text-xs text-[#5C6B67]">
-                {isAr ? "أحدث المنتجات المتوفرة في أحياء الرياض" : "Latest catalog updates across Riyadh neighborhoods"}
+                {isAr ? "أحدث المنتجات المتوفرة في جميع أنحاء السعودية" : "Latest catalog updates all over Saudi Arabia"}
               </p>
             </div>
             <Link
@@ -737,7 +740,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {isAr ? "أقسام الماركت الفوري (١٠–١٥ دقيقة)" : "Express Hub Aisles (10–15m Dispatch)"}
               </h2>
               <p className="text-xs text-[#5C6B67]">
-                {isAr ? "٢٠ قسماً متخصصاً عبر مستودعات الرياض" : "20 specialized departments stocked across Riyadh fulfillment hubs"}
+                {isAr ? "٢٠ قسماً متخصصاً عبر مستودعاتنا في جميع أنحاء السعودية" : "20 specialized departments stocked across Saudi fulfillment hubs"}
               </p>
             </div>
           </div>
@@ -766,7 +769,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* 11. RIYADH SERVICES STRIP */}
+      {/* 11. NATIONWIDE SERVICES STRIP */}
       <section>
         <div className="mb-3.5 flex items-end justify-between gap-3">
           <div>

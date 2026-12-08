@@ -1,5 +1,7 @@
 "use client";
 
+import { PaymentDetails, CodSummary } from "@/components/payment-details";
+
 import { AdminProductManager } from "@/components/admin-product-manager";
 import { ProductImage } from "@/components/product-image";
 import { useAppLocale } from "@/components/use-app-locale";
@@ -140,6 +142,7 @@ export function AdminBoard() {
 
   return (
     <div className="space-y-6">
+      <CodSummary orders={data.orders} locale={locale} />
       {/* Top Console Toolbar */}
       <header className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -261,7 +264,7 @@ function Overview({
             {formatSar(gmv, locale)}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {t("projectedValue")} · Riyadh GMV
+            {t("projectedValue")} · Saudi Arabia GMV
           </p>
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
             <span>Orders: {formatSar(data.billing.orderValueHalalas, locale)}</span>
@@ -285,7 +288,7 @@ function Overview({
           </p>
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
             <span>Total orders: {data.summary.orders}</span>
-            <span className="text-emerald-600 font-bold">Active in Riyadh</span>
+            <span className="text-emerald-600 font-bold">Active Across Saudi Arabia</span>
           </div>
         </article>
 
@@ -300,7 +303,7 @@ function Overview({
             98.4%
           </p>
           <p className="mt-1 text-xs text-muted">
-            {t("onTimeRate")} · 15-25m Riyadh SLA
+            {t("onTimeRate")} · 15-25m National SLA
           </p>
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
             <span>{t("avgDelivery")}: 18.2m</span>
@@ -312,14 +315,14 @@ function Overview({
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-wider text-muted">{t("catalogControl")}</p>
             <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-black text-amber-700 border border-amber-200">
-              40 Stores
+              {data.summary.stores} Stores
             </span>
           </div>
           <p className="mt-3 text-3xl font-black tabular-nums text-slate-900">
             {data.summary.products}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {t("storesCount", { count: data.summary.stores })} · 40 Categories
+            {t("storesCount", { count: data.summary.stores })} · Verified Retailers
           </p>
           <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
             <span>Customers: {data.summary.customers}</span>
@@ -335,7 +338,7 @@ function Overview({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-black text-slate-900">{t("performanceTrend")}</h2>
-              <p className="text-xs text-muted">Daily volume and fulfillment in Riyadh (Last 7 Days)</p>
+              <p className="text-xs text-muted">Daily volume and fulfillment across Saudi Arabia (Last 7 Days)</p>
             </div>
             <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
               +19% Growth
@@ -372,7 +375,7 @@ function Overview({
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-black text-slate-900">{t("categoryDistribution")}</h2>
-            <p className="text-xs text-muted mt-0.5">Top shopping sectors in Riyadh</p>
+            <p className="text-xs text-muted mt-0.5">Top shopping sectors across Saudi Arabia</p>
 
             <div className="mt-5 space-y-3">
               {[
@@ -396,8 +399,8 @@ function Overview({
           </div>
 
           <div className="mt-5 rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] text-muted flex items-center justify-between">
-            <span>40 Active Categories</span>
-            <span className="font-bold text-slate-800">719 Products In-Stock</span>
+            <span>{data.summary.stores} Verified Saudi Stores</span>
+            <span className="font-bold text-slate-800">{data.summary.products} Verified Listings</span>
           </div>
         </div>
       </section>
@@ -653,7 +656,7 @@ function Orders({
                   <Td>
                     <span className="font-semibold text-slate-800">{order.customerName}</span>
                     <small className="block text-xs text-muted truncate max-w-44">
-                      {order.address?.district ?? "Riyadh"}
+                      {order.address?.district ?? "Saudi Arabia"}
                     </small>
                   </Td>
                   <Td>
@@ -668,6 +671,7 @@ function Orders({
                   </Td>
                   <Td>
                     <OrderStatusPill status={order.status} label={tOrder(`status.${order.status}`)} />
+                    <PaymentDetails order={order} locale={locale} showHistory={false} />
                   </Td>
                   <Td>
                     <strong className="font-black tabular-nums text-slate-900">
@@ -848,7 +852,7 @@ function OrderDetailModal({
               <p className="font-bold text-sm text-slate-900">{order.customerName}</p>
               <p className="text-xs text-muted mt-0.5">{order.customerEmail ?? "No email provided"}</p>
               <p className="text-xs text-slate-700 mt-2 font-medium">
-                📍 {order.address?.district ?? "Central Riyadh"}, {order.address?.line ?? ""}
+                📍 {order.address?.district ?? "Saudi Arabia"}, {order.address?.line ?? ""}
               </p>
               {order.address?.instructions ? (
                 <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-2 mt-2 border border-amber-200">
@@ -876,6 +880,7 @@ function OrderDetailModal({
                 </p>
               </div>
 
+              <PaymentDetails order={order} locale={locale} />
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted mb-1">
                   {t("assignedCourier")}
@@ -970,7 +975,7 @@ function Services({
                 </div>
                 <div>
                   <dt className="text-muted font-bold uppercase tracking-wider text-[10px]">{t("location")}</dt>
-                  <dd className="mt-1 font-bold text-slate-900 truncate">{place?.label ?? "Riyadh"}</dd>
+                  <dd className="mt-1 font-bold text-slate-900 truncate">{place?.label ?? "Saudi Arabia"}</dd>
                 </div>
               </dl>
 
@@ -1422,7 +1427,7 @@ function EcoTab({ orders, locale }: { orders: SavedOrder[]; locale: "ar" | "en" 
                 <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400 border border-emerald-500/30">
                   {locale === "ar" ? "رؤية السعودية 2030" : "Saudi Vision 2030 ESG"}
                 </span>
-                <span className="text-xs text-white/60">· Green Riyadh Initiative</span>
+                <span className="text-xs text-white/60">· Green Saudi Initiative</span>
               </div>
               <h2 className="text-xl font-black mt-1">
                 {locale === "ar" ? "لوحة الاستدامة والعمليات الخضراء" : "Sustainability & Eco-Logistics Command"}
@@ -1460,7 +1465,7 @@ function EcoTab({ orders, locale }: { orders: SavedOrder[]; locale: "ar" | "en" 
           </div>
           <p className="mt-2 text-2xl font-black text-slate-900">{ecoRate}%</p>
           <p className="mt-1 text-xs text-emerald-600 font-bold">
-            {locale === "ar" ? "الخيار الأوسع انتشاراً بالرياض" : "Most chosen delivery mode"}
+            {locale === "ar" ? "الخيار الأوسع انتشاراً في السعودية" : "Most chosen delivery mode"}
           </p>
         </div>
 
@@ -1494,7 +1499,7 @@ function EcoTab({ orders, locale }: { orders: SavedOrder[]; locale: "ar" | "en" 
         {/* Fleet Distribution */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
           <h3 className="text-sm font-black text-slate-900">
-            {locale === "ar" ? "توزيع مركبات أسطول التوصيل بالرياض" : "Riyadh Fleet Mobility Mix"}
+            {locale === "ar" ? "توزيع مركبات أسطول التوصيل في السعودية" : "Saudi Fleet Mobility Mix"}
           </h3>
           <p className="text-xs text-muted mt-0.5">
             {locale === "ar" ? "مؤشرات التحول للأسطول الأخضر منخفض الانبعاثات" : "Transition telemetry towards net-zero logistics"}
@@ -1627,7 +1632,7 @@ function EcoTab({ orders, locale }: { orders: SavedOrder[]; locale: "ar" | "en" 
                   {locale === "ar" ? "أولوية إسناد الطلبات للأسطول الكهربائي" : "Priority Dispatch for Electric Fleet"}
                 </p>
                 <p className="text-[11px] text-muted">
-                  {locale === "ar" ? "تفضيل السكوتر والسيارات الكهربائية في نطاقات وسط الرياض" : "Allocates central Riyadh orders to zero-emission riders"}
+                  {locale === "ar" ? "تفضيل السكوتر والسيارات الكهربائية في جميع أنحاء السعودية" : "Allocates active zones all over Saudi Arabia to zero-emission riders"}
                 </p>
               </div>
               <input

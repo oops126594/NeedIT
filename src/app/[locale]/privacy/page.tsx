@@ -68,7 +68,7 @@ export default async function PrivacyPage({
                 <li><strong>بيانات الحساب:</strong> الاسم، عنوان البريد الإلكتروني، ورقم الجوال السعودي.</li>
                 <li><strong>بيانات التوصيل والعناوين:</strong> الحي، الشارع، وإحداثيات الموقع الجغرافي (GPS) الدقيقة لضمان التوصيل السريع.</li>
                 <li><strong>سجل الطلبات والتفضيلات:</strong> المنتجات المشتراة، الفواتير، ومتاجر الحي المفضلة.</li>
-                <li><strong>بيانات الدفع:</strong> تتم معالجة بيانات البطاقات عبر بوابات دفع مرخصة (Moyasar)، ولا نقوم إطلاقاً بتخزين أرقام البطاقات الكاملة أو رمز الأمان (CVV) على خوادمنا.</li>
+                <li><strong>بيانات الدفع:</strong> نستخدم الدفع النقدي عند الاستلام ونسجل حالة الدفع ومبلغ التحصيل وتاريخه. لا نجمع بيانات البطاقات.</li>
               </ul>
             </section>
 
@@ -78,7 +78,7 @@ export default async function PrivacyPage({
                 <li>معالجة وتنفيذ طلباتك وتوجيه مندوب التوصيل إلى موقعك بأسرع مسار ممكن.</li>
                 <li>إرسال التحديثات والإشعارات اللحظية حول حالة الطلب وموقع المندوب عبر الخريطة.</li>
                 <li>إصدار الفواتير الضريبية الإلكترونية المتوافقة مع متطلبات هيئة الزكاة والضريبة والجمارك (ZATCA).</li>
-                <li>تحسين أداء وسرعة التطبيق وتقديم عروض مخصصة لأحيائك المفضلة في الرياض.</li>
+                <li>تحسين أداء وسرعة التطبيق وتقديم عروض مخصصة لمناطقك المفضلة في جميع أنحاء المملكة العربية السعودية.</li>
               </ul>
             </section>
 
@@ -89,7 +89,7 @@ export default async function PrivacyPage({
               </p>
               <ul className="mt-2 list-inside list-disc space-y-1 text-slate-600">
                 <li><strong>مندوب التوصيل:</strong> يتم تزويده بالاسم، الحي، الموقع الجغرافي، ورقم الجوال أثناء مدة تنفيذ الطلب فقط للتواصل عند الوصول.</li>
-                <li><strong>بوابات الدفع الإلكتروني:</strong> معالجة المعاملات المالية المشفرة عبر شبكة مدى وساما (Moyasar).</li>
+                <li><strong>تحصيل الدفع:</strong> يؤكد مندوب التوصيل المعين استلام النقد مع الاحتفاظ بسجل العملية.</li>
                 <li><strong>الجهات النظامية:</strong> في حال وجود طلب رسمي من جهة قضائية أو حكومية مختصة وفق الأنظمة السعودية.</li>
               </ul>
             </section>
@@ -125,7 +125,7 @@ export default async function PrivacyPage({
                 <li><strong>Account Credentials:</strong> Name, verified Saudi mobile number, and email address.</li>
                 <li><strong>Delivery Addresses:</strong> City, district, street, and precise GPS coordinates captured via map selection for hyper-accurate dispatch.</li>
                 <li><strong>Order History:</strong> Product purchases, order values, and preferred local stores.</li>
-                <li><strong>Payment Data:</strong> All card details are handled via PCI-DSS certified payment processors (Moyasar). We never store full card numbers or security CVV codes on our servers.</li>
+                <li><strong>Payment Data:</strong> We use Cash on Delivery and record payment status, the collected amount and collection time. We do not collect card details.</li>
               </ul>
             </section>
 

@@ -50,7 +50,7 @@ export const OFFER_CALENDAR: Offer[] = [
       en: "Balloons, plates, and bags from a store nearby.",
       ar: "بالونات وأطباق وأكياس من متجر قريب.",
     },
-    href: "/search?q=birthday%20balloons",
+    href: "/search?q=Leonidas%20chocolate",
   },
   {
     id: "night",

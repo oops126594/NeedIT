@@ -1,8 +1,9 @@
 import { currentUser } from "@/lib/current-user";
-import { claimDelivery, courierLocate, courierMove, hideEmail } from "@/lib/records";
+import { claimDelivery, confirmCashCollection, courierLocate, courierMove, hideEmail } from "@/lib/records";
 import { z } from "zod";
 
 const bodySchema = z.union([
+  z.object({ action: z.literal("collect"), amountHalalas: z.number().int().positive(), confirmed: z.literal(true) }).strict(),
   z.object({
     action: z.enum(["claim", "pickup", "enroute", "deliver"]),
     vehicle: z.enum(["E_SCOOTER", "BICYCLE", "EV", "MOTORCYCLE"]).optional(),
@@ -18,7 +19,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const order =
     "action" in parsed.data
-      ? parsed.data.action === "claim"
+      ? parsed.data.action === "collect"
+        ? await confirmCashCollection(id, user, parsed.data.amountHalalas)
+        : parsed.data.action === "claim"
         ? await claimDelivery(id, user, parsed.data.vehicle)
         : await courierMove(id, user.id, parsed.data.action)
       : await courierLocate(id, user.id, parsed.data.lat, parsed.data.lng);

@@ -91,8 +91,8 @@ export function StoresDirectory({
       {/* Results Count */}
       <p className="text-xs font-bold text-[#5C6B67]">
         {isAr
-          ? `عرض ${filtered.length} متجر في الرياض`
-          : `Showing ${filtered.length} verified Riyadh stores`}
+          ? `عرض ${filtered.length} متجر في جميع أنحاء السعودية`
+          : `Showing ${filtered.length} verified stores all over Saudi Arabia`}
       </p>
 
       {/* Grid or Empty State */}

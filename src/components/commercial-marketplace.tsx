@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import {
-  MARKETPLACE_CATEGORIES,
-  MARKETPLACE_PRODUCTS,
+  buildMarketplaceCategories,
+  toMarketplaceProduct,
   type MarketplaceProduct,
 } from "@/lib/commercial-marketplace-catalog";
+import { calculateDeliveryFee } from "@/lib/money";
 import { useShop } from "@/components/shop-provider";
 import { ProductImage } from "@/components/product-image";
 import { useAppLocale } from "@/components/use-app-locale";
@@ -49,7 +50,6 @@ export function CommercialMarketplace() {
 
   // Drawer & UI State
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const [selectedTip, setSelectedTip] = useState<number>(5);
   const [ecoPackaging, setEcoPackaging] = useState<boolean>(true);
   const [isPlacingOrder, setIsPlacingOrder] = useState<boolean>(false);
   const [_checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -59,9 +59,19 @@ export function CommercialMarketplace() {
   // Quick View Modal State
   const [quickViewProduct, setQuickViewProduct] = useState<MarketplaceProduct | null>(null);
 
+  const liveProducts = useMemo(
+    () => shop.catalogProducts.map((p) => toMarketplaceProduct(p, shop.catalogStores)),
+    [shop.catalogProducts, shop.catalogStores],
+  );
+
+  const liveCategories = useMemo(
+    () => buildMarketplaceCategories(shop.catalogProducts),
+    [shop.catalogProducts],
+  );
+
   // Derive cart items from ShopProvider global cart
   const cartItemsList = useMemo(() => {
-    const prodMap = new Map(MARKETPLACE_PRODUCTS.map((p) => [p.id, p]));
+    const prodMap = new Map(liveProducts.map((p) => [p.id, p]));
     return shop.shop.cart
       .map((line) => {
         const product = prodMap.get(line.productId);
@@ -69,7 +79,7 @@ export function CommercialMarketplace() {
         return { product, quantity: line.quantity };
       })
       .filter((item): item is { product: MarketplaceProduct; quantity: number } => Boolean(item));
-  }, [shop.shop.cart]);
+  }, [shop.shop.cart, liveProducts]);
 
   const totalItemCount = useMemo(() => {
     return cartItemsList.reduce((sum, item) => sum + item.quantity, 0);
@@ -79,8 +89,8 @@ export function CommercialMarketplace() {
     return cartItemsList.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   }, [cartItemsList]);
 
-  const deliveryFee = itemsSubtotal >= 60 || itemsSubtotal === 0 ? 0 : 9;
-  const finalTotal = itemsSubtotal > 0 ? itemsSubtotal + deliveryFee + selectedTip : 0;
+  const deliveryFee = calculateDeliveryFee(Math.round(itemsSubtotal * 100)) / 100;
+  const finalTotal = itemsSubtotal > 0 ? itemsSubtotal + deliveryFee : 0;
 
   const getProductQty = (productId: string): number => {
     const found = shop.shop.cart.find((line) => line.productId === productId);
@@ -109,7 +119,7 @@ export function CommercialMarketplace() {
 
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
-    let list = [...MARKETPLACE_PRODUCTS];
+    let list = [...liveProducts];
 
     // Category filter
     if (selectedCategory !== "all") {
@@ -163,11 +173,11 @@ export function CommercialMarketplace() {
     }
 
     return list;
-  }, [selectedCategory, selectedTier, searchQuery, sortBy]);
+  }, [liveProducts, selectedCategory, selectedTier, searchQuery, sortBy]);
 
   const currentCategoryObj = useMemo(() => {
-    return MARKETPLACE_CATEGORIES.find((c) => c.id === selectedCategory);
-  }, [selectedCategory]);
+    return liveCategories.find((c) => c.id === selectedCategory);
+  }, [liveCategories, selectedCategory]);
 
   const handleCheckout = async () => {
     if (isPlacingOrder || totalItemCount === 0) return;
@@ -180,9 +190,9 @@ export function CommercialMarketplace() {
         (isAr ? "عميل التوصيل الفوري" : "Instant Delivery Customer");
       const phone = shop.shop.savedAddress?.phone?.trim() || "0501234567";
       const district =
-        shop.shop.place?.district || shop.shop.savedAddress?.district || "Al Olaya, Riyadh";
+        shop.shop.place?.district || shop.shop.savedAddress?.district || "Jeddah & All Over Saudi Arabia";
       const line =
-        shop.shop.place?.label || shop.shop.savedAddress?.line || "King Fahd Road, Building 14";
+        shop.shop.place?.label || shop.shop.savedAddress?.line || "Tahlia Street, Jeddah";
 
       const res = await shop.placeOrder({
         address: {
@@ -191,10 +201,10 @@ export function CommercialMarketplace() {
           district: district,
           line: line,
           instructions: isAr
-            ? "توصيل فوري سحابي خلال 10-15 دقيقة"
-            : "Express Instant Delivery (10-15 min)",
-          lat: shop.shop.place?.lat || 24.7136,
-          lng: shop.shop.place?.lng || 46.6753,
+            ? "توصيل سريع في جميع أنحاء السعودية خلال 15-45 دقيقة"
+            : "Saudi Arabia Express Delivery (15-45 min)",
+          lat: shop.shop.place?.lat || 21.5433,
+          lng: shop.shop.place?.lng || 39.1728,
         },
         paymentMethod: "COD",
         ecoPackaging: ecoPackaging,
@@ -241,12 +251,12 @@ export function CommercialMarketplace() {
               <LightningIcon className="size-3" />
             </span>
             <span className="font-bold text-[#FDE047]">
-              {isAr ? "توصيل خلال 10-15 دقيقة" : "10-15 min Instant Delivery"}
+              {isAr ? "توصيل سريع خلال 15–45 دقيقة" : "15–45 min Delivery Across Saudi Arabia"}
             </span>
             <span className="text-white/25">|</span>
             <span className="inline-flex items-center gap-1 text-white/85 truncate">
               <PinIcon className="size-3 text-[#FDE047]" />
-              <span>{isAr ? "الرياض، حي العليا — شارع التحلية" : "Riyadh, Al Olaya — Tahlia St"}</span>
+              <span>{isAr ? "جدة وجميع أنحاء المملكة العربية السعودية" : "Jeddah & All Over Saudi Arabia"}</span>
             </span>
           </div>
 
@@ -354,37 +364,37 @@ export function CommercialMarketplace() {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/15 border border-white/20 text-[#FDE68A] text-xs font-bold">
                 <LightningIcon className="size-3.5" />
-                <span>{isAr ? "مركز التوصيل السريع بالرياض" : "Riyadh Express Fulfillment Hub"}</span>
+                <span>{isAr ? "مركز التوصيل السريع في جميع أنحاء السعودية" : "Saudi Arabia Express Fulfillment Hub"}</span>
               </div>
               <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">
                 {isAr ? "كل ما تحتاجه، واصل لبابك في 15 دقيقة" : "Everything You Need, Delivered in 15 Minutes"}
               </h1>
               <p className="text-xs sm:text-sm text-white/75 max-w-2xl">
                 {isAr
-                  ? "تسوق من 20 قسماً متكاملاً: الخضار الطازجة، الألبان، القهوة المختصة، والتقنية الأصلية مع الدفع عند الاستلام."
-                  : "Shop across 20 aisles: fresh pantry, specialty coffee, electronics & everyday care with Pay on Delivery."}
+                  ? `تسوق عبر ${liveCategories.length} أقسام أصلية: القهوة المختصة، التمور والشوكولاتة، التقنية والصيدلية بأسعار موثقة بالريال السعودي.`
+                  : `Shop across ${liveCategories.length} categories from verified Saudi retailers with transparent SAR pricing and local delivery.`}
               </p>
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
               <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
-                <span className="block text-lg font-extrabold text-white">20</span>
-                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أقسام" : "Aisles"}</span>
+                <span className="block text-lg font-extrabold text-white">{liveCategories.length}</span>
+                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أقسام" : "Categories"}</span>
               </div>
               <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
-                <span className="block text-lg font-extrabold text-[#FDE68A]">100+</span>
+                <span className="block text-lg font-extrabold text-[#FDE68A]">{liveProducts.length}</span>
                 <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "أصناف" : "Items"}</span>
               </div>
               <div className="px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 text-center">
-                <span className="block text-lg font-extrabold text-[#FDE047]">15m</span>
-                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "توصيل" : "Speed"}</span>
+                <span className="block text-lg font-extrabold text-[#FDE047]">15–45m</span>
+                <span className="text-[10px] text-white/75 uppercase tracking-wider">{isAr ? "توصيل" : "Delivery"}</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. CATEGORY PILLS (20 CATEGORIES) */}
+      {/* 4. CATEGORY PILLS */}
       <section className="px-4 sm:px-6 py-4 max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -392,7 +402,7 @@ export function CommercialMarketplace() {
               {isAr ? "تصفح حسب القسم" : "Explore by Category"}
             </h2>
             <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#ECFDF3] text-[#14532D] border border-[#BBF7D0]">
-              {MARKETPLACE_CATEGORIES.length}
+              {liveCategories.length}
             </span>
           </div>
 
@@ -415,13 +425,13 @@ export function CommercialMarketplace() {
                 : "bg-white text-[#0F2320] border border-[#E5E7EB] hover:bg-[#F5F7F5]"
             }`}
           >
-            <span>{isAr ? "جميع الأقسام" : "All Aisles"}</span>
+            <span>{isAr ? "جميع الأقسام" : "All Categories"}</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${selectedCategory === "all" ? "bg-white/15 text-white" : "bg-[#F2F4F3] text-[#5C6B67]"}`}>
-              {MARKETPLACE_PRODUCTS.length}
+              {liveProducts.length}
             </span>
           </button>
 
-          {MARKETPLACE_CATEGORIES.map((cat) => {
+          {liveCategories.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
               <button
@@ -644,14 +654,34 @@ export function CommercialMarketplace() {
                     {/* Price and Interactive Stepper Quantity Button */}
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                       {/* Price in SAR */}
-                      <div>
-                        <div className="text-xs text-slate-400 leading-none">{isAr ? "السعر" : "Price"}</div>
-                        <div className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-                          {product.price.toFixed(2)}{" "}
-                          <span className="text-[10px] font-bold text-slate-500">
-                            {isAr ? "ر.س" : "SAR"}
-                          </span>
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-slate-400 leading-none truncate">
+                          {isAr ? product.retailerNameAr : product.retailerNameEn}
                         </div>
+                        {product.priceStatus === "UNAVAILABLE" || product.price <= 0 ? (
+                          <div className="text-xs font-bold text-slate-500 mt-1">
+                            {isAr ? "السعر غير متوفر" : "Price unavailable"}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-baseline gap-1 mt-0.5">
+                            <span className="text-sm sm:text-base font-black text-slate-900 tracking-tight tabular-nums">
+                              {product.price.toFixed(2)}{" "}
+                              <span className="text-[10px] font-bold text-slate-500">
+                                {isAr ? "ر.س" : "SAR"}
+                              </span>
+                            </span>
+                            {product.originalPrice && product.originalPrice > product.price ? (
+                              <span className="text-[10px] text-slate-400 line-through tabular-nums">
+                                {product.originalPrice.toFixed(2)}
+                              </span>
+                            ) : null}
+                            {product.priceStatus === "UNVERIFIED" ? (
+                              <span className="rounded bg-amber-50 px-1 py-0.2 text-[9px] font-bold text-amber-700 border border-amber-200">
+                                {isAr ? "غير موثق" : "Unverified"}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
 
                       {/* Interactive Stepper Button */}
@@ -659,7 +689,8 @@ export function CommercialMarketplace() {
                       {qty === 0 ? (
                         <button
                           onClick={() => addToCart(product)}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#14532D] hover:bg-[#166534] text-white font-bold text-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+                          disabled={!product.inStock || product.priceStatus === "UNAVAILABLE" || product.price <= 0}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#14532D] hover:bg-[#166534] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
                         >
                           <span>{isAr ? "أضف للسلة" : "+ Add"}</span>
                         </button>
@@ -762,9 +793,9 @@ export function CommercialMarketplace() {
             <div className="px-5 py-2.5 bg-[#ECFDF3] border-b border-[#BBF7D0] flex items-center justify-between text-xs text-[#14532D]">
               <div className="flex items-center gap-1.5 font-bold">
                 <ClockIcon className="size-3.5 text-[#14532D]" />
-                <span>{isAr ? "التوصيل إلى العليا، الرياض" : "Delivering to Al Olaya, Riyadh"}</span>
+                <span>{isAr ? "التوصيل في جميع أنحاء السعودية" : "Delivering All Over Saudi Arabia"}</span>
               </div>
-              <span className="font-extrabold text-[#14532D]">10-15 min</span>
+              <span className="font-extrabold text-[#14532D]">15–45 min</span>
             </div>
 
               {/* Items List */}
@@ -851,29 +882,6 @@ export function CommercialMarketplace() {
                     />
                   </label>
 
-                  {/* Courier Tip Selection */}
-                  <div>
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
-                      <span>{isAr ? "إكرامية لمندوب التوصيل السريع:" : "Courier Partner Tip:"}</span>
-                      <span className="text-emerald-600">{selectedTip} {isAr ? "ر.س" : "SAR"}</span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[0, 2, 5, 10].map((amount) => (
-                        <button
-                          key={amount}
-                          onClick={() => setSelectedTip(amount)}
-                          className={`py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                            selectedTip === amount
-                              ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                          }`}
-                        >
-                          {amount === 0 ? (isAr ? "بدون" : "None") : `${amount} SAR`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Price Breakdown */}
                   <div className="space-y-1.5 text-xs text-slate-600 border-t border-slate-200/60 pt-3">
                     <div className="flex justify-between">
@@ -881,7 +889,7 @@ export function CommercialMarketplace() {
                       <span className="font-bold text-slate-900">{itemsSubtotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>{isAr ? "رسوم التوصيل الفوري" : "Instant Delivery Fee"}</span>
+                      <span>{isAr ? "رسوم التوصيل (مجاني من 75 ر.س)" : "Delivery Fee (Free at 75+ SAR)"}</span>
                       <span className="font-bold text-slate-900">
                         {deliveryFee === 0 ? (
                           <span className="text-emerald-600 uppercase font-black">{isAr ? "مجاناً" : "FREE"}</span>
@@ -890,12 +898,6 @@ export function CommercialMarketplace() {
                         )}
                       </span>
                     </div>
-                    {selectedTip > 0 && (
-                      <div className="flex justify-between text-slate-600">
-                        <span>{isAr ? "إكرامية السائق" : "Courier Tip"}</span>
-                        <span className="font-bold">{selectedTip.toFixed(2)} {isAr ? "ر.س" : "SAR"}</span>
-                      </div>
-                    )}
                     <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-300 pt-2">
                       <span>{isAr ? "الإجمالي النهائي" : "Grand Total"}</span>
                       <span className="text-emerald-600 text-base">{finalTotal.toFixed(2)} {isAr ? "ر.س" : "SAR"}</span>
@@ -984,31 +986,70 @@ export function CommercialMarketplace() {
                 <h3 className="text-lg font-bold text-slate-900 leading-snug">
                   {isAr ? quickViewProduct.name_ar : quickViewProduct.name_en}
                 </h3>
-                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-semibold pt-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700 font-semibold pt-1">
                   <StarIcon className="size-3.5" />
                   <span>{quickViewProduct.rating.toFixed(1)}</span>
                   <span className="text-slate-300">·</span>
                   <span className="text-[#14532D]">
-                    {isAr ? "متوفر بالمستودع السريع" : "In Stock at Central Hub"}
+                    {isAr ? quickViewProduct.retailerNameAr : quickViewProduct.retailerNameEn}
                   </span>
+                  {quickViewProduct.sku ? (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                      SKU: {quickViewProduct.sku}
+                    </span>
+                  ) : null}
                 </div>
+                {quickViewProduct.sourceUrl ? (
+                  <div className="pt-1">
+                    <a
+                      href={quickViewProduct.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#14532D] underline hover:text-emerald-700"
+                    >
+                      {isAr
+                        ? `التحقق من السعر في ${quickViewProduct.retailerDomain} ↗`
+                        : `Verify listing at ${quickViewProduct.retailerDomain} ↗`}
+                    </a>
+                  </div>
+                ) : null}
               </div>
 
               {/* Price and Add/Stepper in Modal */}
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-slate-400 block">{isAr ? "السعر الإجمالي" : "Price"}</span>
-                  <span className="text-2xl font-black text-slate-900">
-                    {quickViewProduct.price.toFixed(2)}{" "}
-                    <span className="text-xs font-bold text-slate-500">{isAr ? "ر.س" : "SAR"}</span>
+                  <span className="text-xs text-slate-400 block">
+                    {quickViewProduct.priceStatus === "VERIFIED"
+                      ? isAr ? "سعر المتجر الموثق" : "Verified Retail Price"
+                      : quickViewProduct.priceStatus === "UNAVAILABLE"
+                        ? isAr ? "غير متاح" : "Unavailable"
+                        : isAr ? "سعر غير موثق" : "Unverified Price"}
                   </span>
+                  {quickViewProduct.priceStatus === "UNAVAILABLE" || quickViewProduct.price <= 0 ? (
+                    <span className="text-base font-bold text-slate-500">
+                      {isAr ? "السعر غير متوفر" : "Price unavailable"}
+                    </span>
+                  ) : (
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-black text-slate-900">
+                        {quickViewProduct.price.toFixed(2)}{" "}
+                        <span className="text-xs font-bold text-slate-500">{isAr ? "ر.س" : "SAR"}</span>
+                      </span>
+                      {quickViewProduct.originalPrice && quickViewProduct.originalPrice > quickViewProduct.price ? (
+                        <span className="text-xs text-slate-400 line-through">
+                          {quickViewProduct.originalPrice.toFixed(2)} {isAr ? "ر.س" : "SAR"}
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
 
                 <div>
                   {getProductQty(quickViewProduct.id) === 0 ? (
                     <button
                       onClick={() => addToCart(quickViewProduct)}
-                      className="px-6 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#166534] text-white font-bold text-sm active:scale-95 transition-all cursor-pointer"
+                      disabled={!quickViewProduct.inStock || quickViewProduct.priceStatus === "UNAVAILABLE" || quickViewProduct.price <= 0}
+                      className="px-6 py-2.5 rounded-xl bg-[#14532D] hover:bg-[#166534] disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-sm active:scale-95 transition-all cursor-pointer"
                     >
                       {isAr ? "أضف للسلة" : "Add to Cart"}
                     </button>
@@ -1065,11 +1106,11 @@ export function CommercialMarketplace() {
             <div className="p-3.5 rounded-2xl bg-[#FAF9F6] border border-[#EFECE6] text-xs text-slate-600 space-y-1.5 text-start">
               <div className="flex justify-between">
                 <span>{isAr ? "الوجهة:" : "Destination:"}</span>
-                <span className="font-bold text-slate-800">{isAr ? "حي العليا، الرياض" : "Al Olaya, Riyadh"}</span>
+                <span className="font-bold text-slate-800">{isAr ? "جدة وجميع أنحاء السعودية" : "Jeddah & All Over Saudi Arabia"}</span>
               </div>
               <div className="flex justify-between">
                 <span>{isAr ? "الوقت المتوقع:" : "Estimated Arrival:"}</span>
-                <span className="font-bold text-emerald-600">10-15 {isAr ? "دقيقة" : "minutes"}</span>
+                <span className="font-bold text-emerald-600">15–45 {isAr ? "دقيقة" : "minutes"}</span>
               </div>
               <div className="flex justify-between">
                 <span>{isAr ? "التغليف الصديق للبيئة:" : "Eco-Packaging:"}</span>
@@ -1114,7 +1155,7 @@ export function CommercialMarketplace() {
             <span>·</span>
             <span>{isAr ? "الدفع عند الاستلام" : "Cash on Delivery (COD)"}</span>
             <span>·</span>
-            <span>{isAr ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia"}</span>
+            <span>{isAr ? "في جميع أنحاء المملكة العربية السعودية" : "All Over Saudi Arabia"}</span>
           </div>
         </div>
       </footer>

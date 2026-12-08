@@ -13,7 +13,7 @@
 NEEDIT is built on a modern, unified JavaScript/TypeScript full-stack architecture powered by **Next.js 16 (App Router)** and **React 19**. It features a **dual-engine data persistence layer** that operates transparently with **MongoDB Atlas** in production and an atomic file-backed JSON engine as an offline-first fallback.
 
 The platform coordinates real-time transactions across four dedicated user roles:
-1. **Customers:** Search catalog, voice search, live order tracking, digital payments, cart recovery.
+1. **Customers:** Search catalog, voice search, live order tracking, cash on delivery, cart recovery.
 2. **Merchants (Partners):** Live order fulfillment (accept/prep/ready), stock management, settlement ledger.
 3. **Couriers (Staff):** Real-time GPS order dispatch, location broadcasting, route guidance.
 4. **Administrators:** Live Riyadh operations console, catalog CRUD, user/staff roster, financial auditing.
@@ -38,8 +38,7 @@ flowchart TD
         FallbackStore[("data/needit.json (Local Fallback)")]
     end
 
-    subgraph ThirdParty["External Services & Gateways"]
-        Moyasar["Moyasar Payment Gateway (Mada, Apple Pay)"]
+    subgraph ThirdParty["External Services"]
         Mailjet["Mailjet Transactional Mail API"]
         MapEngine["MapLibre GL + OpenFreeMap / Geoapify"]
         WebPush["Web Push Protocol (VAPID)"]
@@ -82,7 +81,7 @@ flowchart TD
 | **Authorization (RBAC)** | Custom Guard Middleware | 4 distinct access levels: `CUSTOMER`, `MERCHANT`, `ADMIN`, `COURIER`. |
 | **Push Notifications** | **web-push v3.6.7** | W3C Web Push protocol via VAPID keys, Service Worker (`public/sw.js`), supporting instant order status alerts. |
 | **Email Gateway** | **Mailjet API v3.1 + Nodemailer v10** | Dual-provider email dispatcher for order receipts, order invoices, and secure SHA-256 password resets. |
-| **Payment Gateway** | **Moyasar API** | SAMA-approved Saudi payment gateway supporting Mada, Apple Pay, Visa, and Mastercard with an internal zero-config Sandbox Engine. |
+| **Payments** | **Cash on Delivery** | No online gateway or API keys. Assigned couriers confirm cash collection with an atomic order update and embedded audit trail. |
 | **Background Automation** | **In-Memory Job Engine (`jobs.ts`)** | Automated cart abandonment reminders, promotional notification de-duplication, and sequence management. |
 
 ---
@@ -141,7 +140,7 @@ erDiagram
         string courierId FK
         string status "11 statuses"
         number totalHalalas
-        string paymentMethod "COD | CARD"
+        string paymentMethod "COD (legacy methods retained in history)"
         string cardLast4
         number courierLat
         number courierLng
@@ -181,7 +180,7 @@ NEEDIT compiles to a native Android application using **Capacitor 8**:
 
 ## 6. Security, Compliance & Saudi Standards
 
-* **Payment Compliance (PCI-DSS):** Raw credit card numbers and CVVs are **never stored** in MongoDB. Only `paymentMethod` and `cardLast4` are saved.
+* **Payment security:** New orders use COD/PENDING. Only the assigned courier can confirm exact cash collection. Payment and order history are retained; card data is not collected by checkout.
 * **Saudi Localization:** Currency rendered in Saudi Riyals (SAR / ر.س), halalas-based monetary calculations (`priceHalalas`) to avoid floating-point math errors.
 * **Legal Regulatory Pages:**
   * `/terms`: Saudi E-Commerce Law compliant Terms of Service.

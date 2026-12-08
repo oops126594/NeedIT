@@ -227,8 +227,8 @@ const simLogic = `
       }
 
       const msg = simLocale === 'ar'
-        ? \`🚀 تم تأكيد طلبك الفوري!\\nالأصناف: \${totalCount}\\nالمجموع: \${totalPrice.toFixed(2)} ر.س\\nالتوصيل خلال 10-15 دقيقة إلى العليا، الرياض.\`
-        : \`🚀 Instant Order Confirmed!\\nItems: \${totalCount}\\nTotal: \${totalPrice.toFixed(2)} SAR\\nDelivering in 10-15 minutes to Al Olaya, Riyadh.\`;
+        ? \`🚀 تم تأكيد طلبك الفوري!\\nالأصناف: \${totalCount}\\nالمجموع: \${totalPrice.toFixed(2)} ر.س\\nالتوصيل خلال 10-15 دقيقة في جميع أنحاء المملكة العربية السعودية.\`
+        : \`🚀 Instant Order Confirmed!\\nItems: \${totalCount}\\nTotal: \${totalPrice.toFixed(2)} SAR\\nDelivering in 10-15 minutes all over Saudi Arabia.\`;
       
       alert(msg);
       simCart = {};

@@ -334,10 +334,10 @@ async function run() {
         kind: "HOME_DELIVERY",
         subtype: "PARCEL",
         pickup: {
-          label: "King Fahd Library, Riyadh",
-          district: "Al Olaya",
-          lat: 24.6881,
-          lng: 46.6853,
+          label: "Tahlia Street, Jeddah",
+          district: "Al Hamra",
+          lat: 21.5433,
+          lng: 39.1728,
         },
         dropoff: {
           label: "Apartment 4B, Salahuddin St",

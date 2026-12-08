@@ -35,22 +35,26 @@ export function useOrderAlerts(local: AppNotification[], locale: AppLocale) {
   const primed = useRef(false);
 
   const pull = useCallback(async () => {
-    const response = await fetch("/api/notifications");
-    if (response.status === 401) {
-      setSignedIn(false);
-      setServer([]);
-      return;
+    try {
+      const response = await fetch("/api/notifications");
+      if (response.status === 401) {
+        setSignedIn(false);
+        setServer([]);
+        return;
+      }
+      if (!response.ok) return;
+      const data = (await response.json()) as { notifications: AppNotification[] };
+      setSignedIn(true);
+      if (primed.current) {
+        const fresh = data.notifications.find((note) => !note.read && !seen.current.has(note.id));
+        if (fresh) setBanner(fresh);
+      }
+      for (const note of data.notifications) seen.current.add(note.id);
+      primed.current = true;
+      setServer(data.notifications);
+    } catch {
+      // Ignore transient network errors during background alert polling.
     }
-    if (!response.ok) return;
-    const data = (await response.json()) as { notifications: AppNotification[] };
-    setSignedIn(true);
-    if (primed.current) {
-      const fresh = data.notifications.find((note) => !note.read && !seen.current.has(note.id));
-      if (fresh) setBanner(fresh);
-    }
-    for (const note of data.notifications) seen.current.add(note.id);
-    primed.current = true;
-    setServer(data.notifications);
   }, []);
 
 

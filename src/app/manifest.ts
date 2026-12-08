@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "NEEDIT - Delivery & Courier",
     short_name: "NEEDIT",
-    description: "Instant on-demand neighborhood delivery and courier services in Riyadh",
+    description: "Instant on-demand delivery and courier services all over Saudi Arabia",
     start_url: "/en",
     display: "standalone",
     background_color: "#0f172a",

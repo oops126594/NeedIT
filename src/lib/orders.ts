@@ -1,5 +1,5 @@
 import { getProduct, getStore } from "@/lib/catalog";
-import { DELIVERY_FEE_HALALAS, lineTotal } from "@/lib/money";
+import { calculateDeliveryFee, lineTotal } from "@/lib/money";
 import type { CartLine, CustomerOrder, OrderStatus, Product, Store } from "@/lib/types";
 
 export const MAX_QUANTITY = 8;
@@ -95,6 +95,6 @@ export function summarizeCart(lines: CartLine[], catalog?: CatalogSource): CartS
   const storeId = detailed[0]?.product.storeId;
   const store = storeId ? (findStore(storeId, catalog) ?? null) : null;
   const subtotal = detailed.reduce((sum, item) => sum + item.lineHalalas, 0);
-  const delivery = detailed.length > 0 ? DELIVERY_FEE_HALALAS : 0;
+  const delivery = detailed.length > 0 ? calculateDeliveryFee(subtotal) : 0;
   return { store, detailed, subtotal, delivery, total: subtotal + delivery };
 }

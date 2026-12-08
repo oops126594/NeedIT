@@ -1,18 +1,21 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import { PaymentDetails } from "@/components/payment-details";
 import { formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import { useShop } from "@/components/shop-provider";
 import { primaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
-import type { OrderStatus } from "@/lib/types";
+import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/types";
 import type { ServiceRequest } from "@/lib/service-types";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 type ListedOrder = {
+  paymentMethod?: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   id: string;
   status: OrderStatus;
   storeName: { ar: string; en: string };
@@ -65,6 +68,8 @@ export function OrderHistory() {
       storeName: order.storeName,
       totalHalalas: order.totalHalalas,
       createdAt: order.createdAt,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
     })),
   ];
 
@@ -98,6 +103,7 @@ export function OrderHistory() {
         <ul className="flex flex-col gap-3.5">
           {rows.map((order) => (
             <li key={order.id}>
+              <PaymentDetails order={order} locale={locale} showHistory={false} />
               <Link
                 href={`/orders/${order.id}`}
                 className="group block rounded-2xl border border-[#EAEFEA] bg-white p-4 shadow-[0_2px_8px_rgba(20,83,45,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#14532D] hover:shadow-md"

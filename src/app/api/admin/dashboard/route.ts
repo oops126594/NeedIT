@@ -1,3 +1,4 @@
+import { summarizeCod } from "@/lib/payments";
 import { currentUser } from "@/lib/current-user";
 import { listAllServiceRequests, listAllUsers, listCustomers, listOrders, listSupportTickets, readCatalog } from "@/lib/records";
 
@@ -45,7 +46,7 @@ export async function GET() {
       stores: catalog.stores.length,
       products: catalog.products.length,
     },
-    billing: { orderValueHalalas, serviceValueHalalas, deliveryFeesHalalas, serviceFeesHalalas },
+    billing: { ...summarizeCod(orders), orderValueHalalas, serviceValueHalalas, deliveryFeesHalalas, serviceFeesHalalas },
     costs: { ...costs, estimatedMonthlyCostHalalas },
   });
 }

@@ -1,15 +1,13 @@
 import { PRODUCTS, STORES } from "@/lib/catalog";
 import { courierBase, haversineKm, storePoint } from "@/lib/geo";
-import { isMoyasarConfigured, verifyMoyasarPayment } from "@/lib/moyasar";
 import { PILOT_ADMIN, PILOT_COURIERS, PILOT_PASSWORD } from "@/lib/pilot-accounts";
-import { DELIVERY_FEE_HALALAS, lineTotal } from "@/lib/money";
+import { calculateDeliveryFee, isProductPurchasable, lineTotal } from "@/lib/money";
 import { formatOrderId } from "@/lib/orders";
 import type {
   DeliveryAddress,
   OrderStatus,
   PaymentMethod,
   PaymentRecord,
-  PaymentStatus,
   Product,
   SavedOrder,
   StockStatus,
@@ -127,9 +125,9 @@ type FileShape = {
   payments?: PaymentRecord[];
 };
 
-const FILE_PATH = path.join(process.cwd(), "data", "needit.json");
+const FILE_PATH = path.join(process.env.NEEDIT_DATA_DIR || path.join(process.cwd(), "data"), "needit.json");
 
-const CONNECT_GENERATION = 5;
+const CONNECT_GENERATION = 6;
 
 const globalStore = globalThis as unknown as {
   mongo?: Db;
@@ -352,7 +350,7 @@ async function seedFile(): Promise<void> {
     const deletedProductIds = new Set(data.deletedProductIds ?? []);
     data.stores.push(...STORES.filter((store) => !storeIds.has(store.id)));
     data.products.push(...PRODUCTS.filter((product) => !productIds.has(product.id) && !deletedProductIds.has(product.id)));
-    await ensurePilotUsers(data.users, async (user) => {
+    if (process.env.DISABLE_PILOT_SEED !== "true") await ensurePilotUsers(data.users, async (user) => {
       data.users.push(user);
     });
   });
@@ -386,9 +384,26 @@ async function importFileDatabase(db: Db): Promise<boolean> {
 
 async function seedMongo(db: Db): Promise<void> {
   const stores = db.collection<Store>("stores");
+  const seenStoreIds = new Set<string>();
+  const duplicateStoreObjectIds = [];
+  for (const doc of await stores.find({}, { projection: { _id: 1, id: 1 } }).toArray()) {
+    if (seenStoreIds.has(doc.id)) {
+      duplicateStoreObjectIds.push(doc._id);
+    } else {
+      seenStoreIds.add(doc.id);
+    }
+  }
+  if (duplicateStoreObjectIds.length > 0) {
+    await stores.deleteMany({ _id: { $in: duplicateStoreObjectIds } });
+  }
+  await stores.createIndex({ id: 1 }, { unique: true });
   const users = db.collection<UserRecord>("users");
   await users.createIndex({ email: 1 }, { unique: true });
   await db.collection("orders").createIndex({ id: 1 }, { unique: true });
+  await db.collection("counters").createIndex({ name: 1 }, { unique: true });
+  await db.collection("orders").createIndex({ customerId: 1, checkoutRequestId: 1 }, {
+    unique: true, partialFilterExpression: { checkoutRequestId: { $type: "string" } },
+  });
   await db.collection("payments").createIndex({ id: 1 }, { unique: true });
   await db.collection("payments").createIndex({ orderId: 1 });
   await db.collection("searches").createIndex({ createdAt: -1 });
@@ -483,6 +498,9 @@ export type MerchantProductPatch = {
   imageUrl?: string | null;
   priceHalalas?: number;
   originalPriceHalalas?: number | null;
+  sourceUrl?: string | null;
+  variant?: { en: string; ar: string } | null;
+  priceStatus?: "VERIFIED" | "UNVERIFIED" | "UNAVAILABLE";
 };
 
 export async function updateMerchantProduct(
@@ -491,6 +509,16 @@ export async function updateMerchantProduct(
   patch: MerchantProductPatch,
 ): Promise<Product | null> {
   const updatedAt = new Date().toISOString();
+  const nextStatus =
+    patch.priceStatus ??
+    (patch.priceHalalas !== undefined
+      ? patch.priceHalalas <= 0
+        ? "UNAVAILABLE"
+        : patch.sourceUrl
+          ? "VERIFIED"
+          : "UNVERIFIED"
+      : undefined);
+
   if ((await mode()) === "mongo" && globalStore.mongo) {
     const products = globalStore.mongo.collection<Product>("products");
     const $set: Record<string, unknown> = { inventoryUpdatedAt: updatedAt };
@@ -498,7 +526,16 @@ export async function updateMerchantProduct(
 
     if (patch.stock !== undefined) $set.stock = patch.stock;
     if (patch.priceHalalas !== undefined) $set.priceHalalas = patch.priceHalalas;
+    if (nextStatus !== undefined) $set.priceStatus = nextStatus;
 
+    if (patch.sourceUrl !== undefined) {
+      if (patch.sourceUrl) $set.sourceUrl = patch.sourceUrl;
+      else $unset.sourceUrl = "";
+    }
+    if (patch.variant !== undefined) {
+      if (patch.variant) $set.variant = patch.variant;
+      else $unset.variant = "";
+    }
     if (patch.imageUrl !== undefined) {
       if (patch.imageUrl) $set.imageUrl = patch.imageUrl;
       else $unset.imageUrl = "";
@@ -527,6 +564,15 @@ export async function updateMerchantProduct(
     if (!product) return null;
     if (patch.stock !== undefined) product.stock = patch.stock;
     if (patch.priceHalalas !== undefined) product.priceHalalas = patch.priceHalalas;
+    if (nextStatus !== undefined) product.priceStatus = nextStatus;
+    if (patch.sourceUrl !== undefined) {
+      if (patch.sourceUrl) product.sourceUrl = patch.sourceUrl;
+      else delete product.sourceUrl;
+    }
+    if (patch.variant !== undefined) {
+      if (patch.variant) product.variant = patch.variant;
+      else delete product.variant;
+    }
     if (patch.imageUrl !== undefined) {
       if (patch.imageUrl) product.imageUrl = patch.imageUrl;
       else delete product.imageUrl;
@@ -558,6 +604,9 @@ export async function createCatalogProduct(input: AdminProductInput): Promise<Pr
   if (!catalog.stores.some((store) => store.id === input.storeId)) return "store-missing";
   const product: Product = {
     ...input,
+    priceStatus:
+      input.priceStatus ??
+      (input.priceHalalas <= 0 ? "UNAVAILABLE" : input.sourceUrl ? "VERIFIED" : "UNVERIFIED"),
     id: `admin-${input.categoryId}-${randomUUID()}`,
     inventoryUpdatedAt: new Date().toISOString(),
   };
@@ -577,7 +626,14 @@ export async function updateCatalogProduct(
 ): Promise<Product | "store-missing" | null> {
   const catalog = await readCatalog();
   if (!catalog.stores.some((store) => store.id === input.storeId)) return "store-missing";
-  const product: Product = { ...input, id: productId, inventoryUpdatedAt: new Date().toISOString() };
+  const product: Product = {
+    ...input,
+    priceStatus:
+      input.priceStatus ??
+      (input.priceHalalas <= 0 ? "UNAVAILABLE" : input.sourceUrl ? "VERIFIED" : "UNVERIFIED"),
+    id: productId,
+    inventoryUpdatedAt: new Date().toISOString(),
+  };
   if ((await mode()) === "mongo" && globalStore.mongo) {
     const result = await globalStore.mongo.collection<Product>("products").findOneAndReplace(
       { id: productId }, product, { returnDocument: "after" },
@@ -715,45 +771,12 @@ export async function findUserById(id: string): Promise<PublicUser | null> {
   return user ? publicUser(user) : null;
 }
 
-async function resolveVerifiedPayment(
-  paymentId: string | undefined,
-  customerId: string,
-  expectedAmountHalalas: number,
-): Promise<PaymentRecord | null> {
-  if (!paymentId) return null;
-  const payment = await getPaymentRecord(paymentId);
-  if (!payment || payment.customerId !== customerId) return null;
-  if (payment.orderId !== "PENDING" || payment.amountHalalas !== expectedAmountHalalas) return null;
-
-  if (payment.status === "PENDING" && payment.moyasarId) {
-    const verified = await verifyMoyasarPayment(payment.moyasarId);
-    const moyasarPaid = Boolean(
-      verified &&
-        verified.status === "paid" &&
-        verified.currency?.toUpperCase() === "SAR" &&
-        (!isMoyasarConfigured() || verified.amount === expectedAmountHalalas),
-    );
-    if (moyasarPaid && verified) {
-      const updated = await updatePaymentRecord(payment.id, {
-        status: "PAID",
-        paidAt: Date.now(),
-        feeHalalas: verified.fee,
-      });
-      if (updated) return updated;
-    }
-  }
-
-  return payment.status === "PAID" ? payment : null;
-}
-
 export async function createSavedOrder(input: {
   customer: PublicUser;
   lines: { productId: string; quantity: number }[];
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
-  paymentId?: string;
-  paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
-  cardLast4?: string;
+  checkoutRequestId?: string;
   tipHalalas?: number;
   ecoDelivery?: boolean;
   noPlastic?: boolean;
@@ -762,8 +785,18 @@ export async function createSavedOrder(input: {
   carbonSavedGrams?: number;
 }): Promise<
   | { ok: true; order: SavedOrder }
-  | { ok: false; reason: "empty" | "mixed" | "closed" | "unavailable" | "payment-unverified" }
+  | { ok: false; reason: "empty" | "mixed" | "closed" | "unavailable" | "payment-disabled" | "idempotency-conflict" }
 > {
+  if (input.paymentMethod !== "COD") return { ok: false, reason: "payment-disabled" };
+  const checkoutRequestId = input.checkoutRequestId || randomUUID();
+  const checkoutRequestHash = createHash("sha256").update(JSON.stringify({
+    lines: input.lines, address: input.address, tip: input.tipHalalas ?? 0,
+    eco: !!input.ecoDelivery, noPlastic: !!input.noPlastic, packaging: !!input.ecoPackaging,
+    digital: !!input.digitalReceiptOnly,
+  })).digest("hex");
+  const prior = (await listOrders({ customerId: input.customer.id })).find(o => o.checkoutRequestId === checkoutRequestId);
+  if (prior) return prior.checkoutRequestHash === checkoutRequestHash
+    ? { ok: true, order: prior } : { ok: false, reason: "idempotency-conflict" };
   const catalog = await readCatalog();
   const detailed = input.lines.flatMap((line) => {
     const product = catalog.products.find((item) => item.id === line.productId);
@@ -777,21 +810,16 @@ export async function createSavedOrder(input: {
   if (!store || !store.isOpen) return { ok: false, reason: "closed" };
   if (detailed.some((item) => item.product.stock === "OUT_OF_STOCK")) return { ok: false, reason: "unavailable" };
 
+  if (detailed.some((item) => !isProductPurchasable(item.product))) {
+    throw new Error("UNAVAILABLE_PRODUCT");
+  }
   const subtotal = detailed.reduce((sum, item) => sum + lineTotal(item.product.priceHalalas, item.quantity), 0);
   const now = Date.now();
   const calculatedCarbonGrams =
     input.carbonSavedGrams ??
     ((input.ecoDelivery ? 350 : 0) + (input.noPlastic ? 50 : 0) + (input.ecoPackaging ? 40 : 0));
-  const deliveryFee = input.ecoDelivery ? Math.max(0, DELIVERY_FEE_HALALAS - 200) : DELIVERY_FEE_HALALAS;
+  const deliveryFee = calculateDeliveryFee(subtotal, { ecoDelivery: input.ecoDelivery });
   const expectedTotalHalalas = subtotal + deliveryFee + (input.tipHalalas ?? 0);
-
-  let verifiedPayment: PaymentRecord | null = null;
-  if (input.paymentMethod !== "COD") {
-    verifiedPayment = await resolveVerifiedPayment(input.paymentId, input.customer.id, expectedTotalHalalas);
-    if (!verifiedPayment) {
-      return { ok: false, reason: "payment-unverified" };
-    }
-  }
 
   const build = (sequence: number): SavedOrder => ({
     id: formatOrderId(sequence),
@@ -813,13 +841,14 @@ export async function createSavedOrder(input: {
     tipHalalas: input.tipHalalas,
     totalHalalas: expectedTotalHalalas,
     address: input.address,
-    paymentMethod: input.paymentMethod,
-    paymentStatus: input.paymentMethod === "COD" ? "PENDING" : "PAID",
-    paymentGateway: input.paymentMethod === "COD" ? "COD" : (verifiedPayment?.gateway ?? "MOYASAR"),
-    paymentId: input.paymentMethod === "COD" ? undefined : verifiedPayment?.id,
-    paymentCardBrand: verifiedPayment?.cardBrand ?? input.paymentCardBrand,
-    paidAt: input.paymentMethod === "COD" ? undefined : (verifiedPayment?.paidAt ?? now),
-    cardLast4: verifiedPayment?.cardLast4 ?? input.cardLast4,
+    paymentMethod: "COD",
+    paymentStatus: "PENDING",
+    paymentGateway: "COD",
+    checkoutRequestId,
+    checkoutRequestHash,
+    revision: 0,
+    history: [{ id: randomUUID(), kind: "CREATED", at: now, actorId: input.customer.id,
+      actorRole: "CUSTOMER", toStatus: "PLACED", toPaymentStatus: "PENDING", amountHalalas: expectedTotalHalalas }],
     etaMinMinutes: input.ecoDelivery ? store.deliveryMinMinutes + 10 : store.deliveryMinMinutes,
     etaMaxMinutes: input.ecoDelivery ? store.deliveryMaxMinutes + 15 : store.deliveryMaxMinutes,
     status: "PLACED",
@@ -832,19 +861,8 @@ export async function createSavedOrder(input: {
 
   if ((await mode()) === "mongo" && globalStore.mongo) {
     const db = globalStore.mongo;
-    if (verifiedPayment) {
-      const claimed = await db.collection<PaymentRecord>("payments").findOneAndUpdate(
-        { id: verifiedPayment.id, customerId: input.customer.id, orderId: "PENDING", status: "PAID" },
-        { $set: { orderId: "CLAIMING" } },
-        { returnDocument: "after" },
-      );
-      if (!claimed) return { ok: false, reason: "payment-unverified" };
-    }
-
     const counters = db.collection<{ name: string; seq: number }>("counters");
-    if (!(await counters.findOne({ name: "order" }))) {
-      await counters.insertOne({ name: "order", seq: 122 });
-    }
+    await counters.updateOne({ name: "order" }, { $setOnInsert: { name: "order", seq: 122 } }, { upsert: true });
     const counter = await counters.findOneAndUpdate(
       { name: "order" },
       { $inc: { seq: 1 } },
@@ -853,47 +871,32 @@ export async function createSavedOrder(input: {
     const order = build(counter?.seq ?? 123);
     try {
       await db.collection<SavedOrder>("orders").insertOne(order);
-      if (verifiedPayment) {
-        await db.collection<PaymentRecord>("payments").updateOne(
-          { id: verifiedPayment.id },
-          { $set: { orderId: order.id } },
-        );
-      }
     } catch (err) {
-      if (verifiedPayment) {
-        await db.collection<PaymentRecord>("payments").updateOne(
-          { id: verifiedPayment.id, orderId: "CLAIMING" },
-          { $set: { orderId: "PENDING" } },
-        );
-      }
-      throw err;
+      // The unique customer/request index resolves concurrent checkout retries.
+      if ((err as { code?: number }).code !== 11000) throw err;
+      const existing = await db.collection<SavedOrder>("orders").findOne({ customerId: input.customer.id, checkoutRequestId });
+      if (!existing || existing.checkoutRequestHash !== checkoutRequestHash) return { ok: false, reason: "idempotency-conflict" };
+      return { ok: true, order: stripId(existing) as SavedOrder };
     }
     scheduleAlert(order);
     scheduleReceipt(order);
     return { ok: true, order };
   }
 
-  const order = await withFile(async (data) => {
-    if (verifiedPayment) {
-      const payment = data.payments?.find(
-        (p) => p.id === verifiedPayment.id && p.customerId === input.customer.id && p.orderId === "PENDING" && p.status === "PAID",
-      );
-      if (!payment) return null;
-      data.orderSeq += 1;
-      const saved = build(data.orderSeq);
-      payment.orderId = saved.id;
-      data.orders.unshift(saved);
-      return saved;
-    }
+  const result = await withFile(async (data) => {
+    const existing = data.orders.find(o => o.customerId === input.customer.id && o.checkoutRequestId === checkoutRequestId);
+    if (existing) return existing.checkoutRequestHash === checkoutRequestHash ? { order: existing, created: false } : null;
     data.orderSeq += 1;
     const saved = build(data.orderSeq);
     data.orders.unshift(saved);
-    return saved;
+    return { order: saved, created: true };
   });
-  if (!order) return { ok: false, reason: "payment-unverified" };
-  scheduleAlert(order);
-  scheduleReceipt(order);
-  return { ok: true, order };
+  if (!result) return { ok: false, reason: "idempotency-conflict" };
+  if (result.created) {
+    scheduleAlert(result.order);
+    scheduleReceipt(result.order);
+  }
+  return { ok: true, order: result.order };
 }
 
 export async function listOrders(filter: { customerId?: string; storeId?: string }): Promise<SavedOrder[]> {
@@ -939,13 +942,14 @@ export async function merchantMove(
   orderId: string,
   storeId: string,
   action: string,
+  actor?: PublicUser,
 ): Promise<SavedOrder | null> {
   const move = MERCHANT_MOVES[action];
   if (!move) return null;
   return changeOrder(orderId, (order) => {
     if (order.storeId !== storeId || !move.from.includes(order.status)) return null;
     return { ...order, status: move.to, updatedAt: Date.now() };
-  });
+  }, actor);
 }
 
 const COURIER_ACTIVE = new Set<OrderStatus>(["COURIER_ASSIGNED", "PICKED_UP", "OUT_FOR_DELIVERY"]);
@@ -996,7 +1000,7 @@ function withCourier(order: SavedOrder, courier: UserRecord): SavedOrder {
   };
 }
 
-export async function advanceDelivery(orderId: string): Promise<SavedOrder | null> {
+export async function advanceDelivery(orderId: string, actor?: PublicUser): Promise<SavedOrder | null> {
   const current = await findOrder(orderId);
   if (!current) return null;
   const nextStatus = DELIVERY_MOVES[current.status];
@@ -1012,7 +1016,7 @@ export async function advanceDelivery(orderId: string): Promise<SavedOrder | nul
     if (order.status !== current.status) return null;
     const next: SavedOrder = { ...order, status: nextStatus, updatedAt: Date.now() };
     return courier && !next.courierId ? withCourier(next, courier) : next;
-  });
+  }, actor);
 }
 
 export async function courierJobs(courierId: string): Promise<{ open: SavedOrder[]; mine: SavedOrder[] }> {
@@ -1046,7 +1050,7 @@ export async function claimDelivery(
       carbonSavedGrams: (order.carbonSavedGrams ?? 0) + bonusCarbon,
       updatedAt: Date.now(),
     };
-  });
+  }, courier);
 }
 
 const COURIER_MOVES: Record<string, { from: OrderStatus; to: OrderStatus }> = {
@@ -1061,7 +1065,22 @@ export async function courierMove(orderId: string, courierId: string, action: st
   return changeOrder(orderId, (order) => {
     if (order.courierId !== courierId || order.status !== move.from) return null;
     return { ...order, status: move.to, updatedAt: Date.now() };
-  });
+  }, { id: courierId, role: "COURIER" });
+}
+
+export async function confirmCashCollection(orderId: string, actor: PublicUser, amountHalalas: number): Promise<SavedOrder | null> {
+  if (actor.role !== "COURIER" || !Number.isSafeInteger(amountHalalas) || amountHalalas <= 0) return null;
+  return changeOrder(orderId, order => {
+    if (order.courierId !== actor.id || order.paymentMethod !== "COD" ||
+        !["OUT_FOR_DELIVERY", "DELIVERED"].includes(order.status) || amountHalalas !== order.totalHalalas) return null;
+    if (order.paymentStatus === "PAID") {
+      return order.cashCollectedBy === actor.id && order.cashCollectedHalalas === amountHalalas ? order : null;
+    }
+    if (order.paymentStatus && order.paymentStatus !== "PENDING") return null;
+    const now = Date.now();
+    return { ...order, paymentStatus: "PAID", paidAt: now, cashCollectedAt: now,
+      cashCollectedBy: actor.id, cashCollectedHalalas: amountHalalas, updatedAt: now };
+  }, actor);
 }
 
 export async function courierLocate(
@@ -1089,22 +1108,27 @@ export async function updateCustomerDelivery(
   if (!current || current.customerId !== customerId) return null;
   if (!CUSTOMER_CAN_EDIT.has(current.status)) return "closed";
   return changeOrder(orderId, (order) => {
-    if (order.customerId !== customerId || !CUSTOMER_CAN_EDIT.has(order.status)) return null;
+    if (order.customerId !== customerId || !CUSTOMER_CAN_EDIT.has(order.status) ||
+        (patch.tipHalalas !== undefined && order.paymentStatus === "PAID")) return null;
     return {
       ...order,
       address: patch.address ?? order.address,
       alternatePhone: patch.alternatePhone === undefined ? order.alternatePhone : patch.alternatePhone || undefined,
       tipHalalas: patch.tipHalalas ?? order.tipHalalas,
+      totalHalalas: order.subtotalHalalas + order.deliveryFeeHalalas + (patch.tipHalalas ?? order.tipHalalas ?? 0),
       updatedAt: Date.now(),
     };
-  });
+  }, { id: customerId, role: "CUSTOMER" });
 }
 
 export async function cancelSavedOrder(orderId: string, customerId: string): Promise<SavedOrder | "too-late" | null> {
   const current = await findOrder(orderId);
   if (!current || current.customerId !== customerId) return null;
   if (current.status !== "PLACED" && current.status !== "ACCEPTED") return "too-late";
-  return changeOrder(orderId, (order) => ({ ...order, status: "CANCELLED", updatedAt: Date.now() }));
+  return changeOrder(orderId, (order) => {
+    if (order.customerId !== customerId || !["PLACED", "ACCEPTED"].includes(order.status)) return null;
+    return { ...order, status: "CANCELLED", updatedAt: Date.now() };
+  }, { id: customerId, role: "CUSTOMER" });
 }
 
 export async function rateSavedOrder(
@@ -1122,23 +1146,47 @@ export async function rateSavedOrder(
 async function changeOrder(
   orderId: string,
   update: (order: SavedOrder) => SavedOrder | null,
+  actor?: Pick<PublicUser, "id" | "role">,
 ): Promise<SavedOrder | null> {
+  const prepare = (current: SavedOrder): SavedOrder | null => {
+    const next = update(current);
+    if (!next) return null;
+    const statusChanged = current.status !== next.status;
+    const paymentChanged = current.paymentStatus !== next.paymentStatus;
+    const amountChanged = current.totalHalalas !== next.totalHalalas;
+    if (actor && (statusChanged || paymentChanged || amountChanged)) {
+      next.history = [...(current.history ?? []), {
+        id: randomUUID(), at: Date.now(), actorId: actor.id, actorRole: actor.role,
+        kind: paymentChanged ? "CASH_COLLECTED" : statusChanged ? "STATUS_CHANGED" : "AMOUNT_CHANGED",
+        fromStatus: current.status, toStatus: next.status,
+        fromPaymentStatus: current.paymentStatus ?? "PENDING", toPaymentStatus: next.paymentStatus ?? "PENDING",
+        amountHalalas: next.totalHalalas,
+      }];
+    }
+    return { ...next, revision: (current.revision ?? 0) + 1 };
+  };
   if ((await mode()) === "mongo" && globalStore.mongo) {
     const orders = globalStore.mongo.collection<SavedOrder>("orders");
-    const current = await orders.findOne({ id: orderId });
-    if (!current) return null;
-    const before = (stripId(current) as SavedOrder).status;
-    const next = update(stripId(current) as SavedOrder);
-    if (!next) return null;
-    await orders.updateOne({ id: orderId }, { $set: next });
-    if (next.status !== before) scheduleAlert(next);
-    return next;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const doc = await orders.findOne({ id: orderId });
+      if (!doc) return null;
+      const current = stripId(doc) as SavedOrder;
+      const next = prepare(current);
+      if (!next) return null;
+      const result = await orders.updateOne({ id: orderId,
+        revision: current.revision === undefined ? { $exists: false } : current.revision,
+      }, { $set: next });
+      if (!result.matchedCount) continue;
+      if (next.status !== current.status) scheduleAlert(next);
+      return next;
+    }
+    return null;
   }
-  const changed = await withFile(async (data) => {
-    const index = data.orders.findIndex((order) => order.id === orderId);
+  const changed = await withFile(async data => {
+    const index = data.orders.findIndex(order => order.id === orderId);
     const current = data.orders[index];
     if (!current) return null;
-    const next = update(current);
+    const next = prepare(current);
     if (!next) return null;
     data.orders[index] = next;
     return { next, alert: next.status !== current.status };
@@ -1588,43 +1636,13 @@ export async function updateSupportTicketStatus(
   });
 }
 
-export async function createPaymentRecord(payment: PaymentRecord): Promise<PaymentRecord> {
-  if ((await mode()) === "mongo" && globalStore.mongo) {
-    await globalStore.mongo.collection<PaymentRecord>("payments").insertOne(payment);
-    return payment;
-  }
-  return withFile(async (data) => {
-    if (!data.payments) data.payments = [];
-    data.payments.push(payment);
-    return payment;
-  });
-}
-
 export async function getPaymentRecord(paymentId: string): Promise<PaymentRecord | null> {
   if ((await mode()) === "mongo" && globalStore.mongo) {
-    const doc = await globalStore.mongo.collection<PaymentRecord>("payments").findOne({ id: paymentId });
+    const doc = await globalStore.mongo.collection<PaymentRecord>("payments").findOne({ $or: [{ id: paymentId }, { moyasarId: paymentId }] });
     return doc ? (stripId(doc) as PaymentRecord) : null;
   }
   return withFile(async (data) => {
-    return data.payments?.find((p) => p.id === paymentId) ?? null;
-  });
-}
-
-export async function updatePaymentRecord(
-  paymentId: string,
-  update: Partial<PaymentRecord>,
-): Promise<PaymentRecord | null> {
-  if ((await mode()) === "mongo" && globalStore.mongo) {
-    const result = await globalStore.mongo
-      .collection<PaymentRecord>("payments")
-      .findOneAndUpdate({ id: paymentId }, { $set: update }, { returnDocument: "after" });
-    return result ? (stripId(result) as PaymentRecord) : null;
-  }
-  return withFile(async (data) => {
-    const existing = data.payments?.find((p) => p.id === paymentId);
-    if (!existing) return null;
-    Object.assign(existing, update);
-    return existing;
+    return data.payments?.find((p) => p.id === paymentId || p.moyasarId === paymentId) ?? null;
   });
 }
 
@@ -1648,45 +1666,5 @@ export async function listPayments(filter?: {
     if (filter?.orderId) list = list.filter((p) => p.orderId === filter.orderId);
     if (filter?.customerId) list = list.filter((p) => p.customerId === filter.customerId);
     return list;
-  });
-}
-
-export async function updateOrderPayment(
-  orderId: string,
-  update: {
-    paymentStatus: PaymentStatus;
-    paymentId?: string;
-    paidAt?: number;
-    paymentMethod?: PaymentMethod;
-    cardLast4?: string;
-    paymentCardBrand?: "mada" | "visa" | "mastercard" | "applepay" | "stcpay";
-  },
-): Promise<SavedOrder | null> {
-  if ((await mode()) === "mongo" && globalStore.mongo) {
-    const orders = globalStore.mongo.collection<SavedOrder>("orders");
-    const result = await orders.findOneAndUpdate(
-      { id: orderId },
-      { $set: { ...update, updatedAt: Date.now() } },
-      { returnDocument: "after" },
-    );
-    if (!result) return null;
-    if (update.paymentStatus === "PAID" && result.status === "PLACED") {
-      const advanced = await orders.findOneAndUpdate(
-        { id: orderId, status: "PLACED" },
-        { $set: { status: "ACCEPTED", updatedAt: Date.now() } },
-        { returnDocument: "after" },
-      );
-      return advanced ? (stripId(advanced) as SavedOrder) : (stripId(result) as SavedOrder);
-    }
-    return stripId(result) as SavedOrder;
-  }
-  return withFile(async (data) => {
-    const order = data.orders.find((o) => o.id === orderId);
-    if (!order) return null;
-    Object.assign(order, update, { updatedAt: Date.now() });
-    if (update.paymentStatus === "PAID" && order.status === "PLACED") {
-      order.status = "ACCEPTED";
-    }
-    return order;
   });
 }
