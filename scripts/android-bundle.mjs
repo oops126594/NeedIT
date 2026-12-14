@@ -3,24 +3,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { verifyAndroidServer } from "./verify-android-server.mjs";
 
 const root = process.cwd();
 const isWindows = process.platform === "win32";
-
-function readEnvValue(name) {
-  const current = process.env[name]?.trim();
-  if (current) return current;
-  for (const file of [".env.local", ".env"]) {
-    const envPath = path.join(root, file);
-    if (!fs.existsSync(envPath)) continue;
-    const line = fs
-      .readFileSync(envPath, "utf8")
-      .split(/\r?\n/)
-      .find((entry) => entry.startsWith(`${name}=`));
-    if (line) return line.slice(name.length + 1).trim().replace(/^['"]|['"]$/g, "");
-  }
-  return "";
-}
 
 function javaBinary(home) {
   return path.join(home, "bin", isWindows ? "java.exe" : "java");
@@ -101,23 +87,17 @@ if (!fs.existsSync(path.join(root, "android", "gradlew.bat")) && !fs.existsSync(
   throw new Error("The Android project is missing. Run npx cap add android first.");
 }
 
-const serverUrl = readEnvValue("CAPACITOR_SERVER_URL").replace(/\/$/, "");
-const remote = serverUrl.startsWith("https://") ? serverUrl : "";
-if (!remote) {
-  console.warn("CAPACITOR_SERVER_URL is not a public https address. This bundle will not open the live shop.");
-}
-
 const env = {
   ...process.env,
   JAVA_HOME: java,
   ANDROID_HOME: sdk,
   ANDROID_SDK_ROOT: sdk,
-  CAPACITOR_SERVER_URL: remote,
 };
 
 fs.writeFileSync(path.join(root, "android", "local.properties"), `sdk.dir=${sdk.replaceAll("\\", "/")}\n`);
 ensureKeystore(java);
 run(isWindows ? "npx.cmd" : "npx", ["cap", "sync", "android"], { cwd: root, env, shell: isWindows });
+verifyAndroidServer(root, false);
 
 const gradlew = path.join(root, "android", isWindows ? "gradlew.bat" : "gradlew");
 run(gradlew, ["bundleRelease"], { cwd: path.join(root, "android"), env, shell: isWindows });

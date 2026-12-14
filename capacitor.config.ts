@@ -20,7 +20,8 @@ const envCapacitorUrl = readEnv("CAPACITOR_SERVER_URL");
 const envAppUrl = readEnv("APP_URL");
 const serverUrl = (
   envCapacitorUrl ||
-  (envAppUrl && !envAppUrl.includes("localhost") && !envAppUrl.includes("127.0.0.1") ? envAppUrl : "")
+  (envAppUrl && !envAppUrl.includes("localhost") && !envAppUrl.includes("127.0.0.1") ? envAppUrl : "") ||
+  "https://need-it-iota.vercel.app"
 ).trim().replace(/\/$/, "");
 
 const isHttp = serverUrl.startsWith("http://");

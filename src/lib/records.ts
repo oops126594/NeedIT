@@ -127,10 +127,12 @@ type FileShape = {
 
 const FILE_PATH = path.join(process.env.NEEDIT_DATA_DIR || path.join(process.cwd(), "data"), "needit.json");
 
-const CONNECT_GENERATION = 6;
+const CONNECT_GENERATION = 7;
 
 const globalStore = globalThis as unknown as {
   mongo?: Db;
+  mongoInitialization?: Promise<Db>;
+  fileInitialization?: Promise<void>;
   mode?: "mongo" | "file";
   fileQueue?: Promise<unknown>;
   generation?: number;
@@ -265,66 +267,79 @@ function canTryMongo(uri: string | undefined): uri is string {
   return host === "localhost" || host === "127.0.0.1" || host.endsWith(".mongodb.net");
 }
 
-async function connectMongo(): Promise<Db | null> {
-  const uri = process.env.MONGO_URI?.trim();
+function isHostedDeployment(): boolean {
+  return process.env.VERCEL === "1" || process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview";
+}
+
+async function initializeMongo(uri: string | undefined, hosted: boolean): Promise<Db> {
   if (!canTryMongo(uri)) {
-    if (uri) {
-      console.warn(
-        "MONGO_URI host is not a MongoDB Atlas or localhost address. Using the local database in data/needit.json.",
-      );
-    }
-    return null;
+    throw new Error("Configure a supported MONGO_URI for NeedIT.");
   }
+  let client: MongoClient | undefined;
   try {
-    const client = new MongoClient(mongoUri(uri), { serverSelectionTimeoutMS: 12000 });
+    client = new MongoClient(mongoUri(uri), { serverSelectionTimeoutMS: 8000 });
     await client.connect();
-    return client.db("needit");
+    const db = client.db("needit");
+    if (hosted || mongoHost(uri)?.endsWith(".mongodb.net")) {
+      await ensureMongoIndexes(db);
+    } else {
+      await seedMongo(db);
+    }
+    globalStore.mongo = db;
+    globalStore.mode = "mongo";
+    return db;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown error";
-    console.warn(`MongoDB did not respond (${message}). Using the local database in data/needit.json.`);
-    return null;
+    await client?.close().catch(() => undefined);
+    const name = error instanceof Error ? error.name : "UnknownError";
+    console.error("NeedIT database initialization failed:", name);
+    throw new Error("NeedIT database is unavailable.");
   }
 }
 
-async function mode(): Promise<"mongo" | "file"> {
+async function mode(startJobs = true): Promise<"mongo" | "file"> {
   if (globalStore.generation !== CONNECT_GENERATION) {
     globalStore.mongo = undefined;
     globalStore.mode = undefined;
+    globalStore.mongoInitialization = undefined;
+    globalStore.fileInitialization = undefined;
     globalStore.generation = CONNECT_GENERATION;
   }
   if (globalStore.mode === "mongo" && globalStore.mongo) {
-    ensureJobs();
+    if (startJobs) ensureJobs();
     return "mongo";
   }
-  if (globalStore.mode === "file") {
-    ensureJobs();
-    return "file";
-  }
-  const db = await connectMongo();
-  if (db) {
-    globalStore.mongo = db;
-    globalStore.mode = "mongo";
-    await seedMongo(db);
-    ensureJobs();
+  const uri = process.env.MONGO_URI?.trim();
+  const hosted = isHostedDeployment();
+  if (hosted || uri) {
+    globalStore.mongoInitialization ??= initializeMongo(uri, hosted).finally(() => {
+      globalStore.mongoInitialization = undefined;
+    });
+    await globalStore.mongoInitialization;
+    if (startJobs) ensureJobs();
     return "mongo";
   }
-  globalStore.mode = "file";
-  await seedFile();
-  ensureJobs();
+  if (globalStore.mode !== "file") {
+    globalStore.fileInitialization ??= seedFile().then(() => {
+      globalStore.mode = "file";
+    }).finally(() => {
+      globalStore.fileInitialization = undefined;
+    });
+    await globalStore.fileInitialization;
+  }
+  if (startJobs) ensureJobs();
   return "file";
 }
 
 export async function checkDatabaseHealth(): Promise<{ ok: boolean; mode: "mongo" | "file" }> {
-  const active = await mode();
-  if (active === "mongo" && globalStore.mongo) {
-    try {
+  try {
+    const active = await mode(false);
+    if (active === "mongo" && globalStore.mongo) {
       await globalStore.mongo.command({ ping: 1 });
-      return { ok: true, mode: "mongo" };
-    } catch {
-      return { ok: false, mode: "mongo" };
     }
+    return { ok: true, mode: active };
+  } catch {
+    return { ok: false, mode: isHostedDeployment() || process.env.MONGO_URI?.trim() ? "mongo" : "file" };
   }
-  return { ok: true, mode: "file" };
 }
 
 async function hashPassword(password: string): Promise<string> {
@@ -382,23 +397,10 @@ async function importFileDatabase(db: Db): Promise<boolean> {
   return true;
 }
 
-async function seedMongo(db: Db): Promise<void> {
-  const stores = db.collection<Store>("stores");
-  const seenStoreIds = new Set<string>();
-  const duplicateStoreObjectIds = [];
-  for (const doc of await stores.find({}, { projection: { _id: 1, id: 1 } }).toArray()) {
-    if (seenStoreIds.has(doc.id)) {
-      duplicateStoreObjectIds.push(doc._id);
-    } else {
-      seenStoreIds.add(doc.id);
-    }
-  }
-  if (duplicateStoreObjectIds.length > 0) {
-    await stores.deleteMany({ _id: { $in: duplicateStoreObjectIds } });
-  }
-  await stores.createIndex({ id: 1 }, { unique: true });
-  const users = db.collection<UserRecord>("users");
-  await users.createIndex({ email: 1 }, { unique: true });
+async function ensureMongoIndexes(db: Db): Promise<void> {
+  await db.collection("stores").createIndex({ id: 1 }, { unique: true });
+  await db.collection("products").createIndex({ id: 1 }, { unique: true });
+  await db.collection("users").createIndex({ email: 1 }, { unique: true });
   await db.collection("orders").createIndex({ id: 1 }, { unique: true });
   await db.collection("counters").createIndex({ name: 1 }, { unique: true });
   await db.collection("orders").createIndex({ customerId: 1, checkoutRequestId: 1 }, {
@@ -407,6 +409,13 @@ async function seedMongo(db: Db): Promise<void> {
   await db.collection("payments").createIndex({ id: 1 }, { unique: true });
   await db.collection("payments").createIndex({ orderId: 1 });
   await db.collection("searches").createIndex({ createdAt: -1 });
+}
+
+async function seedMongo(db: Db): Promise<void> {
+  // Local development can fill its own sample catalog. Atlas data is managed separately.
+  const stores = db.collection<Store>("stores");
+  const users = db.collection<UserRecord>("users");
+  await ensureMongoIndexes(db);
   if ((await stores.countDocuments()) === 0) {
     const imported = await importFileDatabase(db);
     if (!imported) {
@@ -416,7 +425,6 @@ async function seedMongo(db: Db): Promise<void> {
   }
   const knownStoreIds = new Set((await stores.find({}, { projection: { id: 1 } }).toArray()).map((store) => store.id));
   const products = db.collection<Product>("products");
-  await products.createIndex({ id: 1 }, { unique: true });
   const deletedProductIds = new Set((await db.collection<{ id: string }>("catalogTombstones").find({}).toArray()).map((item) => item.id));
   const knownProductIds = new Set((await products.find({}, { projection: { id: 1 } }).toArray()).map((product) => product.id));
   const missingStores = STORES.filter((store) => !knownStoreIds.has(store.id));

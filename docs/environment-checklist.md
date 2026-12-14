@@ -7,7 +7,7 @@ Updated 2026-12-08. Existing `.env` and `.env.local` credentials were not change
 | Variable | Requirement | Local review |
 | --- | --- | --- |
 | `AUTH_SECRET` | Required for login/session signing; use a strong private value | Populated; validity not tested |
-| `MONGO_URI` | Required for intended MongoDB storage; development has a file-storage fallback | Populated; database connectivity not tested |
+| `MONGO_URI` | Server-side Atlas database-user connection string. Vercel requires it. Local file storage is used only when this setting is empty and the app is running outside Vercel. | Verify Atlas connectivity before using real data |
 | `APP_URL` | Required for correct public email links and payment redirects; localhost is suitable for development | Currently localhost; production HTTPS address still needed |
 
 No mapping API key is required. `GEOAPIFY_API_KEY` is not read by this codebase. `NEXT_PUBLIC_MAPBOX_TOKEN` is present locally but unused by the current mapping implementation; it was left untouched.
@@ -38,6 +38,8 @@ Retired online charge, callback and webhook endpoints return 410 and cannot chan
 
 - Set `DISABLE_PILOT_SEED=true` after setting up real accounts; it is not set locally.
 - Set `APP_URL` to the public HTTPS origin and verify persistent MongoDB storage.
+- Add `MONGO_URI` as a sensitive Production variable in the Vercel project and redeploy. Local `.env` and `.env.local` files do not configure Vercel deployments. The runtime uses the existing `needit` database and requires permission to create the application's indexes. Atlas must allow connections from the deployment's network.
+- Check `/api/health` after deployment. A healthy Atlas connection returns HTTP 200 with `ok: true` and `mode: "mongo"`. MongoDB initialization failures return HTTP 503. Hosted startup and local connections to Atlas do not import local records or seed sample accounts or catalog items. An empty Atlas catalog needs to be populated separately before taking orders.
 - For Android distribution, set `CAPACITOR_SERVER_URL` to the HTTPS app origin, or use the existing public `APP_URL` fallback. It is not required for the web app or local development.
 - For replicated/ephemeral hosting with web push, configure a stable `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` pair, or ensure the existing key file is securely persistent and shared. Do not regenerate it on each deploy.
 - `NEXT_PUBLIC_*` values are public and embedded at build time by Next.js; rebuild after changing them. Private credentials must never use that prefix.

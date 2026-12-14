@@ -75,7 +75,7 @@ function mongoRecordsFixture() {
     }).outputText;
     vm.runInNewContext(code, {
       module: mod, exports: mod.exports, Buffer, console, process: { env: {}, cwd: () => process.cwd() },
-      generation: 6, mode: "mongo", mongo,
+      globalThis: { generation: 7, mode: "mongo", mongo },
       require: name => {
         if (name === "@/lib/catalog") return { PRODUCTS: [], STORES: [] };
         if (name === "@/lib/jobs") return { startBackgroundJobs() {} };

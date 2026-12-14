@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { verifyAndroidServer } from "./verify-android-server.mjs";
 
 const root = process.cwd();
 const isWindows = process.platform === "win32";
@@ -51,6 +52,7 @@ const env = {
 
 fs.writeFileSync(path.join(root, "android", "local.properties"), `sdk.dir=${sdk.replaceAll("\\", "/")}\n`);
 run(isWindows ? "npx.cmd" : "npx", ["cap", "sync", "android"], { cwd: root, env, shell: isWindows });
+verifyAndroidServer(root);
 
 const gradlew = path.join(root, "android", isWindows ? "gradlew.bat" : "gradlew");
 run(gradlew, ["assembleDebug"], { cwd: path.join(root, "android"), env, shell: isWindows });

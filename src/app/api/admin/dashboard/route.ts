@@ -31,6 +31,7 @@ export async function GET() {
     services,
     customers,
     users: allUsers,
+    stores: catalog.stores.map((store) => ({ id: store.id, name: store.name })),
     tickets,
     summary: {
       orders: orders.length,

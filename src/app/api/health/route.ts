@@ -8,6 +8,6 @@ export async function GET() {
       mode: db.mode,
       timestamp: new Date().toISOString(),
     },
-    { status: db.ok ? 200 : 503 },
+    { status: db.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } },
   );
 }

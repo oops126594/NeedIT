@@ -1,6 +1,7 @@
 "use client";
 
 import { Link, useRouter } from "@/i18n/navigation";
+import { submitAuthentication, type SessionUser } from "@/lib/auth-client";
 import { isSaudiMobile } from "@/lib/validate";
 import { LanguageChoices, LocationChoices } from "@/components/app-shell";
 import { ProductCard } from "@/components/product-card";
@@ -11,14 +12,6 @@ import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
-
-type SessionUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: "CUSTOMER" | "MERCHANT" | "ADMIN" | "COURIER";
-  storeId?: string;
-};
 
 export function AccountPanel({ nextPath }: { nextPath: string }) {
   const t = useTranslations("Account");
@@ -46,7 +39,7 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
         if (!alive) return;
         if (!response.ok) {
@@ -74,21 +67,15 @@ export function AccountPanel({ nextPath }: { nextPath: string }) {
       return;
     }
     setPending(true);
-    const response = await fetch(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        mode === "login" ? { email, password } : { name, email, phone, password },
-      ),
-    });
+    const result = await submitAuthentication(mode,
+      mode === "login" ? { email, password } : { name, email, phone, password },
+    );
     setPending(false);
-    if (!response.ok) {
-      const data = (await response.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error === "exists" ? t("exists") : t("invalid"));
+    if (!result.ok) {
+      setError(t(result.error));
       return;
     }
-    const data = (await response.json()) as { user: SessionUser };
-    setUser(data.user);
+    setUser(result.user);
     router.push(nextPath);
     router.refresh();
   }
