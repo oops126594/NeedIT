@@ -334,7 +334,7 @@ export async function checkDatabaseHealth(): Promise<{ ok: boolean; mode: "mongo
   try {
     const active = await mode(false);
     if (active === "mongo" && globalStore.mongo) {
-      await globalStore.mongo.command({ ping: 1 });
+      await globalStore.mongo.command({ ping: 1 }, { timeoutMS: 8000 });
     }
     return { ok: true, mode: active };
   } catch {

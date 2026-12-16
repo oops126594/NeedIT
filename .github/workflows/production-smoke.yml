@@ -1,0 +1,35 @@
+name: Production smoke check
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.client_payload.environment == 'production' &&
+      github.event.client_payload.project.name == 'need-it'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: production-smoke
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify the production database and sign-in
+        run: node scripts/check-production.mjs https://need-it-iota.vercel.app
+        env:
+          NEEDIT_EXPECTED_DEPLOYMENT: ${{ github.event.client_payload.id }}
+          NEEDIT_SMOKE_EMAIL: ${{ secrets.NEEDIT_SMOKE_EMAIL }}
+          NEEDIT_SMOKE_PASSWORD: ${{ secrets.NEEDIT_SMOKE_PASSWORD }}

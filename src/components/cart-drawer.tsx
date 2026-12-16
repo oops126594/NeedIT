@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { formatSar } from "@/lib/money";
+import { FREE_DELIVERY_THRESHOLD_HALALAS, formatSar } from "@/lib/money";
 import { MAX_QUANTITY } from "@/lib/orders";
 import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
@@ -34,9 +34,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
 
   if (!open) return null;
 
-  const freeThreshold = 7500;
-  const remaining = Math.max(0, freeThreshold - summary.subtotal);
-  const progressPct = Math.min(100, Math.round((summary.subtotal / freeThreshold) * 100));
+  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD_HALALAS - summary.subtotal);
+  const progressPct = Math.min(100, (summary.subtotal / FREE_DELIVERY_THRESHOLD_HALALAS) * 100);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={tCart("title")}>
@@ -67,19 +66,18 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
 
         {/* Free delivery meter */}
-        <div className="border-b border-[#E5E7EB] bg-[#F5F7F5] px-5 py-3 text-xs">
+        {ready && summary.detailed.length > 0 && <div className="border-b border-[#E5E7EB] bg-[#F5F7F5] px-5 py-3 text-xs">
           <div className="flex items-center justify-between font-semibold text-[#0F2320]">
             <span>
               {remaining === 0
-                ? (isAr ? "طلبك مؤهل للتوصيل المجاني!" : "Unlocked FREE express delivery!")
-                : (isAr ? `أضف ${formatSar(remaining, locale)} للتوصيل المجاني` : `Add ${formatSar(remaining, locale)} for free delivery`)}
+                ? tCart("freeDeliveryUnlocked")
+                : tCart("freeDeliveryRemaining", { amount: formatSar(remaining, locale) })}
             </span>
-            <span className="font-bold tabular-nums text-[#14532D]">{progressPct}%</span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4DF]">
+          <div aria-hidden="true" className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4DF]">
             <div className="h-full rounded-full bg-[#22C55E] transition-all duration-300" style={{ width: `${progressPct}%` }} />
           </div>
-        </div>
+        </div>}
 
         {/* Cart Lines */}
         <div className="flex-1 overflow-y-auto px-5 py-3">
@@ -188,7 +186,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               </div>
             </dl>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            {!summary.store.isOpen && <p role="status" className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-800">{tCart("closed")}</p>}
+            <div className={`grid gap-2.5 ${summary.store.isOpen ? "grid-cols-2" : ""}`}>
               <Link
                 href="/cart"
                 onClick={onClose}
@@ -196,14 +195,14 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               >
                 {tCart("title")}
               </Link>
-              <Link
+              {summary.store.isOpen && <Link
                 href="/checkout"
                 onClick={onClose}
                 className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#14532D] text-xs font-bold text-white hover:bg-[#166534]"
               >
                 <span>{tCart("checkout")}</span>
                 <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
-              </Link>
+              </Link>}
             </div>
           </div>
         )}

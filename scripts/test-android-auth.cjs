@@ -85,3 +85,46 @@ test("Network failures and non-JSON success responses are handled without throwi
   const html = load("src/lib/auth-client.ts", { fetch: async () => new Response("<html>not an API response</html>") });
   assert.equal((await html.submitAuthentication("login", {email:user.email,password:"synthetic-input"})).error,"serviceUnavailable");
 });
+
+test("Production session readiness rejects missing secrets and insecure cookie configuration", async () => {
+  const env = { NODE_ENV: "production", VERCEL_ENV: "production", APP_URL: "https://example.test" };
+  const { checkSessionHealth } = load("src/lib/session.ts", {
+    process: { env },
+    TextEncoder,
+    require: name => name === "next/headers" ? { cookies() { throw new Error("probe must not access cookies"); } } : require(name),
+  });
+  assert.equal(await checkSessionHealth(), false);
+  env.AUTH_SECRET = "   ";
+  assert.equal(await checkSessionHealth(), false);
+  env.AUTH_SECRET = "synthetic-test-secret-for-session-signing";
+  assert.equal(await checkSessionHealth(), true);
+  env.APP_URL = "http://example.test";
+  assert.equal(await checkSessionHealth(), false);
+});
+
+test("Health reports failure when either MongoDB or session signing is unavailable", async () => {
+  let database = true;
+  let auth = true;
+  const { GET } = load("src/app/api/health/route.ts", {
+    process: { env: { VERCEL_DEPLOYMENT_ID: "dpl_test" } },
+    Headers,
+    require(name) {
+      if (name === "@/lib/records") return { checkDatabaseHealth: async () => ({ ok: database, mode: "mongo" }) };
+      if (name === "@/lib/session") return { checkSessionHealth: async () => auth };
+      return require(name);
+    },
+  });
+
+  for (const [databaseReady, authReady] of [[true, true], [true, false], [false, true], [false, false]]) {
+    database = databaseReady;
+    auth = authReady;
+    const response = await GET();
+    assert.equal(response.status, database && auth ? 200 : 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-needit-deployment-id"), "dpl_test");
+    const body = await response.json();
+    assert.equal(body.ok, database && auth);
+    assert.equal(body.mode, "mongo");
+    assert.deepEqual(body.checks, { database, auth });
+  }
+});

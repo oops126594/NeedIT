@@ -37,55 +37,76 @@ export function OrderTracker({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const [cancelError, setCancelError] = useState(false);
   const [remote, setRemote] = useState<TrackedOrder | null>(null);
+  const [lastRead, setLastRead] = useState<{ id: string; status: "ok" | "missing" | "error" }>();
+  const [retry, setRetry] = useState(0);
   const local = orders.find((item) => item.id === id);
-  const order = remote ?? local;
+  const order = remote?.id === id ? remote : local;
+  const readStatus = lastRead?.id === id ? lastRead.status : undefined;
 
   useEffect(() => {
-    let alive = true;
+    let active = true;
+    let request: AbortController | undefined;
 
     async function pull() {
-      // Energy & Battery Saver: Throttles when tab/app is in background
-      if (typeof document !== "undefined" && document.hidden && Math.random() > 0.25) {
-        return;
-      }
-      const response = await fetch(`/api/orders/${id}`);
-      if (!alive || !response.ok) return;
-      const data = (await response.json()) as { order: TrackedOrder };
-      const next = fromServer(data.order);
-      setRemote(next);
+      if (request || document.hidden || !active) return;
+      const controller = new AbortController();
+      request = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 12_000);
+      try {
+        const response = await fetch(`/api/orders/${id}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!active) return;
+        if (response.status === 404 || response.status === 401) {
+          setLastRead({ id, status: "missing" });
+          window.clearInterval(timer);
+          return;
+        }
+        if (!response.ok) throw new Error("Order refresh failed");
+        const data = (await response.json()) as { order: TrackedOrder };
+        if (!active) return;
+        const next = fromServer(data.order);
+        setRemote(next);
+        setLastRead({ id, status: "ok" });
 
-      // Clean termination: Stop polling when order is final to eliminate server load and phone battery drain
-      if (
-        next.status === "DELIVERED" ||
-        next.status === "CANCELLED" ||
-        next.status === "REJECTED" ||
-        next.status === "FAILED"
-      ) {
-        window.clearInterval(timer);
+        const awaitingCash = next.paymentMethod === "COD" && next.paymentStatus === "PENDING";
+        if (next.frozenStatus || (next.status === "DELIVERED" && !awaitingCash)) window.clearInterval(timer);
+      } catch {
+        if (active) setLastRead({ id, status: "error" });
+      } finally {
+        window.clearTimeout(timeout);
+        request = undefined;
       }
     }
 
-    const timer = window.setInterval(() => void pull(), 2000);
+    const timer = window.setInterval(() => void pull(), 5000);
     void pull();
 
-    const onVisibilityChange = () => {
-      if (!document.hidden && alive) void pull();
-    };
+    const onVisibilityChange = () => void pull();
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      alive = false;
-      if (timer) window.clearInterval(timer);
+      active = false;
+      request?.abort();
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [id]);
+  }, [id, retry]);
 
-  if (!ready && !remote) return <p className="px-4 py-8 text-sm text-muted">{t("history")}</p>;
+  if (!order && (!ready || !readStatus)) {
+    return <p role="status" className="px-4 py-8 text-sm text-muted">{t("loadingOrder")}</p>;
+  }
   if (!order) {
     return (
       <div className="flex flex-col gap-3 px-4 py-8">
         <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted">{t("notFound")}</p>
+        <p role="status" className="text-muted">{t(readStatus === "error" ? "refreshFailed" : "notFound")}</p>
+        {readStatus === "error" && (
+          <button type="button" onClick={() => { setLastRead(undefined); setRetry((attempt) => attempt + 1); }} className={secondaryButtonClass}>
+            {t("retryOrder")}
+          </button>
+        )}
         <Link href="/orders" className={primaryButtonClass}>
           {t("history")}
         </Link>
@@ -101,6 +122,7 @@ export function OrderTracker({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
       <BackButton />
+      {readStatus === "error" && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("refreshFailed")}</p>}
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-muted">{formatTime(order.createdAt, locale)}</span>
@@ -144,7 +166,7 @@ export function OrderTracker({ id }: { id: string }) {
         </div>
       ) : (
         <div className="rounded-3xl border border-[#EAEFEA] bg-white p-5 shadow-xs">
-          <h2 className="mb-4 text-xs font-extrabold uppercase tracking-wider text-[#5C6B67]">Delivery Progress</h2>
+          <h2 className="mb-4 text-xs font-extrabold uppercase tracking-wider text-[#5C6B67]">{t("deliveryProgress")}</h2>
           <ol className="relative flex flex-col gap-4">
             {ORDER_FLOW.map((step, index) => {
               const reached = currentIndex >= index;

@@ -90,6 +90,14 @@ export function riyadhNow(now = new Date()): { date: string; minutes: number } {
   };
 }
 
+export function storefrontCampaign(now = new Date()): "twelve-twelve" | "winter" | null {
+  const date = riyadhNow(now).date;
+  if (date.endsWith("-12-12")) return "twelve-twelve";
+
+  const month = date.slice(5, 7);
+  return month === "12" || month === "01" || month === "02" ? "winter" : null;
+}
+
 export function slotMinutes(time: string): number {
   const [hour, minute] = time.split(":").map(Number);
   return hour * 60 + minute;

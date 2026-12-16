@@ -7,7 +7,8 @@ import { Link } from "@/i18n/navigation";
 import { currentUser } from "@/lib/current-user";
 import { formatNumber } from "@/lib/format";
 import { resolveLocale } from "@/lib/locale";
-import { formatSar } from "@/lib/money";
+import { formatSar, isProductPurchasable, productDiscount } from "@/lib/money";
+import { storefrontCampaign } from "@/lib/offer-calendar";
 import { ProductImage } from "@/components/product-image";
 import { readCatalog, recordSearchQuery } from "@/lib/records";
 import { searchCatalog } from "@/lib/search";
@@ -20,6 +21,7 @@ const COLLECTION_RULES: Record<
   string,
   { en: string; ar: string; categories?: CategoryId[]; maxHalalas?: number }
 > = {
+  deals: { en: "Current deals", ar: "العروض الحالية" },
   essentials: {
     en: "Everyday Essentials",
     ar: "الأساسيات اليومية",
@@ -65,6 +67,8 @@ export default async function SearchPage({
   const maxPriceNum = typeof sp.maxPrice === "string" ? Number(sp.maxPrice) : NaN;
   const maxHalalas = Number.isFinite(maxPriceNum) && maxPriceNum > 0 ? Math.round(maxPriceNum * 100) : null;
   const activeCollection = COLLECTION_RULES[collectionKey];
+  const dealsOnly = collectionKey === "deals";
+  const winterDeals = dealsOnly && Boolean(storefrontCampaign());
 
   const [catalog, user] = await Promise.all([readCatalog(), currentUser()]);
   if (query.trim()) {
@@ -72,6 +76,10 @@ export default async function SearchPage({
   }
 
   let baseProducts = catalog.products.filter((p) => p.stock !== "OUT_OF_STOCK");
+  const stores = dealsOnly ? catalog.stores.filter((store) => store.isOpen) : catalog.stores;
+  if (dealsOnly) {
+    baseProducts = baseProducts.filter((product) => isProductPurchasable(product) && productDiscount(product) !== null);
+  }
   if (activeCollection?.categories?.length) {
     const allowed = new Set(activeCollection.categories);
     baseProducts = baseProducts.filter((p) => allowed.has(p.categoryId));
@@ -82,20 +90,21 @@ export default async function SearchPage({
 
   const hasFilterMode = Boolean(activeCollection || maxHalalas !== null);
   const result = query.trim()
-    ? searchCatalog(query, baseProducts, catalog.stores)
+    ? searchCatalog(query, baseProducts, stores)
     : hasFilterMode
       ? {
           query: "",
           hits: baseProducts
             .flatMap((product) => {
-              const store = catalog.stores.find((s) => s.id === product.storeId);
+              const store = stores.find((s) => s.id === product.storeId);
               return store?.isOpen ? [{ product, store }] : [];
             })
             .sort((a, b) => a.product.priceHalalas - b.product.priceHalalas)
             .slice(0, 60),
         }
       : searchCatalog("", catalog.products, catalog.stores);
-  const best = result.hits[0];
+  const best = dealsOnly ? null : result.hits[0];
+  const shelfHits = best ? result.hits.slice(1) : result.hits;
 
   const filterTitle =
     maxHalalas !== null
@@ -109,11 +118,11 @@ export default async function SearchPage({
   return (
     <div className="flex flex-col gap-4 px-4 py-5">
       <BackButton />
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div data-winter={winterDeals ? "deals" : undefined} className={`flex flex-wrap items-center justify-between gap-3${winterDeals ? " rounded-2xl border p-4 sm:p-5" : ""}`}>
         <h1 className="text-[1.75rem] font-semibold tracking-tight text-[#0F2320]">
           {filterTitle && !query.trim()
             ? filterTitle
-            : best
+            : result.hits.length > 0
               ? t("found")
               : result.query
                 ? t("resultsFor", { query: result.query })
@@ -144,6 +153,7 @@ export default async function SearchPage({
             <Link
               key={slug}
               href={`/search?collection=${slug}`}
+              aria-current={collectionKey === slug ? "page" : undefined}
               className={`rounded-full px-3 py-1 text-xs font-bold border transition ${
                 collectionKey === slug
                   ? "border-[#14532D] bg-[#14532D] text-white"
@@ -158,8 +168,12 @@ export default async function SearchPage({
       {result.query ? <ViewBeacon event="search_completed" id={result.query} count={result.hits.length} /> : null}
       {(result.query || hasFilterMode) && result.hits.length === 0 ? (
         <div className="rounded-2xl border border-[#E5E7EB] bg-white px-5 py-8 text-center">
-          <p className="font-bold text-[#0F2320]">{t("empty")}</p>
-          <p className="mt-1 text-sm text-[#5C6B67]">{t("emptyHint")}</p>
+          <p className="font-bold text-[#0F2320]">{t(dealsOnly ? "noDeals" : "empty")}</p>
+          {dealsOnly ? (
+            <Link href="/instant" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[#14532D] underline">
+              {t("browseMarketplace")}
+            </Link>
+          ) : <p className="mt-1 text-sm text-[#5C6B67]">{t("emptyHint")}</p>}
         </div>
       ) : null}
       {best ? (
@@ -222,17 +236,17 @@ export default async function SearchPage({
               {t("resultCount", { count: result.hits.length })}
             </span>
           </div>
-          {result.hits.length > 1 ? (
-            <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-              {result.hits.slice(1).map((hit) => (
-                <li key={hit.product.id}>
-                  <ProductCard product={hit.product} store={hit.store} layout="shelf" />
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </>
       ) : null}
+      {shelfHits.length > 0 && (
+        <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+          {shelfHits.map((hit) => (
+            <li key={hit.product.id}>
+              <ProductCard product={hit.product} store={hit.store} layout="shelf" />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

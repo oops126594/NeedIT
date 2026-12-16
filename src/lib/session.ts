@@ -13,7 +13,7 @@ export type SessionClaims = {
 
 function secret(): Uint8Array {
   const value = process.env.AUTH_SECRET;
-  if (!value) throw new Error("AUTH_SECRET is not set");
+  if (!value?.trim()) throw new Error("AUTH_SECRET is not set");
   return new TextEncoder().encode(value);
 }
 
@@ -26,10 +26,7 @@ export async function signSession(claims: SessionClaims): Promise<string> {
     .sign(secret());
 }
 
-export async function readSession(): Promise<SessionClaims | null> {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+async function verifySession(token: string): Promise<SessionClaims | null> {
   try {
     const { payload } = await jwtVerify(token, secret());
     const role = payload.role;
@@ -42,14 +39,35 @@ export async function readSession(): Promise<SessionClaims | null> {
   }
 }
 
+export async function readSession(): Promise<SessionClaims | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  return token ? verifySession(token) : null;
+}
+
+function isSessionCookieSecure(): boolean {
+  const appUrl = (process.env.APP_URL || "").trim();
+  return appUrl.startsWith("https://") || (process.env.NODE_ENV === "production" && !appUrl.startsWith("http://"));
+}
+
+export async function checkSessionHealth(): Promise<boolean> {
+  if (process.env.VERCEL_ENV === "production" && !isSessionCookieSecure()) return false;
+
+  try {
+    const probe: SessionClaims = { sub: "needit-health-check", role: "CUSTOMER" };
+    const verified = await verifySession(await signSession(probe));
+    return verified?.sub === probe.sub && verified.role === probe.role;
+  } catch {
+    return false;
+  }
+}
+
 export async function writeSessionCookie(token: string): Promise<void> {
   const jar = await cookies();
-  const appUrl = (process.env.APP_URL || "").trim();
-  const isHttps = appUrl.startsWith("https://") || (process.env.NODE_ENV === "production" && !appUrl.startsWith("http://"));
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isHttps,
+    secure: isSessionCookieSecure(),
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });

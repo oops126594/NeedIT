@@ -111,6 +111,73 @@ body {
   box-shadow: 0 2px 8px -1px rgba(15, 23, 42, 0.04);
 }
 
+/* Winter storefront surfaces */
+:is([data-winter="hero"], [data-winter="banner"]) {
+  --winter-light: 86%;
+  --winter-angle: 110deg;
+  background-color: #0b2e33;
+  background-image:
+    radial-gradient(ellipse at var(--winter-light) 12%, rgb(129 206 210 / 22%), transparent 67%),
+    linear-gradient(var(--winter-angle), #082b30 14%, #0d4544 68%, #143a48);
+  box-shadow: inset 0 0 0 1px rgb(232 251 251 / 18%);
+}
+
+:is([data-winter="hero"], [data-winter="banner"]):dir(rtl) {
+  --winter-light: 14%;
+  --winter-angle: 250deg;
+}
+
+[data-winter="deals"] {
+  border-color: #cce3e2;
+  background: linear-gradient(165deg, #e8f6f6, #f8fbfc 68%);
+}
+
+.winter-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 65% 55% at var(--winter-light) 143%, rgb(198 238 244 / 26%) 98%, transparent 100%),
+    radial-gradient(ellipse 82% 60% at var(--winter-light) 145%, rgb(202 241 241 / 14%) 98%, transparent 100%);
+}
+
+.winter-snow::before,
+.winter-snow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.winter-snow::before {
+  background-size: 148px 116px;
+  background-image:
+    radial-gradient(circle at 13px 26px, #fff5 1px, transparent 2px),
+    radial-gradient(circle at 71px 109px, #ebffff75 1.5px, transparent 2.5px),
+    radial-gradient(circle at 142px 49px, #fff6 1px, transparent 2px);
+}
+
+[data-winter="hero"] .winter-snow::after {
+  inset: -96px -20px 0;
+  opacity: 0;
+  background-size: 133px 96px;
+  background-image:
+    radial-gradient(circle at 26px 9px, #efffffe6 1.3px, transparent 2.8px),
+    radial-gradient(circle at 102px 70px, #efffffbd 1px, transparent 2px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-winter="hero"] .winter-snow::after {
+    animation: winter-snow-fall 4.5s linear;
+  }
+}
+
+@keyframes winter-snow-fall {
+  0% { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  20%, 72% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(14px, 96px, 0); }
+}
+
 /* Animations & Transitions */
 @keyframes rise-in {
   from {

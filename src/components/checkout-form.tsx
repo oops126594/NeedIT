@@ -1,96 +1,99 @@
 "use client";
 
-import { BackButton } from "@/components/back-button";
-import { celebrate } from "@/lib/celebrate";
-import { fieldClass, primaryButtonClass } from "@/components/styles";
+import { CheckIcon, ChevronDownIcon, ClockIcon } from "@/components/icons";
+import { ProductImage } from "@/components/product-image";
+import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
 import { ViewBeacon } from "@/components/view-beacon";
+import { Link, useRouter } from "@/i18n/navigation";
+import { celebrate } from "@/lib/celebrate";
 import { formatNumber } from "@/lib/format";
 import { getLocation } from "@/lib/locations";
 import { calculateDeliveryFee, formatSar } from "@/lib/money";
-import { ProductImage } from "@/components/product-image";
 import { textOf } from "@/lib/text";
 import { isSaudiMobile } from "@/lib/validate";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import {
-  cloneElement,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactElement,
-} from "react";
+import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { useShop } from "./shop-provider";
-import { CheckIcon, ClockIcon, ShieldCheckIcon } from "@/components/icons";
 
 type FieldErrors = Partial<Record<"recipient" | "phone" | "district" | "line", string>>;
 
+const panelClass = "rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-5";
+
 export function CheckoutForm() {
+  const t = useTranslations("Cart");
+  const { ready } = useShop();
+
+  return ready ? <ReadyCheckout /> : <p role="status" className="py-8 text-sm text-muted">{t("loading")}</p>;
+}
+
+function ReadyCheckout() {
   const t = useTranslations("Checkout");
   const tCart = useTranslations("Cart");
   const locale = useAppLocale();
-  const isAr = locale === "ar";
   const router = useRouter();
-  const { ready, summary, shop, locationId, placeOrder } = useShop();
+  const { summary, shop, locationId, placeOrder } = useShop();
+  const location = getLocation(locationId);
+  const saved = shop.savedAddress;
 
-  const [recipient, setRecipient] = useState("");
-  const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("");
-  const [line, setLine] = useState("");
-  const [instructions, setInstructions] = useState("");
-
-  // Eco Options
+  const [recipient, setRecipient] = useState(saved?.recipient ?? "");
+  const [phone, setPhone] = useState(saved?.phone ?? "");
+  const [district, setDistrict] = useState(shop.place?.district || saved?.district || textOf(location.district, locale));
+  const [line, setLine] = useState(shop.place?.label || saved?.line || "");
+  const [instructions, setInstructions] = useState(saved?.instructions ?? "");
   const [ecoDelivery, setEcoDelivery] = useState(true);
   const [noPlastic, setNoPlastic] = useState(true);
   const [ecoPackaging, setEcoPackaging] = useState(true);
   const [digitalReceiptOnly, setDigitalReceiptOnly] = useState(true);
-
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  const leaving = useRef(false);
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const errorMessage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!ready || hydrated) return;
-    const saved = shop.savedAddress;
-    const area = getLocation(locationId).district;
-    setRecipient(saved?.recipient ?? "");
-    setPhone(saved?.phone ?? "");
-    setDistrict(shop.place?.district || saved?.district || textOf(area, locale));
-    setLine(shop.place?.label || saved?.line || "");
-    setInstructions(saved?.instructions ?? "");
-    setHydrated(true);
-  }, [ready, hydrated, shop.savedAddress, shop.place, locationId, locale]);
+    if (formError) errorMessage.current?.focus();
+    else if (Object.keys(errors).length) {
+      const firstInvalid = form.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+      firstInvalid?.focus({ preventScroll: true });
+      firstInvalid?.scrollIntoView({ block: "center" });
+    }
+  }, [errors, formError]);
 
-  useEffect(() => {
-    if (!ready || leaving.current || summary.detailed.length > 0) return;
-    router.replace("/cart");
-  }, [ready, summary.detailed.length, router]);
-
-  if (!ready) {
-    return <p className="px-4 py-8 text-sm text-muted">{tCart("loading")}</p>;
+  if (orderId) {
+    return (
+      <section className={`${panelClass} mx-auto mt-4 max-w-md text-center`}>
+        <span className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-[#ECFDF3] text-[#14532D]">
+          <CheckIcon aria-hidden="true" className="size-6" />
+        </span>
+        <h1 role="status" className="mb-4 text-xl font-extrabold">{t("placed")}</h1>
+        <Link href={`/orders/${orderId}`} className={primaryButtonClass}>{t("trackOrder")}</Link>
+      </section>
+    );
   }
 
   if (!summary.store) {
     return (
-      <p className="px-4 py-8 text-sm text-muted">{leaving.current ? t("placing") : tCart("empty")}</p>
+      <section className={`${panelClass} mx-auto mt-4 max-w-md`}>
+        <h1 className="text-xl font-extrabold">{t("title")}</h1>
+        <p className="my-3 text-sm text-muted" role="status">{pending ? t("placing") : tCart("empty")}</p>
+        {!pending && <Link href="/cart" className={primaryButtonClass}>{t("backToCart")}</Link>}
+      </section>
     );
   }
 
+  const closed = !summary.store.isOpen;
   const range = `${formatNumber(summary.store.deliveryMinMinutes, locale)}–${formatNumber(summary.store.deliveryMaxMinutes, locale)}`;
   const finalDelivery = calculateDeliveryFee(summary.subtotal, { ecoDelivery });
   const finalTotal = summary.subtotal + finalDelivery;
-  const carbonSavedGrams =
-    (ecoDelivery ? 350 : 0) + (noPlastic ? 50 : 0) + (ecoPackaging ? 40 : 0);
+  const ecoSavings = calculateDeliveryFee(summary.subtotal) - calculateDeliveryFee(summary.subtotal, { ecoDelivery: true });
+  const itemCount = summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0);
 
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
-    const submitBounds = submitter?.getBoundingClientRect();
+    if (submitting.current || closed) return;
 
     const nextErrors: FieldErrors = {};
     if (recipient.trim().length < 2) nextErrors.recipient = t("errors.recipient");
@@ -99,367 +102,191 @@ export function CheckoutForm() {
     if (line.trim().length < 4) nextErrors.line = t("errors.line");
 
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      setFormError(null);
-      return;
-    }
-
-    setPending(true);
     setFormError(null);
-    leaving.current = true;
+    if (Object.keys(nextErrors).length > 0) return;
 
-    const result = await placeOrder({
-      address: {
-        recipient: recipient.trim(),
-        phone: phone.trim(),
-        district: district.trim(),
-        line: line.trim(),
-        instructions: instructions.trim(),
-        lat: shop.place?.lat ?? getLocation(locationId).lat,
-        lng: shop.place?.lng ?? getLocation(locationId).lng,
-      },
-      paymentMethod: "COD",
-      ecoDelivery,
-      noPlastic,
-      ecoPackaging,
-      digitalReceiptOnly,
-      carbonSavedGrams,
-    });
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const bounds = submitter?.getBoundingClientRect();
 
-    if (!result.ok) {
-      leaving.current = false;
+    submitting.current = true;
+    setPending(true);
+
+    try {
+      const result = await placeOrder({
+        address: {
+          recipient: recipient.trim(),
+          phone: phone.trim(),
+          district: district.trim(),
+          line: line.trim(),
+          instructions: instructions.trim(),
+          lat: shop.place?.lat ?? location.lat,
+          lng: shop.place?.lng ?? location.lng,
+        },
+        paymentMethod: "COD",
+        ecoDelivery,
+        noPlastic,
+        ecoPackaging,
+        digitalReceiptOnly,
+        carbonSavedGrams: (ecoDelivery ? 350 : 0) + (noPlastic ? 50 : 0) + (ecoPackaging ? 40 : 0),
+      });
+
+      if (!result.ok) {
+        setFormError(result.reason);
+        return;
+      }
+
+      setOrderId(result.orderId);
+      celebrate("checkout", bounds && { x: bounds.left + bounds.width / 2, y: bounds.top });
+      router.replace(`/orders/${result.orderId}`);
+    } catch {
+      setFormError("connection");
+    } finally {
+      submitting.current = false;
       setPending(false);
-      setFormError(t(`errors.${result.reason}`));
-      return;
     }
-
-    celebrate(
-      "checkout",
-      submitBounds
-        ? {
-            x: submitBounds.left + submitBounds.width / 2,
-            y: submitBounds.top,
-          }
-        : undefined,
-    );
-    window.setTimeout(() => router.push(`/orders/${result.orderId}`), 650);
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-6 px-4 py-5" noValidate>
+    <form ref={form} onSubmit={(event) => void onSubmit(event)} className="mx-auto max-w-5xl space-y-5 pb-20 md:pb-8" noValidate>
       <ViewBeacon event="checkout_started" />
-      <BackButton />
-
-      {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(20,83,45,0.03)]">
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#16A34A] text-xs font-bold text-white">
-            <CheckIcon className="size-3.5" />
-          </span>
-          <span className="text-xs font-semibold text-[#0F2320]">{tCart("title")}</span>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-[#0F2320] sm:text-3xl">{t("title")}</h1>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+            <ClockIcon aria-hidden="true" className="size-4 text-[#14532D]" />
+            {t("eta", { range })}
+          </p>
         </div>
-        <span className="h-px w-8 bg-[#16A34A]" />
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#14532D] text-xs font-extrabold text-[#FDE68A]">
-            2
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F2320]">
-            <span>{t("title")}</span>
-            <span className="text-[#CBD5E1]">·</span>
-            <ClockIcon className="size-3.5 text-[#14532D]" />
-            <span>{range} {isAr ? "دقيقة" : "min"}</span>
-          </span>
-        </div>
-        <span className="h-px w-8 bg-[#E5E7EB]" />
-        <div className="flex items-center gap-2 text-[#5C6B67]">
-          <span className="flex size-6 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] text-xs font-bold">
-            3
-          </span>
-          <span className="text-xs">{isAr ? "التتبع" : "Track"}</span>
-        </div>
-      </div>
+        <Link href="/cart" className={secondaryButtonClass}>{t("backToCart")}</Link>
+      </header>
 
-      {/* Delivery Address Fieldset */}
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
-        <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("address")}</legend>
-        <Field label={t("recipient")} error={errors.recipient}>
-          <input
-            className={fieldClass}
-            autoComplete="name"
-            value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
-          />
-        </Field>
-        <Field label={t("phone")} error={errors.phone}>
-          <input
-            className={fieldClass}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="05XXXXXXXX"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-          />
-        </Field>
-        <Field label={t("district")} error={errors.district}>
-          <input
-            className={fieldClass}
-            value={district}
-            onChange={(event) => setDistrict(event.target.value)}
-          />
-        </Field>
-        <Field label={t("line")} error={errors.line}>
-          <input
-            className={fieldClass}
-            placeholder={isAr ? "مثال: طريق الملك فهد، عمارة 14، شقة 4" : "e.g. King Fahd Rd, Building 14, Apt 4"}
-            value={line}
-            onChange={(event) => setLine(event.target.value)}
-          />
-        </Field>
-        <Field label={t("instructions")} hint={t("instructionsHint")}>
-          <textarea
-            className={`${fieldClass} h-20 resize-none py-2`}
-            value={instructions}
-            onChange={(event) => setInstructions(event.target.value)}
-          />
-        </Field>
-      </fieldset>
-
-      {/* Eco Delivery Options */}
-      <fieldset className="rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
-        <legend className="px-1 text-sm font-extrabold text-[#0F2320] flex items-center gap-1.5">
-          <ShieldCheckIcon className="size-4 text-[#14532D]" />
-          <span>{isAr ? "خيارات التوصيل المستدام" : "Fulfillment & Sustainability Preferences"}</span>
-        </legend>
-        <div className="mt-2.5 flex flex-col gap-2.5 text-xs text-[#0F2320] font-medium">
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={ecoDelivery}
-              onChange={(e) => setEcoDelivery(e.target.checked)}
-              className="size-4 rounded accent-[#14532D]"
-            />
-            <span>{isAr ? "توصيل بالمركبات الكهربائية / الدراجات (خصم 2 ريال)" : "EV / Bicycle Dispatch (Save 2 SAR)"}</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={noPlastic}
-              onChange={(e) => setNoPlastic(e.target.checked)}
-              className="size-4 rounded accent-[#14532D]"
-            />
-            <span>{isAr ? "أكياس ورقية قابلة للتحلل بدون بلاستيك" : "Biodegradable paper packaging, no plastic"}</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={ecoPackaging}
-              onChange={(e) => setEcoPackaging(e.target.checked)}
-              className="size-4 rounded accent-[#14532D]"
-            />
-            <span>{isAr ? "تغليف كرتوني قابل لإعادة التدوير" : "Recycled cardboard packaging"}</span>
-          </label>
-          <label className="flex items-center gap-2.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={digitalReceiptOnly}
-              onChange={(e) => setDigitalReceiptOnly(e.target.checked)}
-              className="size-4 rounded accent-[#14532D]"
-            />
-            <span>{isAr ? "فاتورة إلكترونية رقمية فقط بدون ورق" : "Digital e-receipt only"}</span>
-          </label>
-        </div>
-      </fieldset>
-
-      {/* Payment on Delivery Section */}
-      <fieldset className="flex flex-col gap-3 rounded-2xl border border-[#EAEFEA] bg-white p-4 sm:p-5">
-        <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("payment")}</legend>
-        <div className="flex items-start gap-3.5 rounded-2xl border-2 border-[#14532D] bg-[#ECFDF3] p-4">
-          <input
-            type="radio"
-            name="payment"
-            checked
-            readOnly
-            className="mt-1 size-4 accent-[#14532D]"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-extrabold text-[#0F2320]">{t("cod")}</span>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#14532D] text-[#FDE68A] font-extrabold text-[10px]">
-                COD / MADA
-              </span>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.75fr)] lg:gap-6">
+        <div className="min-w-0 space-y-4">
+          <fieldset className={`${panelClass} grid min-w-0 gap-4 sm:grid-cols-2`} disabled={pending}>
+            <legend className="px-1 text-sm font-extrabold text-[#0F2320]">{t("address")}</legend>
+            <Field label={t("recipient")} error={errors.recipient}>
+              <input className={fieldClass} autoComplete="name" required value={recipient} onChange={(event) => setRecipient(event.target.value)} />
+            </Field>
+            <Field label={t("phone")} error={errors.phone}>
+              <input className={`${fieldClass} text-start`} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="05XXXXXXXX" required value={phone} onChange={(event) => setPhone(event.target.value)} />
+            </Field>
+            <Field label={t("district")} error={errors.district}>
+              <input className={fieldClass} autoComplete="address-level3" required value={district} onChange={(event) => setDistrict(event.target.value)} />
+            </Field>
+            <Field label={t("line")} error={errors.line}>
+              <input className={fieldClass} autoComplete="address-line1" required value={line} onChange={(event) => setLine(event.target.value)} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label={t("instructions")} hint={t("instructionsHint")}>
+                <textarea className={`${fieldClass} h-20 resize-y py-2`} rows={2} maxLength={200} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
+              </Field>
             </div>
-            <p className="mt-0.5 text-xs text-[#14532D]">{t("codHelp")}</p>
-          </div>
-        </div>
-      </fieldset>
+          </fieldset>
 
-      {/* Order Summary & Pricing Breakdown */}
-      <div className="rounded-2xl border border-[#EAEFEA] bg-white p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-[#0F2320]">{tCart("summary")}</h2>
-          <span className="text-xs font-semibold text-[#5C6B67]">
-            {(() => {
-              const count = summary.detailed.reduce((sum, item) => sum + item.line.quantity, 0);
-              if (isAr) return count === 1 ? "منتج واحد" : `${count} منتجات`;
-              return `${count} ${count === 1 ? "item" : "items"}`;
-            })()}
-          </span>
-        </div>
-
-        {/* Compact item preview packshots */}
-        <div className="mb-4 flex items-center gap-2.5 overflow-x-auto pt-2 pb-1 scrollbar-none">
-          {summary.detailed.map((item) => (
-            <div
-              key={item.product.id}
-              className="relative size-14 shrink-0"
-              title={textOf(item.product.name, locale)}
-            >
-              <div className="size-full overflow-hidden rounded-xl border border-[#EAEFEA] bg-white p-1">
-                <ProductImage
-                  productId={item.product.id}
-                  categoryId={item.product.categoryId}
-                  imageUrl={item.product.imageUrl}
-                  compact
-                  alt={textOf(item.product.name, locale)}
-                />
+          <section className={panelClass} aria-label={t("payment")}>
+            <h2 className="mb-3 text-sm font-extrabold text-[#0F2320]">{t("payment")}</h2>
+            <div className="flex gap-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF3] p-3.5 text-[#14532D]">
+              <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <p className="font-bold">{t("cod")}</p>
+                <p className="mt-1 text-sm">{t("codHelp")}</p>
               </div>
-              <span className="absolute -top-1.5 -end-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-[#14532D] text-[10px] font-extrabold text-[#FDE68A] ring-2 ring-white">
-                {item.line.quantity}
-              </span>
             </div>
-          ))}
+          </section>
+
+          <details className={`${panelClass} group p-0 sm:p-0`}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-bold text-[#0F2320] focus-visible:outline-2 focus-visible:outline-[#14532D] marker:content-none [&::-webkit-details-marker]:hidden">
+              {t("preferences")}
+              <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+            </summary>
+            <fieldset disabled={pending} aria-label={t("preferences")} className="space-y-1 border-t border-[#E5E7EB] px-4 py-2 text-sm">
+              <Preference checked={ecoDelivery} onChange={setEcoDelivery} label={ecoSavings > 0 ? t("ecoDeliverySavings", { amount: formatSar(ecoSavings, locale) }) : t("ecoDelivery")} />
+              <Preference checked={noPlastic} onChange={setNoPlastic} label={t("noPlastic")} />
+              <Preference checked={ecoPackaging} onChange={setEcoPackaging} label={t("ecoPackaging")} />
+              <Preference checked={digitalReceiptOnly} onChange={setDigitalReceiptOnly} label={t("digitalReceipt")} />
+            </fieldset>
+          </details>
         </div>
 
-        <dl className="flex flex-col gap-2.5 text-sm">
-          <div className="flex justify-between text-[#5C6B67]">
-            <dt>{tCart("subtotal")}</dt>
-            <dd className="font-bold tabular-nums text-[#0F2320]">{formatSar(summary.subtotal, locale)}</dd>
+        <section className={`${panelClass} min-w-0`} aria-labelledby="checkout-summary">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="checkout-summary" className="font-extrabold text-[#0F2320]">{tCart("summary")}</h2>
+              <p className="mt-1 text-xs text-muted">{textOf(summary.store.name, locale)}</p>
+            </div>
+            <span className="text-xs text-muted">{t("itemCount", { count: itemCount })}</span>
           </div>
-          <div className="flex justify-between text-[#5C6B67] items-center">
-            <dt className="flex items-center gap-1.5">
-              <span>{tCart("delivery")}</span>
-              {ecoDelivery && (
-                <span className="rounded-full bg-[#ECFDF3] border border-[#BBF7D0] px-2 py-0.5 text-[10px] font-bold text-[#14532D]">
-                  {isAr ? "خصم التوصيل" : "Eco Save"}
+
+          <ul className="my-4 max-h-56 divide-y divide-[#E5E7EB] overflow-y-auto border-y border-[#E5E7EB]">
+            {summary.detailed.map((item) => (
+              <li key={item.product.id} className="flex items-center gap-2 py-2 text-xs">
+                <span className="size-9 shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] p-0.5" aria-hidden="true">
+                  <ProductImage productId={item.product.id} categoryId={item.product.categoryId} imageUrl={item.product.imageUrl} compact alt="" />
                 </span>
-              )}
-            </dt>
-            <dd className="font-bold tabular-nums text-[#0F2320]">{formatSar(finalDelivery, locale)}</dd>
+                <span className="min-w-0 flex-1 break-words font-semibold">{textOf(item.product.name, locale)}</span>
+                <span className="shrink-0 text-muted">×{formatNumber(item.line.quantity, locale)}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{formatSar(item.lineHalalas, locale)}</span>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-3 text-muted"><dt>{tCart("subtotal")}</dt><dd className="tabular-nums">{formatSar(summary.subtotal, locale)}</dd></div>
+            <div className="flex justify-between gap-3 text-muted"><dt>{tCart("delivery")}</dt><dd className="tabular-nums">{formatSar(finalDelivery, locale)}</dd></div>
+            <div className="flex justify-between gap-3 border-t border-[#E5E7EB] pt-3 font-extrabold text-[#0F2320]"><dt>{t("dueOnDelivery")}</dt><dd className="tabular-nums">{formatSar(finalTotal, locale)}</dd></div>
+          </dl>
+
+          {closed && <p role="status" className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{tCart("closed")}</p>}
+          {formError && (
+            <div ref={errorMessage} tabIndex={-1} role="alert" className="mt-4 scroll-mb-36 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 focus-visible:outline-2">
+              {t(`errors.${formError}`)}
+              {formError === "auth" && <Link href={{ pathname: "/account", query: { next: "/checkout" } }} className="ms-2 font-bold underline">{t("signIn")}</Link>}
+            </div>
+          )}
+
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-[#E5E7EB] bg-white px-4 py-2.5 shadow-[0_-4px_18px_rgba(20,83,45,0.08)] md:static md:mt-4 md:border-0 md:p-0 md:shadow-none">
+            <button type="submit" disabled={pending || closed} className={`${primaryButtonClass} mx-auto flex min-h-12 max-w-5xl flex-wrap gap-x-3 px-3`}>
+              {pending ? <span role="status" className="flex items-center gap-2"><span aria-hidden="true" className="size-4 rounded-full border-2 border-white border-t-transparent motion-safe:animate-spin" />{t("placing")}</span> : <><span>{t("place")}</span><span className="font-semibold tabular-nums">{formatSar(finalTotal, locale)}</span></>}
+            </button>
           </div>
-          <div className="border-t border-[#F0F2F0] pt-2.5 flex justify-between font-extrabold text-base text-[#0F2320]">
-            <dt>{tCart("total")}</dt>
-            <dd className="tabular-nums text-[#14532D]">{formatSar(finalTotal, locale)}</dd>
-          </div>
-        </dl>
+
+          <p className="mt-4 text-xs leading-relaxed text-muted">
+            {t.rich("consent", {
+              terms: (label) => <Link href="/terms" className="font-semibold underline">{label}</Link>,
+              privacy: (label) => <Link href="/privacy" className="font-semibold underline">{label}</Link>,
+              returns: (label) => <Link href="/returns" className="font-semibold underline">{label}</Link>,
+            })}
+          </p>
+        </section>
       </div>
-
-      {formError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
-          {formError}
-        </div>
-      )}
-
-      <fieldset className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
-        <legend className="px-1 font-bold">{isAr ? "طريقة الدفع" : "Payment method"}</legend>
-        <label className="flex items-center gap-2"><input type="radio" name="paymentMethod" value="COD" checked readOnly />
-          {isAr ? "الدفع النقدي عند الاستلام" : "Cash on Delivery"}
-        </label>
-        <p className="mt-2 text-xs">{isAr ? "يبقى الدفع قيد الانتظار حتى يؤكد المندوب استلام النقد." : "Payment stays pending until your courier confirms cash collection."}</p>
-      </fieldset>
-      {/* Submit CTA Button */}
-      <button
-        type="submit"
-        disabled={pending}
-        className={`${primaryButtonClass} h-12 rounded-full text-sm flex items-center justify-center gap-2`}
-      >
-        {pending ? (
-          <span className="size-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-        ) : (
-          <>
-            <span>
-              {isAr
-                ? `تأكيد الطلب — الدفع عند الاستلام (${formatSar(finalTotal, locale)})`
-                : `Confirm Order — Pay on Delivery (${formatSar(finalTotal, locale)})`}
-            </span>
-            <span>➔</span>
-          </>
-        )}
-      </button>
-
-      {/* Saudi E-Commerce Law Consent Notice */}
-      <p className="text-center text-[11px] text-slate-500 leading-normal">
-        {isAr ? (
-          <>
-            بتأكيد طلبك، فإنك توافق على{" "}
-            <Link href="/terms" className="underline hover:text-slate-900 font-semibold">
-              الشروط والأحكام
-            </Link>
-            ، و
-            <Link href="/privacy" className="underline hover:text-slate-900 font-semibold">
-              سياسة الخصوصية
-            </Link>
-            ، و
-            <Link href="/returns" className="underline hover:text-slate-900 font-semibold">
-              سياسة الاسترجاع
-            </Link>
-            .
-          </>
-        ) : (
-          <>
-            By confirming your order, you agree to our{" "}
-            <Link href="/terms" className="underline hover:text-slate-900 font-semibold">
-              Terms of Service
-            </Link>
-            ,{" "}
-            <Link href="/privacy" className="underline hover:text-slate-900 font-semibold">
-              Privacy Policy
-            </Link>
-            , and{" "}
-            <Link href="/returns" className="underline hover:text-slate-900 font-semibold">
-              Return Policy
-            </Link>
-            .
-          </>
-        )}
-      </p>
     </form>
   );
 }
 
-function Field({
-  label,
-  hint,
-  error,
-  children,
-}: {
+function Preference({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-5 shrink-0 accent-[#14532D]" />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function Field({ label, hint, error, children }: {
   label: string;
   hint?: string;
   error?: string;
   children: ReactElement<{ id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }>;
 }) {
   const id = useId();
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-bold text-slate-800">
-        {label}
-      </label>
-      {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-muted">
-          {hint}
-        </p>
-      ) : null}
-      {cloneElement(children, {
-        id,
-        "aria-invalid": Boolean(error) || undefined,
-        "aria-describedby": describedBy,
-      })}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs font-semibold text-danger">
-          {error}
-        </p>
-      ) : null}
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-semibold text-[#0F2320]">{label}</label>
+      {cloneElement(children, { id, "aria-invalid": Boolean(error) || undefined, "aria-describedby": describedBy })}
+      {hint && <p id={`${id}-hint`} className="text-xs text-muted">{hint}</p>}
+      {error && <p id={`${id}-error`} className="text-xs font-semibold text-danger">{error}</p>}
     </div>
   );
 }

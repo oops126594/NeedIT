@@ -39,7 +39,7 @@ Retired online charge, callback and webhook endpoints return 410 and cannot chan
 - Set `DISABLE_PILOT_SEED=true` after setting up real accounts; it is not set locally.
 - Set `APP_URL` to the public HTTPS origin and verify persistent MongoDB storage.
 - Add `MONGO_URI` as a sensitive Production variable in the Vercel project and redeploy. Local `.env` and `.env.local` files do not configure Vercel deployments. The runtime uses the existing `needit` database and requires permission to create the application's indexes. Atlas must allow connections from the deployment's network.
-- Check `/api/health` after deployment. A healthy Atlas connection returns HTTP 200 with `ok: true` and `mode: "mongo"`. MongoDB initialization failures return HTTP 503. Hosted startup and local connections to Atlas do not import local records or seed sample accounts or catalog items. An empty Atlas catalog needs to be populated separately before taking orders.
+- Check `/api/health` after deployment. A ready deployment returns HTTP 200 with `ok: true`, `mode: "mongo"`, and `checks.database` and `checks.auth` set to `true`. A failed MongoDB ping or session readiness check returns HTTP 503. The session check exercises signing and verification and requires secure cookie configuration on Vercel Production. Hosted startup and local connections to Atlas do not import local records or seed sample accounts or catalog items. An empty Atlas catalog needs to be populated separately before taking orders.
 - For Android distribution, set `CAPACITOR_SERVER_URL` to the HTTPS app origin, or use the existing public `APP_URL` fallback. It is not required for the web app or local development.
 - For replicated/ephemeral hosting with web push, configure a stable `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` pair, or ensure the existing key file is securely persistent and shared. Do not regenerate it on each deploy.
 - `NEXT_PUBLIC_*` values are public and embedded at build time by Next.js; rebuild after changing them. Private credentials must never use that prefix.
@@ -57,6 +57,10 @@ Retired online charge, callback and webhook endpoints return 410 and cannot chan
 No paid mapping service or dependency was added. Photon reverse lookup replaces the public Nominatim request. Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) caps aggregate app traffic at 1 request/second, requires identification/caching and prohibits autocomplete; the former direct-browser path did not enforce an aggregate limit. Search remains on Photon. All external geocoding/routing calls have bounded timeouts so provider failure can reach the fallback.
 
 ## Verification
+
+The GitHub **Production smoke check** runs on Vercel deployment success for the `need-it` project in Production. It waits for the public origin to serve the deployment reported by Vercel, checks MongoDB and session readiness, then verifies that sign-in rejects an unknown account. Keep Vercel's system environment variables enabled so the app can identify its deployment. Use **Run workflow** on `main` to check the current production deployment at any time, or run `node scripts/check-production.mjs`.
+
+To verify successful sign-in, create a dedicated customer account and save its credentials as GitHub Actions repository secrets named `NEEDIT_SMOKE_EMAIL` and `NEEDIT_SMOKE_PASSWORD`. When both are set, the workflow signs in as that account, checks the session cookie attributes, and uses the cookie with `/api/auth/me` to confirm the same customer is signed in. Use a customer account dedicated to this check. The workflow sends requests to the public NeedIT origin and does not print credentials or cookies. It reports failures after deployment, without blocking promotion or rolling back the release.
 
 See [COD workflow and tests](cod-workflow.md). Mapping remains optional-key and uses the existing OSM stack. No payment gateway service is called by COD tests.
 

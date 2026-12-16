@@ -4,21 +4,18 @@ import { PaymentDetails, CodSummary } from "@/components/payment-details";
 
 import { AdminProductManager } from "@/components/admin-product-manager";
 import { ProductImage } from "@/components/product-image";
-import { fieldClass, primaryButtonClass, secondaryButtonClass } from "@/components/styles";
 import { useAppLocale } from "@/components/use-app-locale";
 import { formatTime } from "@/lib/format";
 import { formatSar } from "@/lib/money";
 import type { ServiceRequest, ServiceRequestStatus } from "@/lib/service-types";
 import { textOf } from "@/lib/text";
-import type { LocalizedText, OrderStatus, SavedOrder, SupportTicket } from "@/lib/types";
-import { isSaudiMobile } from "@/lib/validate";
+import type { OrderStatus, SavedOrder, SupportTicket } from "@/lib/types";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useMemo, type FormEvent } from "react";
-import { CloseIcon, EyeIcon, PlusIcon, ShieldCheckIcon } from "@/components/icons";
+import { useEffect, useState, useMemo } from "react";
+import { CloseIcon, EyeIcon } from "@/components/icons";
 
 type Customer = { id: string; name: string; email: string; phone: string; createdAt: number };
-type StoreOption = { id: string; name: LocalizedText };
 type ManagedUser = {
   id: string;
   name: string;
@@ -33,7 +30,6 @@ type Dashboard = {
   services: ServiceRequest[];
   customers: Customer[];
   users?: ManagedUser[];
-  stores?: StoreOption[];
   tickets?: SupportTicket[];
   summary: {
     orders: number;

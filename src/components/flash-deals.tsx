@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
 import { formatSar } from "@/lib/money";
@@ -8,7 +8,7 @@ import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
 import { ProductImage } from "@/components/product-image";
-import { ClockIcon, EyeIcon, LightningIcon } from "@/components/icons";
+import { ArrowRightIcon, EyeIcon, LightningIcon } from "@/components/icons";
 import { useAppLocale } from "@/components/use-app-locale";
 import { useTranslations } from "next-intl";
 import { ProductQuickView } from "@/components/product-quick-view";
@@ -20,76 +20,34 @@ export type FlashDealItem = {
   originalPriceHalalas?: number;
 };
 
-export function FlashDeals({ deals }: { deals: FlashDealItem[] }) {
+export function FlashDeals({ deals, winter }: { deals: FlashDealItem[]; winter: boolean }) {
   const t = useTranslations("Home");
   const common = useTranslations("Common");
   const locale = useAppLocale();
   const [selectedDeal, setSelectedDeal] = useState<FlashDealItem | null>(null);
 
-  const [timeLeft, setTimeLeft] = useState<{ hours: string; minutes: string; seconds: string }>({
-    hours: "03",
-    minutes: "42",
-    seconds: "15",
-  });
-
-  useEffect(() => {
-    function calculateTime() {
-      const now = new Date();
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
-      const diffMs = Math.max(0, endOfDay.getTime() - now.getTime());
-
-      const hours = Math.floor(diffMs / (1000 * 60 * 60));
-      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
-
-      setTimeLeft({
-        hours: String(hours).padStart(2, "0"),
-        minutes: String(minutes).padStart(2, "0"),
-        seconds: String(seconds).padStart(2, "0"),
-      });
-    }
-
-    calculateTime();
-    const interval = setInterval(calculateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
   if (!deals.length) return null;
+  const hasDiscounts = deals.some((deal) => deal.originalPriceHalalas !== undefined);
+  const hasExpress = deals.some((deal) => deal.originalPriceHalalas === undefined);
+  const title = hasDiscounts ? (hasExpress ? "dealsAndPicks" : "flashDeals") : "expressPicks";
 
   return (
-    <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_4px_rgba(15,23,42,0.03)] sm:p-6">
+    <section data-winter={winter ? "deals" : undefined} className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_1px_4px_rgba(15,23,42,0.03)] sm:p-6">
       <div className="flex flex-col gap-3 border-b border-[#E5E7EB] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F5F7F5]">
             <LightningIcon className="size-5" />
           </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">
-                {t("flashDeals")}
-              </h2>
-              <span className="rounded-md bg-[#FDE68A] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#14532D]">
-                {locale === "ar" ? "إكسبرس السعودية" : "SAUDI EXPRESS"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-[#5C6B67]">
-              {t("flashDealsSubtitle")}
-            </p>
-          </div>
+          <h2 className="text-lg font-bold tracking-tight text-[#0F2320] sm:text-xl">{t(title)}</h2>
         </div>
 
-        <div className="flex items-center gap-2 self-start rounded-lg border border-[#E5E7EB] bg-[#F5F7F5] px-3 py-1.5 sm:self-auto">
-          <ClockIcon className="size-3.5" />
-          <span className="text-xs font-semibold text-[#5C6B67]">{t("endsIn")}:</span>
-          <div className="flex items-center gap-1 font-mono text-xs font-bold tabular-nums text-[#14532D]">
-            <span className="rounded bg-white px-1.5 py-0.5 border border-[#E5E7EB]">{timeLeft.hours}</span>
-            <span>:</span>
-            <span className="rounded bg-white px-1.5 py-0.5 border border-[#E5E7EB]">{timeLeft.minutes}</span>
-            <span>:</span>
-            <span className="rounded bg-[#14532D] px-1.5 py-0.5 text-white">{timeLeft.seconds}</span>
-          </div>
-        </div>
+        <Link
+          href={hasDiscounts ? "/search?collection=deals" : "/instant"}
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl border border-[#E5E7EB] px-3 text-sm font-bold text-[#14532D] transition-colors hover:bg-[#ECFDF3] sm:self-auto"
+        >
+          {t(hasDiscounts ? "shopDeals" : "shopPicks")}
+          <ArrowRightIcon className="size-4 rtl:rotate-180" />
+        </Link>
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">

@@ -5,7 +5,8 @@ import { CATEGORY_IDS } from "@/lib/catalog";
 import { readCatalog } from "@/lib/records";
 import { resolveLocale } from "@/lib/locale";
 import { textOf } from "@/lib/text";
-import { formatSar, isProductPurchasable } from "@/lib/money";
+import { formatSar, isProductPurchasable, productDiscount } from "@/lib/money";
+import { storefrontCampaign } from "@/lib/offer-calendar";
 import {
   ArrowRightIcon,
   BagIcon,
@@ -19,6 +20,7 @@ import {
   StoreIcon,
 } from "@/components/icons";
 import { getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { FlashDeals, type FlashDealItem } from "@/components/flash-deals";
 import { StorefrontShelf } from "@/components/storefront-shelf";
 import { ProductCard } from "@/components/product-card";
@@ -84,6 +86,8 @@ function ServiceGlyph({ kind }: { kind: (typeof SERVICES)[number]["icon"] }) {
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await resolveLocale(params);
+  await connection();
+  const campaign = storefrontCampaign();
   const isAr = locale === "ar";
   const t = await getTranslations("Home");
   const categories = await getTranslations("Categories");
@@ -152,18 +156,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       : catalog.stores
   ).slice(0, 4);
 
-  const genuineDiscountDeals: FlashDealItem[] = available
-    .filter(({ product }) => product.originalPriceHalalas && product.originalPriceHalalas > product.priceHalalas)
-    .map(({ product, store }) => ({
-      product,
-      store,
-      originalPriceHalalas: product.originalPriceHalalas,
-      discountPercent: Math.round(
-        (((product.originalPriceHalalas ?? product.priceHalalas) - product.priceHalalas) /
-          (product.originalPriceHalalas ?? product.priceHalalas)) *
-          100,
-      ),
-    }));
+  const discounted = available.flatMap(({ product, store }) => {
+    const discount = productDiscount(product);
+    return discount ? [{ product, store, ...discount }] : [];
+  }).sort((a, b) => b.discountPercent - a.discountPercent);
+  const hasDeals = discounted.length > 0;
 
   const expressOfferIds = [
     "farah-02",
@@ -176,7 +173,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     "lamsa-06",
   ];
 
-  const flashDeals: FlashDealItem[] = [...genuineDiscountDeals];
+  const flashDeals: FlashDealItem[] = discounted.slice(0, 8);
   for (const id of expressOfferIds) {
     if (flashDeals.length >= 8) break;
     const match = verifiedAvailable.find(({ product }) => product.id === id);
@@ -264,10 +261,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div className="flex flex-col gap-7 sm:gap-9">
-      {/* 1. MOBILE EXECUTIVE BANNER & QUICK DEPARTMENTS */}
-      <section className="flex flex-col gap-4 md:hidden">
-        <div className="rounded-2xl bg-[#14532D] p-5 text-white shadow-sm">
-          <div className="flex items-start justify-between gap-3">
+      {/* 1. MOBILE EXECUTIVE BANNER */}
+      <section className="md:hidden">
+        <div data-winter={campaign ? "hero" : undefined} className="relative isolate overflow-hidden rounded-2xl bg-[#14532D] p-5 text-white shadow-sm">
+          {campaign && <div className="winter-snow" aria-hidden="true" />}
+          <div className="relative flex items-center justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-md bg-white/15 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
                 <LightningIcon className="size-3" />
@@ -279,44 +277,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
             <Link
               href="/instant"
-              className="shrink-0 rounded-lg bg-white px-3.5 py-2 text-xs font-bold text-[#14532D] shadow-xs hover:bg-[#FDE68A]"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-white px-3.5 text-xs font-bold text-[#14532D] shadow-xs transition-colors hover:bg-[#E9FAF8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {isAr ? "تسوق" : "Explore"}
             </Link>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
-          {FEATURED_CATEGORIES.slice(0, 4).map((cat) => {
-            const catSrc = categoryImage(cat.id);
-            return (
-              <Link
-                key={cat.id}
-                href={`/categories/${cat.id}`}
-                className="group flex flex-col items-center rounded-xl border border-[#E5E7EB] bg-white p-2 text-center shadow-2xs"
-              >
-                <span className="flex size-12 items-center justify-center overflow-hidden rounded-lg bg-[#F8FAFC] p-1">
-                  {catSrc ? (
-                    <img src={catSrc} alt="" className="size-full rounded-md object-cover" />
-                  ) : (
-                    <CategoryIcon id={cat.id} className="size-6" />
-                  )}
-                </span>
-                <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#0F2320]">
-                  {categories(cat.id)}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
       </section>
 
       {/* 2. DESKTOP ARCHITECTURAL HERO SECTION */}
-      <section className="hidden md:block relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#14532D] via-[#156035] to-[#0F3F22] text-white shadow-sm">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -end-24 -top-24 size-80 rounded-full bg-[#22C55E]/15 blur-3xl"
-        />
+      <section data-winter={campaign ? "hero" : undefined} className="relative isolate hidden overflow-hidden rounded-2xl bg-gradient-to-br from-[#14532D] via-[#156035] to-[#0F3F22] text-white shadow-sm md:block">
+        <div aria-hidden="true" className={campaign ? "winter-snow" : "pointer-events-none absolute -end-24 -top-24 size-80 rounded-full bg-[#22C55E]/15 blur-3xl"} />
 
         <div className="relative z-10 grid items-center gap-8 px-10 py-10 lg:grid-cols-12 lg:px-12">
           <div className="lg:col-span-7 space-y-4">
@@ -412,6 +384,48 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </div>
       </section>
+
+      {campaign && (
+        <section data-winter="banner" className="relative isolate overflow-hidden rounded-2xl text-white">
+          <div aria-hidden="true" className="winter-snow" />
+          <div className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+              {t(hasDeals ? (campaign === "twelve-twelve" ? "twelveTwelveDeals" : "winterDeals") : "winterPicks")}
+            </h2>
+            <Link
+              href={hasDeals ? "/search?collection=deals" : "/instant"}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E9FAF8] px-4 text-sm font-bold text-[#0C383C] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              {t(hasDeals ? "shopDeals" : "shopPicks")}
+              <ArrowRightIcon className="size-4 rtl:rotate-180" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <div className="-mt-3 grid grid-cols-4 gap-2 sm:-mt-5 md:hidden">
+        {FEATURED_CATEGORIES.slice(0, 4).map((cat) => {
+          const catSrc = categoryImage(cat.id);
+          return (
+            <Link
+              key={cat.id}
+              href={`/categories/${cat.id}`}
+              className="group flex flex-col items-center rounded-xl border border-[#E5E7EB] bg-white p-2 text-center shadow-2xs"
+            >
+              <span className="flex size-12 items-center justify-center overflow-hidden rounded-lg bg-[#F8FAFC] p-1">
+                {catSrc ? (
+                  <img src={catSrc} alt="" className="size-full rounded-md object-cover" />
+                ) : (
+                  <CategoryIcon id={cat.id} className="size-6" />
+                )}
+              </span>
+              <span className="mt-1.5 line-clamp-1 text-[11px] font-semibold text-[#0F2320]">
+                {categories(cat.id)}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
 
       {/* 3. FEATURED CATEGORIES */}
       <section>
@@ -572,7 +586,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
 
       {/* 5. FEATURED DEALS & EXPRESS PICKS */}
-      <FlashDeals deals={flashDeals} />
+      <FlashDeals deals={flashDeals} winter={Boolean(campaign)} />
 
       {/* 6. RECOMMENDED PRODUCTS GRID */}
       <section>

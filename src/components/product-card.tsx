@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
-import { effectivePriceStatus, formatSar } from "@/lib/money";
+import { effectivePriceStatus, formatSar, productDiscount } from "@/lib/money";
 import { textOf } from "@/lib/text";
 import type { Product, Store } from "@/lib/types";
 import { AddToCart } from "@/components/add-to-cart";
@@ -43,22 +43,15 @@ export function ProductCard({
   const isSaved = wishlist.includes(product.id);
   const priceStatus = effectivePriceStatus(product);
   const priceUnavailable = priceStatus === "UNAVAILABLE" || product.priceHalalas <= 0;
-  const hasRealDiscount = Boolean(
-    !priceUnavailable &&
-      product.originalPriceHalalas &&
-      product.originalPriceHalalas > product.priceHalalas,
-  );
-  const discountPct = hasRealDiscount && product.originalPriceHalalas
-    ? Math.round(((product.originalPriceHalalas - product.priceHalalas) / product.originalPriceHalalas) * 100)
-    : 0;
+  const discount = productDiscount(product);
 
   if (layout === "shelf") {
     return (
       <>
         <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-3 transition-all duration-200 hover:border-[#14532D]/50 hover:shadow-[0_10px_24px_-8px_rgba(20,83,45,0.12)]">
-          {hasRealDiscount && discountPct > 0 ? (
+          {discount && discount.discountPercent > 0 ? (
             <span className="absolute start-2.5 top-2.5 z-10 rounded-md bg-[#FDE68A] px-2 py-0.5 text-[10px] font-bold text-[#14532D] border border-[#D97706]/20">
-              -{discountPct}%
+              -{discount.discountPercent}%
             </span>
           ) : product.stock === "LOW_STOCK" ? (
             <span className="absolute start-2.5 top-2.5 z-10 rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200">
@@ -130,9 +123,9 @@ export function ProductCard({
               ) : (
                 <>
                   <SuperscriptPrice halalas={product.priceHalalas} locale={locale} />
-                  {hasRealDiscount && product.originalPriceHalalas ? (
+                  {discount ? (
                     <span className="text-[11px] font-medium text-slate-400 line-through tabular-nums">
-                      {formatSar(product.originalPriceHalalas, locale)}
+                      {formatSar(discount.originalPriceHalalas, locale)}
                     </span>
                   ) : null}
                   {priceStatus === "UNVERIFIED" ? (
@@ -218,9 +211,9 @@ export function ProductCard({
                   <span className="font-extrabold tabular-nums text-[#0F2320]">
                     {formatSar(product.priceHalalas, locale)}
                   </span>
-                  {hasRealDiscount && product.originalPriceHalalas ? (
+                  {discount ? (
                     <span className="text-xs text-slate-400 line-through tabular-nums">
-                      {formatSar(product.originalPriceHalalas, locale)}
+                      {formatSar(discount.originalPriceHalalas, locale)}
                     </span>
                   ) : null}
                   {priceStatus === "UNVERIFIED" ? (

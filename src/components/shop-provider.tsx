@@ -30,7 +30,7 @@ type AddResult = { ok: true } | AddFailure;
 
 type PlaceResult =
   | { ok: true; orderId: string }
-  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" | "payment-disabled" | "idempotency-conflict" };
+  | { ok: false; reason: "empty" | "closed" | "unavailable" | "mixed" | "auth" | "invalid" | "payment-disabled" | "idempotency-conflict" | "connection" };
 
 type ShopContextValue = {
   ready: boolean;
@@ -353,16 +353,23 @@ export function ShopProvider({ children }: { children: ReactNode }) {
           carbonSavedGrams,
         });
       if (checkoutRequest.current?.payload !== payload) checkoutRequest.current = { payload, id: crypto.randomUUID() };
-      const response = await fetch("/api/orders", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...JSON.parse(payload), checkoutRequestId: checkoutRequest.current.id }),
-      });
+      let response: Response;
+      try {
+        response = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...JSON.parse(payload), checkoutRequestId: checkoutRequest.current.id }),
+          signal: AbortSignal.timeout(20_000),
+        });
+      } catch {
+        return { ok: false, reason: "connection" };
+      }
       const data = (await response.json().catch(() => null)) as {
-        error?: PlaceResult extends { ok: false; reason: infer Reason } ? Reason : never;
+        error?: string;
         order?: CustomerOrder & { status: OrderStatus };
       } | null;
       if (response.status === 401) return { ok: false, reason: "auth" };
+      if (response.status >= 500 || !data) return { ok: false, reason: "connection" };
       if (!response.ok || !data?.order) {
         const reason = data?.error;
         if (

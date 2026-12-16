@@ -51,3 +51,20 @@ export function isProductPurchasable(
     product.priceHalalas > 0
   );
 }
+
+export function productDiscount(product: Pick<Product, "priceHalalas" | "originalPriceHalalas" | "priceStatus">) {
+  const { priceHalalas, originalPriceHalalas } = product;
+  if (
+    originalPriceHalalas === undefined ||
+    !Number.isFinite(originalPriceHalalas) ||
+    !Number.isFinite(priceHalalas) ||
+    priceHalalas <= 0 ||
+    product.priceStatus === "UNAVAILABLE" ||
+    originalPriceHalalas <= priceHalalas
+  ) return null;
+
+  return {
+    originalPriceHalalas,
+    discountPercent: Math.floor((100 * (originalPriceHalalas - priceHalalas)) / originalPriceHalalas),
+  };
+}

@@ -25,7 +25,7 @@ import {
 
 type SortOption = "recommended" | "price-asc" | "price-desc" | "rating" | "fastest";
 
-export function CommercialMarketplace() {
+export function CommercialMarketplace({ winter }: { winter: boolean }) {
   const appLocale = useAppLocale();
   const router = useRouter();
   const shop = useShop();
@@ -359,7 +359,8 @@ export function CommercialMarketplace() {
 
             {/* Hero Quick Commerce Banner */}
       <section className="px-4 sm:px-6 pt-5 pb-2 max-w-7xl mx-auto">
-        <div className="relative overflow-hidden rounded-2xl bg-[#14532D] text-white p-6 sm:p-8 shadow-sm">
+        <div data-winter={winter ? "hero" : undefined} className="relative isolate overflow-hidden rounded-2xl bg-[#14532D] p-6 text-white shadow-sm sm:p-8">
+          {winter && <div className="winter-snow" aria-hidden="true" />}
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/15 border border-white/20 text-[#FDE68A] text-xs font-bold">
@@ -374,6 +375,14 @@ export function CommercialMarketplace() {
                   ? `تسوق عبر ${liveCategories.length} أقسام أصلية: القهوة المختصة، التمور والشوكولاتة، التقنية والصيدلية بأسعار موثقة بالريال السعودي.`
                   : `Shop across ${liveCategories.length} categories from verified Saudi retailers with transparent SAR pricing and local delivery.`}
               </p>
+              <Link
+                href="/search?collection=deals"
+                locale={locale}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 px-4 text-sm font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <LightningIcon className="size-4 text-[#FDE68A]" />
+                {isAr ? "تسوّق العروض" : "Shop deals"}
+              </Link>
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">

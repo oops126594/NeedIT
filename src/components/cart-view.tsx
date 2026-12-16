@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import { formatSar } from "@/lib/money";
+import { FREE_DELIVERY_THRESHOLD_HALALAS, formatSar } from "@/lib/money";
 import { ProductImage } from "@/components/product-image";
 import { MAX_QUANTITY } from "@/lib/orders";
 import { textOf } from "@/lib/text";
@@ -19,7 +19,7 @@ export function CartView() {
   const { ready, summary, setQuantity } = useShop();
 
   if (!ready) {
-    return <p className="px-4 py-8 text-sm text-muted">{t("loading")}</p>;
+    return <p role="status" className="px-4 py-8 text-sm text-muted">{t("loading")}</p>;
   }
 
   if (!summary.store || summary.detailed.length === 0) {
@@ -40,74 +40,46 @@ export function CartView() {
   }
 
   const closed = !summary.store.isOpen;
+  const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD_HALALAS - summary.subtotal);
+  const deliveryProgress = Math.min(100, (summary.subtotal / FREE_DELIVERY_THRESHOLD_HALALAS) * 100);
 
   return (
     <div className="flex flex-col gap-5 py-4">
       <BackButton />
 
-      {/* Step Progress Tracker */}
-      <div className="flex items-center justify-between rounded-2xl border border-[#EAEFEA] bg-white p-3.5 sm:px-6 shadow-[0_2px_8px_rgba(20,83,45,0.03)]">
-        <div className="flex items-center gap-2">
-          <span className="flex size-6 items-center justify-center rounded-full bg-[#14532D] text-xs font-extrabold text-[#FDE68A]">
-            1
-          </span>
-          <span className="text-xs font-bold text-[#0F2320]">{t("title")}</span>
-        </div>
-        <div className="h-px flex-1 bg-[#E5E7EB] mx-3" />
-        <div className="flex items-center gap-2 text-[#5C6B67]">
-          <span className="flex size-6 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] text-xs font-semibold">
-            2
-          </span>
-          <span className="hidden sm:inline text-xs font-semibold">Delivery & Pay</span>
-        </div>
-        <div className="h-px flex-1 bg-[#E5E7EB] mx-3" />
-        <div className="flex items-center gap-2 text-[#5C6B67]">
-          <span className="flex size-6 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F5F7F5] text-xs font-semibold">
-            3
-          </span>
-          <span className="hidden sm:inline text-xs font-semibold">Track Order</span>
-        </div>
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#0F2320]">{t("title")}</h1>
+        <p className="mt-1 text-sm text-[#5C6B67]">
+          <Link href={`/stores/${summary.store.id}`} className="font-bold text-[#14532D] hover:underline">
+            {t("from", { store: textOf(summary.store.name, locale) })}
+          </Link>
+        </p>
       </div>
 
       {/* Free Delivery Progress Bar */}
-      {summary.subtotal < 7500 ? (
+      {remaining > 0 ? (
         <div className="rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] p-3.5">
           <div className="flex items-center justify-between text-xs font-bold text-[#14532D]">
             <span className="flex items-center gap-1.5">
               <LightningIcon className="size-3.5 text-[#14532D]" />
               <span>
-                {locale === "ar"
-                  ? `أضف بقيمة ${formatSar(7500 - summary.subtotal, locale)} للحصول على توصيل مجاني`
-                  : `Add ${formatSar(7500 - summary.subtotal, locale)} more for FREE delivery`}
+                {t("freeDeliveryRemaining", { amount: formatSar(remaining, locale) })}
               </span>
             </span>
-            <span className="tabular-nums text-[#14532D]">
-              {Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%
-            </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D1FAE5]">
+          <div aria-hidden="true" className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#D1FAE5]">
             <div
               className="h-full rounded-full bg-[#14532D] transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.round((summary.subtotal / 7500) * 100))}%` }}
+              style={{ width: `${deliveryProgress}%` }}
             />
           </div>
         </div>
       ) : (
         <div className="flex items-center gap-2 rounded-2xl border border-[#BBF7D0] bg-[#ECFDF3] px-4 py-2.5 text-xs font-bold text-[#14532D]">
           <CheckIcon className="size-4 text-[#16A34A]" />
-          <span>{locale === "ar" ? "طلبك مؤهل للتوصيل المجاني" : "Your order qualifies for FREE express delivery"}</span>
+          <span>{t("freeDeliveryUnlocked")}</span>
         </div>
       )}
-
-      <div>
-        <h1 className="text-xl font-extrabold tracking-tight text-[#0F2320]">{t("title")}</h1>
-        <p className="mt-1 text-xs text-[#5C6B67]">
-          <span>{t("oneStore")} · </span>
-          <Link href={`/stores/${summary.store.id}`} className="font-bold text-[#14532D] hover:underline">
-            {t("from", { store: textOf(summary.store.name, locale) })}
-          </Link>
-        </p>
-      </div>
 
       {closed ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800">
@@ -134,7 +106,7 @@ export function CartView() {
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-sm text-[#0F2320] leading-snug">{textOf(item.product.name, locale)}</p>
                 <p className="mt-0.5 text-xs text-[#5C6B67] tabular-nums">
-                  {formatSar(item.product.priceHalalas, locale)} each
+                  {t("unitPrice", { price: formatSar(item.product.priceHalalas, locale) })}
                 </p>
               </div>
               <p className="font-extrabold tabular-nums text-[#0F2320]">
@@ -146,7 +118,7 @@ export function CartView() {
               <div className="flex items-center gap-1 rounded-full bg-[#F2F4F3] p-0.5">
                 <button
                   type="button"
-                  className="flex size-7 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90"
+                  className="flex size-11 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90"
                   aria-label={tProduct("decrease")}
                   onClick={() => setQuantity(item.product.id, item.line.quantity - 1)}
                 >
@@ -157,7 +129,7 @@ export function CartView() {
                 </span>
                 <button
                   type="button"
-                  className="flex size-7 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90 disabled:opacity-40"
+                  className="flex size-11 items-center justify-center rounded-full bg-[#22C55E] text-[#052E16] transition hover:bg-[#16A34A] active:scale-90 disabled:opacity-40"
                   aria-label={tProduct("increase")}
                   disabled={item.line.quantity >= MAX_QUANTITY}
                   onClick={() => setQuantity(item.product.id, item.line.quantity + 1)}
@@ -168,7 +140,7 @@ export function CartView() {
 
               <button
                 type="button"
-                className="text-xs font-bold text-red-600 hover:text-red-700 transition"
+                className="ms-2 min-h-11 text-end text-xs font-bold text-red-600 transition hover:text-red-700"
                 onClick={() => setQuantity(item.product.id, 0)}
               >
                 {t("remove", { name: textOf(item.product.name, locale) })}
@@ -180,7 +152,7 @@ export function CartView() {
 
       {/* Bill summary card */}
       <div className="rounded-2xl border border-[#EAEFEA] bg-white p-5">
-        <h2 className="mb-3 text-sm font-extrabold text-[#0F2320]">Order Summary</h2>
+        <h2 className="mb-3 text-sm font-extrabold text-[#0F2320]">{t("summary")}</h2>
         <dl className="flex flex-col gap-2.5 text-sm">
           <div className="flex justify-between text-[#5C6B67]">
             <dt>{t("subtotal")}</dt>
@@ -189,7 +161,6 @@ export function CartView() {
           <div className="flex justify-between text-[#5C6B67]">
             <dt className="flex items-center gap-1.5">
               <span>{t("delivery")}</span>
-              <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-bold text-[#14532D]">Express</span>
             </dt>
             <dd className="font-bold tabular-nums text-[#0F2320]">{formatSar(summary.delivery, locale)}</dd>
           </div>
